@@ -49,7 +49,10 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 'stable'
+          # golangci-lint v2.7.2 cannot read Go 1.27 export data ("export data version 5
+          # is greater than maximum supported version 2"), so pin the lint job to 1.26.
+          # Move this together with any golangci-lint upgrade.
+          go-version: '1.26.x'
 
       - name: Setup Python
         uses: actions/setup-python@v6
