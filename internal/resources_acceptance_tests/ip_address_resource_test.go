@@ -101,7 +101,7 @@ func TestAccIPAddressResource_update(t *testing.T) {
 func TestAccIPAddressResource_import(t *testing.T) {
 	t.Parallel()
 
-	ip := fmt.Sprintf("203.0.113.%d/32", acctest.RandIntRange(1, 254))
+	ip := fmt.Sprintf("10.211.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 	tenantName := testutil.RandomName("tf-test-tenant-ip")
 	tenantSlug := testutil.RandomSlug("tf-test-tenant-ip")
 	vrfName := testutil.RandomName("tf-test-vrf")
@@ -146,7 +146,7 @@ func TestAccIPAddressResource_import(t *testing.T) {
 func TestAccIPAddressResource_importWithTags(t *testing.T) {
 	t.Parallel()
 
-	ip := fmt.Sprintf("203.0.113.%d/32", acctest.RandIntRange(1, 254))
+	ip := fmt.Sprintf("10.211.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 	tenantName := testutil.RandomName("tf-test-tenant")
 	tenantSlug := testutil.RandomSlug("tf-test-tenant")
 
@@ -586,7 +586,7 @@ resource "netbox_ip_address" "test" {
 func TestAccIPAddressResource_removeDescriptionAndComments(t *testing.T) {
 	t.Parallel()
 
-	address := fmt.Sprintf("198.51.100.%d/32", acctest.RandIntRange(1, 254))
+	address := fmt.Sprintf("10.212.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterIPAddressCleanup(address)

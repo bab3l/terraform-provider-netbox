@@ -9,10 +9,10 @@ License: This project is licensed under the Mozilla Public License 2.0 (MPL-2.0)
 ## Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.21
-- [Netbox](https://github.com/netbox-community/netbox) **v4.1.11** (tested version)
+- [Go](https://golang.org/doc/install) >= 1.26 (to build from source)
+- [Netbox](https://github.com/netbox-community/netbox) **v4.1.11**
 
-> **Note:** This provider is built and tested against Netbox v4.1.11. Other versions may work but are not officially supported.
+> **Supported NetBox version: 4.1.11.** The provider is built on [go-netbox](https://github.com/bab3l/go-netbox) v0.1.x, which is generated from the NetBox 4.1.11 API schema, and the acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. The provider warns when it connects to a NetBox outside the 4.1 series, because later releases changed parts of the API it uses. Support for newer NetBox versions is planned.
 
 ## Building the Provider
 
@@ -43,7 +43,11 @@ terraform {
 provider "netbox" {
   server_url = "https://netbox.example.com"
   api_token  = var.netbox_api_token
-  insecure   = false  # Set to true to skip TLS verification
+
+  # Optional
+  insecure        = false # Set to true to skip TLS certificate verification
+  request_timeout = 60    # Seconds per API request
+  max_retries     = 3     # Retries for requests NetBox did not process (429, and 502/503/504 or connection errors for reads, PUT updates and deletes)
 }
 ```
 
@@ -63,7 +67,9 @@ The provider supports authentication via API token. You can provide the token in
    ```bash
    export NETBOX_SERVER_URL="https://netbox.example.com"
    export NETBOX_API_TOKEN="your-token-here"
-   export NETBOX_INSECURE="false"  # Optional
+   export NETBOX_INSECURE="false"        # Optional
+   export NETBOX_REQUEST_TIMEOUT="60"    # Optional, seconds
+   export NETBOX_MAX_RETRIES="3"         # Optional
    ```
 
 3. **Terraform variables**:
@@ -84,14 +90,14 @@ The provider supports authentication via API token. You can provide the token in
 
 ### Prerequisites
 
-- Go 1.21+
+- Go 1.26+
 - Make (optional, but recommended)
+- Docker, to run the acceptance tests against a local NetBox 4.1.11 (`docker compose up -d`)
 
 ### Local Development Setup
 
 1. Clone this repository
-2. Ensure you have the go-netbox dependency available locally at `../go-netbox`
-3. Run the development cycle:
+2. Run the development cycle:
 
 ```powershell
 make dev  # Runs format, vet, test, and build

@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-_No changes yet._
+### ✨ Enhancements
+- Provider settings `request_timeout` (seconds per API request, default 60; `NETBOX_REQUEST_TIMEOUT`) and `max_retries` (default 3; `NETBOX_MAX_RETRIES`). Requests NetBox did not process are retried with exponential backoff, honouring `Retry-After`: `429` for every request, and `502`/`503`/`504` or connection errors for reads, `PUT` updates and deletes. Creates and `PATCH` updates are not retried.
+- The provider warns when the NetBox server is outside the supported 4.1 series, and states the supported version (4.1.11) in its documentation. The version comes from go-netbox v0.1.6 (`netbox.NetBoxVersion`).
+- The User-Agent now identifies the provider version and the supported NetBox version.
+
+### 🐛 Fixes
+- `insecure = true` (or `NETBOX_INSECURE`) now actually skips TLS certificate verification; before, it only logged a message. `NETBOX_INSECURE` also accepts `1`/`TRUE`.
+
+### 🧹 Maintenance
+- go-netbox v0.1.5 → v0.1.6 (same NetBox 4.1.11 API).
+- Documentation regenerated, which also adds the previously undocumented interface `mode`/`tagged_vlans`/`untagged_vlan` attributes.
 
 ## v0.0.23 (2026-02-07)
 

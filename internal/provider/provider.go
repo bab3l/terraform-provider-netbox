@@ -2,12 +2,17 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/datasources"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
@@ -32,6 +37,9 @@ type NetboxProviderModel struct {
 	ServerURL types.String `tfsdk:"server_url"`
 	APIToken  types.String `tfsdk:"api_token"`
 	Insecure  types.Bool   `tfsdk:"insecure"`
+	// RequestTimeout is the per-request timeout in seconds.
+	RequestTimeout types.Int64 `tfsdk:"request_timeout"`
+	MaxRetries     types.Int64 `tfsdk:"max_retries"`
 }
 
 func (p *NetboxProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
@@ -41,7 +49,7 @@ func (p *NetboxProvider) Metadata(ctx context.Context, req provider.MetadataRequ
 
 func (p *NetboxProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.",
+		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.\n\n**Supported NetBox version: " + netbox.NetBoxVersion + ".** The provider is built on go-netbox, which is generated from the NetBox " + netbox.NetBoxVersion + " API schema, and is tested against that release. Other " + netbox.NetBoxSeries + ".x releases are expected to work; the provider warns when it connects to a NetBox outside the " + netbox.NetBoxSeries + " series.",
 		Attributes: map[string]schema.Attribute{
 			"server_url": schema.StringAttribute{
 				MarkdownDescription: "The base URL of your Netbox instance (e.g., `https://netbox.example.com`). Can also be set via the `NETBOX_SERVER_URL` environment variable.",
@@ -54,6 +62,14 @@ func (p *NetboxProvider) Schema(ctx context.Context, req provider.SchemaRequest,
 			},
 			"insecure": schema.BoolAttribute{
 				MarkdownDescription: "Whether to skip TLS certificate verification. Defaults to false. Can also be set via the `NETBOX_INSECURE` environment variable.",
+				Optional:            true,
+			},
+			"request_timeout": schema.Int64Attribute{
+				MarkdownDescription: "Timeout in seconds for each request to the NetBox API, including reading the response. Defaults to 60. Can also be set via the `NETBOX_REQUEST_TIMEOUT` environment variable.",
+				Optional:            true,
+			},
+			"max_retries": schema.Int64Attribute{
+				MarkdownDescription: "How many times to retry a request NetBox did not process: `429 Too Many Requests` for every request, and `502`, `503`, `504` or a connection error for reads, updates and deletes (creates and partial updates are not retried, because the first attempt may have been applied). Waits 1, 2, 4, ... seconds between attempts, or what `Retry-After` asks for. Defaults to 3; 0 disables retries. Can also be set via the `NETBOX_MAX_RETRIES` environment variable.",
 				Optional:            true,
 			},
 		},
@@ -70,7 +86,9 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	// Configuration values are now available.
 	serverURL := os.Getenv("NETBOX_SERVER_URL")
 	apiToken := os.Getenv("NETBOX_API_TOKEN")
-	insecure := os.Getenv("NETBOX_INSECURE") == "true"
+	insecure, _ := strconv.ParseBool(os.Getenv("NETBOX_INSECURE"))
+	timeoutSeconds := envInt64(&resp.Diagnostics, "NETBOX_REQUEST_TIMEOUT", "request_timeout", int64(defaultRequestTimeout/time.Second))
+	maxRetries := envInt64(&resp.Diagnostics, "NETBOX_MAX_RETRIES", "max_retries", defaultMaxRetries)
 
 	if !data.ServerURL.IsNull() {
 		serverURL = data.ServerURL.ValueString()
@@ -80,6 +98,20 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	}
 	if !data.Insecure.IsNull() {
 		insecure = data.Insecure.ValueBool()
+	}
+	if !data.RequestTimeout.IsNull() {
+		timeoutSeconds = data.RequestTimeout.ValueInt64()
+	}
+	if !data.MaxRetries.IsNull() {
+		maxRetries = data.MaxRetries.ValueInt64()
+	}
+	if timeoutSeconds <= 0 {
+		resp.Diagnostics.AddAttributeError(path.Root("request_timeout"), "Invalid request timeout",
+			fmt.Sprintf("request_timeout must be a positive number of seconds, got %d.", timeoutSeconds))
+	}
+	if maxRetries < 0 || maxRetries > 10 {
+		resp.Diagnostics.AddAttributeError(path.Root("max_retries"), "Invalid max_retries",
+			fmt.Sprintf("max_retries must be between 0 and 10, got %d.", maxRetries))
 	}
 
 	// Validation
@@ -108,6 +140,8 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	ctx = tflog.SetField(ctx, "netbox_server_url", serverURL)
 	ctx = tflog.SetField(ctx, "netbox_api_token", apiToken)
 	ctx = tflog.SetField(ctx, "netbox_insecure", insecure)
+	ctx = tflog.SetField(ctx, "netbox_request_timeout", timeoutSeconds)
+	ctx = tflog.SetField(ctx, "netbox_max_retries", maxRetries)
 	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "netbox_api_token")
 	tflog.Debug(ctx, "Creating Netbox client")
 
@@ -124,15 +158,18 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		"Authorization": "Token " + apiToken,
 	}
 
-	// Handle insecure connections
+	cfg.UserAgent = fmt.Sprintf("terraform-provider-netbox/%s (NetBox %s)", p.version, netbox.NetBoxVersion)
+	cfg.HTTPClient = newHTTPClient(httpClientOptions{
+		insecure:   insecure,
+		timeout:    time.Duration(timeoutSeconds) * time.Second,
+		maxRetries: int(maxRetries),
+	})
 	if insecure {
-		// Note: go-netbox uses a standard HTTP client, so TLS verification
-		// would need to be configured on the HTTP client if needed
-		tflog.Debug(ctx, "Insecure mode enabled - TLS verification disabled")
-
+		tflog.Warn(ctx, "TLS certificate verification is disabled (insecure = true)")
 	}
 
 	client := netbox.NewAPIClient(cfg)
+	checkNetBoxVersion(ctx, client, &resp.Diagnostics)
 	// Make the Netbox client available during DataSource and Resource
 	// type Configure methods.
 	resp.DataSourceData = client
@@ -369,4 +406,58 @@ func New(version string) func() provider.Provider {
 			version: version,
 		}
 	}
+}
+
+// envInt64 reads an integer setting from the environment, falling back to def
+// when it is unset; an unparsable value is reported against attr.
+func envInt64(diags *diag.Diagnostics, env, attr string, def int64) int64 {
+	raw := os.Getenv(env)
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		diags.AddAttributeError(path.Root(attr), "Invalid "+env, fmt.Sprintf("%s must be an integer, got %q.", env, raw))
+		return def
+	}
+	return v
+}
+
+// checkNetBoxVersion warns when the server is outside the NetBox series that
+// go-netbox, and so this provider, is generated from and tested against. It
+// never fails configuration: an unreachable or restricted /api/status/ only
+// logs, and the API calls that follow report real connection problems.
+func checkNetBoxVersion(ctx context.Context, client *netbox.APIClient, diags *diag.Diagnostics) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	status, httpResp, err := client.StatusAPI.StatusRetrieve(ctx).Execute()
+	if httpResp != nil && httpResp.Body != nil {
+		_ = httpResp.Body.Close()
+	}
+	if err != nil {
+		tflog.Warn(ctx, "Could not read the NetBox version from /api/status/", map[string]any{"error": err.Error()})
+		return
+	}
+	version, _ := status["netbox-version"].(string)
+	if version == "" {
+		tflog.Warn(ctx, "NetBox /api/status/ did not report netbox-version")
+		return
+	}
+	tflog.Info(ctx, "Connected to NetBox", map[string]any{"netbox_version": version, "supported_version": netbox.NetBoxVersion})
+	if !supportedNetBoxVersion(version) {
+		diags.AddWarning(
+			"Unsupported NetBox version",
+			fmt.Sprintf("The NetBox server reports version %s. This provider is built for NetBox %s (go-netbox is generated from that release's API schema) and is tested only against it. "+
+				"Releases outside the %s series may have API changes that cause errors or unexpected differences.",
+				version, netbox.NetBoxVersion, netbox.NetBoxSeries),
+		)
+	}
+}
+
+// supportedNetBoxVersion reports whether a NetBox version string such as
+// "4.1.11" or "v4.1.3-beta1" belongs to the supported series.
+func supportedNetBoxVersion(version string) bool {
+	v := strings.TrimPrefix(strings.TrimSpace(version), "v")
+	return v == netbox.NetBoxSeries || strings.HasPrefix(v, netbox.NetBoxSeries+".")
 }
