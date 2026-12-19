@@ -1,0 +1,91 @@
+name: Acceptance
+
+# Runs the acceptance suites against the NetBox release go-netbox is generated
+# for (see docker-compose.yml). The parallel-safe suite runs on every PR and
+# push to main; the custom-field suite must run serially (60-90 minutes), so it
+# runs weekly and on demand.
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "41 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which acceptance suite to run
+        type: choice
+        options: [ standard, customfields, all ]
+        default: standard
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NETBOX_SERVER_URL: http://localhost:8000
+  # NetBox's documented development token, set by docker-compose.yml for the
+  # throwaway test instance. Not a secret.
+  NETBOX_API_TOKEN: "0123456789abcdef0123456789abcdef01234567"
+
+jobs:
+  standard:
+    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.suite != 'customfields')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Start NetBox
+        run: docker compose up -d --wait --wait-timeout 600
+
+      - name: Acceptance tests (parallel-safe suite)
+        run: make test-acceptance
+
+      - name: NetBox logs
+        if: failure()
+        run: docker compose logs --tail 300 netbox
+
+  customfields:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite != 'standard')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Start NetBox
+        run: docker compose up -d --wait --wait-timeout 600
+
+      - name: Acceptance tests (custom-field suite, serial)
+        run: make test-acceptance-customfields
+
+      - name: NetBox logs
+        if: failure()
+        run: docker compose logs --tail 300 netbox
