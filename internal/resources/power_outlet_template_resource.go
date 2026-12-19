@@ -167,9 +167,9 @@ func (r *PowerOutletTemplateResource) Create(ctx context.Context, req resource.C
 		if !utils.ValidateStatusCode(&resp.Diagnostics, "read power port template", httpResp, http.StatusOK) {
 			return
 		}
-		apiReq.SetPowerPort(netbox.BriefPowerPortTemplateRequest{
-			Name: powerPort.GetName(),
-		})
+		powerPortRef := netbox.BriefPowerPortTemplateRequest{Name: powerPort.GetName()}
+		netboxlookup.PinBriefToID(&powerPortRef, powerPort)
+		apiReq.SetPowerPort(powerPortRef)
 	}
 	if !data.FeedLeg.IsNull() && !data.FeedLeg.IsUnknown() {
 		apiReq.SetFeedLeg(netbox.PatchedWritablePowerOutletRequestFeedLeg(data.FeedLeg.ValueString()))
@@ -259,6 +259,8 @@ func (r *PowerOutletTemplateResource) Update(ctx context.Context, req resource.U
 			return
 		}
 		apiReq.SetDeviceType(*deviceType)
+	} else if data.DeviceType.IsNull() {
+		apiReq.SetDeviceTypeNil()
 	}
 	if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
 		moduleType, diags := netboxlookup.LookupModuleType(ctx, r.client, data.ModuleType.ValueString())
@@ -267,6 +269,8 @@ func (r *PowerOutletTemplateResource) Update(ctx context.Context, req resource.U
 			return
 		}
 		apiReq.SetModuleType(*moduleType)
+	} else if data.ModuleType.IsNull() {
+		apiReq.SetModuleTypeNil()
 	}
 
 	// Set optional fields
@@ -293,9 +297,9 @@ func (r *PowerOutletTemplateResource) Update(ctx context.Context, req resource.U
 		if !utils.ValidateStatusCode(&resp.Diagnostics, "read power port template", httpResp, http.StatusOK) {
 			return
 		}
-		apiReq.SetPowerPort(netbox.BriefPowerPortTemplateRequest{
-			Name: powerPort.GetName(),
-		})
+		powerPortRef := netbox.BriefPowerPortTemplateRequest{Name: powerPort.GetName()}
+		netboxlookup.PinBriefToID(&powerPortRef, powerPort)
+		apiReq.SetPowerPort(powerPortRef)
 	} else if data.PowerPort.IsNull() {
 		// Explicitly clear power_port when removed from config
 		apiReq.SetPowerPortNil()
@@ -385,7 +389,7 @@ func (r *PowerOutletTemplateResource) mapResponseToModel(template *netbox.PowerO
 	// Map device type - preserve user's input format
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
 		dt := template.DeviceType.Get()
-		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetSlug(), "", dt.Id)
+		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetModel(), dt.GetSlug(), dt.Id)
 	} else {
 		data.DeviceType = types.StringNull()
 	}

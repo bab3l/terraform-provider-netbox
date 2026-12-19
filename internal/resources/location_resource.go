@@ -303,6 +303,8 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 	if !plan.Facility.IsNull() && !plan.Facility.IsUnknown() {
 		facility := plan.Facility.ValueString()
 		locationRequest.Facility = &facility
+	} else if plan.Facility.IsNull() {
+		locationRequest.Facility = netbox.PtrString("")
 	}
 
 	// Set optional description

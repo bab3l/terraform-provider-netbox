@@ -145,16 +145,21 @@ func UpdateReferenceAttribute(current types.String, apiName string, apiSlug stri
 		return current
 	}
 
-	// If current value is not numeric but API name/slug exist, it might be an old name
-	// that still resolves to the same resource ID. Keep the current value to avoid
-	// unnecessary plan diffs. The lookup functions will validate it on next apply.
-	if _, err := strconv.ParseInt(val, 10, 32); err != nil {
-		// Current is not a number, keep it (it's likely a name/slug)
-		return current
-	}
-
-	// Fall back to ID when the current value doesn't match any identifier
+	// The value names neither the object NetBox reports nor its ID: the reference
+	// was changed outside Terraform, or the object was renamed. Report the ID so
+	// the difference shows up in the plan. (Keeping a non-numeric value here hid
+	// such changes for every reference written as a name or slug.)
 	return types.StringValue(apiIDStr)
+}
+
+// UpdateOptionalReferenceAttribute is UpdateReferenceAttribute for an optional
+// reference: it returns null when NetBox reports no object, so a reference
+// removed outside Terraform shows up in the plan.
+func UpdateOptionalReferenceAttribute(current types.String, present bool, apiName string, apiSlug string, apiID int32) types.String {
+	if !present {
+		return types.StringNull()
+	}
+	return UpdateReferenceAttribute(current, apiName, apiSlug, apiID)
 }
 
 // NullableInt64FromAPI maps a nullable API int pointer to a Terraform types.Int64.
@@ -360,8 +365,13 @@ func PreserveReferenceFormat(stateValue types.String, apiID int32, apiName, apiS
 		return stateValue
 	}
 
-	// Default to name for any other case (reference resolved but format changed)
-	return types.StringValue(apiName)
+	// The reference points at a different object than the state says: report it
+	// so the difference shows up in the plan. Use the name when there is one, and
+	// the ID otherwise (an unnamed device, for example).
+	if apiName != "" {
+		return types.StringValue(apiName)
+	}
+	return types.StringValue(apiIDStr)
 }
 
 // PreserveOptionalReferenceFormat is like PreserveReferenceFormat but handles nullable references.

@@ -142,6 +142,9 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 	rearPortRef := netbox.NewBriefRearPortTemplateRequest(rearPortName)
+	if rearPortID, err := utils.ParseID(data.RearPort.ValueString()); err == nil {
+		netboxlookup.SetBriefID(rearPortRef, rearPortID)
+	}
 
 	// Build the API request
 	apiReq := netbox.NewWritableFrontPortTemplateRequest(
@@ -261,6 +264,9 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 	rearPortRef := netbox.NewBriefRearPortTemplateRequest(rearPortName)
+	if rearPortID, err := utils.ParseID(data.RearPort.ValueString()); err == nil {
+		netboxlookup.SetBriefID(rearPortRef, rearPortID)
+	}
 
 	// Build the API request
 	apiReq := netbox.NewWritableFrontPortTemplateRequest(
@@ -277,6 +283,8 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 			return
 		}
 		apiReq.SetDeviceType(*deviceType)
+	} else if data.DeviceType.IsNull() {
+		apiReq.SetDeviceTypeNil()
 	}
 
 	if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
@@ -286,6 +294,8 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 			return
 		}
 		apiReq.SetModuleType(*moduleType)
+	} else if data.ModuleType.IsNull() {
+		apiReq.SetModuleTypeNil()
 	}
 
 	// Set optional fields
@@ -409,7 +419,7 @@ func (r *FrontPortTemplateResource) mapResponseToModel(template *netbox.FrontPor
 	// Map device type - preserve user's input format
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
 		dt := template.DeviceType.Get()
-		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetSlug(), "", dt.Id)
+		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetModel(), dt.GetSlug(), dt.Id)
 	} else {
 		data.DeviceType = types.StringNull()
 	}

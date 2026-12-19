@@ -346,6 +346,8 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 			return
 		}
 		apiReq.SetParent(parentID)
+	} else if data.Parent.IsNull() {
+		apiReq.SetParentNil()
 	}
 
 	if !data.Role.IsNull() && !data.Role.IsUnknown() {
@@ -355,6 +357,8 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 			return
 		}
 		apiReq.SetRole(*role)
+	} else if data.Role.IsNull() {
+		apiReq.SetRoleNil()
 	}
 
 	if !data.Manufacturer.IsNull() && !data.Manufacturer.IsUnknown() {
@@ -364,6 +368,8 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 			return
 		}
 		apiReq.SetManufacturer(*manufacturer)
+	} else if data.Manufacturer.IsNull() {
+		apiReq.SetManufacturerNil()
 	}
 
 	// Part ID

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -163,6 +164,7 @@ func (r *FHRPGroupAssignmentResource) Create(ctx context.Context, req resource.C
 	// Create BriefFHRPGroupRequest from the looked up group
 	// Protocol is already a BriefFHRPGroupProtocol string type
 	briefGroup := netbox.NewBriefFHRPGroupRequest(fhrpGroup.GetProtocol(), fhrpGroup.GetGroupId())
+	netboxlookup.PinBriefToID(briefGroup, fhrpGroup)
 	priority, err := utils.SafeInt32FromValue(data.Priority)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Priority value overflow: %s", err))
@@ -304,6 +306,7 @@ func (r *FHRPGroupAssignmentResource) Update(ctx context.Context, req resource.U
 	// Create BriefFHRPGroupRequest from the looked up group
 	// Protocol is already a BriefFHRPGroupProtocol string type
 	briefGroup := netbox.NewBriefFHRPGroupRequest(fhrpGroup.GetProtocol(), fhrpGroup.GetGroupId())
+	netboxlookup.PinBriefToID(briefGroup, fhrpGroup)
 	priority, err := utils.SafeInt32FromValue(data.Priority)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Priority value overflow: %s", err))

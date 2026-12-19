@@ -374,6 +374,11 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 		if conditionsStr != "" {
 			request.Conditions = conditionsStr
 		}
+	} else if plan.Conditions.IsNull() {
+		if request.AdditionalProperties == nil {
+			request.AdditionalProperties = map[string]interface{}{}
+		}
+		request.AdditionalProperties["conditions"] = nil // go-netbox omits a nil Conditions; send an explicit null
 	}
 
 	if !plan.ActionType.IsNull() && !plan.ActionType.IsUnknown() {

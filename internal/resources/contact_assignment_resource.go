@@ -358,6 +358,8 @@ func (r *ContactAssignmentResource) Update(ctx context.Context, req resource.Upd
 	if !plan.Priority.IsNull() && !plan.Priority.IsUnknown() && plan.Priority.ValueString() != "" {
 		priority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue(plan.Priority.ValueString())
 		assignmentRequest.Priority = &priority
+	} else if plan.Priority.IsNull() || plan.Priority.ValueString() == "" {
+		assignmentRequest.Priority = netbox.BRIEFCIRCUITGROUPASSIGNMENTSERIALIZERPRIORITYVALUE_EMPTY.Ptr()
 	}
 
 	// Handle tags and custom_fields with merge-aware helpers

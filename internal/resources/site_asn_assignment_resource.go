@@ -10,7 +10,6 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
-	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -66,8 +65,6 @@ func (r *SiteASNAssignmentResource) Schema(ctx context.Context, req resource.Sch
 				Required:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
-					nbschema.ReferenceResolveToIDPlanModifier("site"),
-					nbschema.ReferenceEquivalencePlanModifier(),
 					stringplanmodifier.RequiresReplace(),
 				},
 			},

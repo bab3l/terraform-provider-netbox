@@ -532,6 +532,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	// Set optional fields (same as Create)
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		deviceRequest.SetName(plan.Name.ValueString())
+	} else if plan.Name.IsNull() {
+		deviceRequest.SetNameNil()
 	}
 
 	if !plan.Tenant.IsNull() && !plan.Tenant.IsUnknown() {
@@ -541,6 +543,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetTenant(*tenant)
+	} else if plan.Tenant.IsNull() {
+		deviceRequest.SetTenantNil()
 	}
 
 	if !plan.Platform.IsNull() && !plan.Platform.IsUnknown() {
@@ -550,6 +554,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetPlatform(*platform)
+	} else if plan.Platform.IsNull() {
+		deviceRequest.SetPlatformNil()
 	}
 
 	if !plan.Cluster.IsNull() && !plan.Cluster.IsUnknown() {
@@ -566,10 +572,14 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if !plan.Serial.IsNull() && !plan.Serial.IsUnknown() {
 		serial := plan.Serial.ValueString()
 		deviceRequest.Serial = &serial
+	} else if plan.Serial.IsNull() {
+		deviceRequest.Serial = netbox.PtrString("")
 	}
 
 	if !plan.AssetTag.IsNull() && !plan.AssetTag.IsUnknown() {
 		deviceRequest.SetAssetTag(plan.AssetTag.ValueString())
+	} else if plan.AssetTag.IsNull() {
+		deviceRequest.SetAssetTagNil()
 	}
 
 	if !plan.Location.IsNull() && !plan.Location.IsUnknown() {
@@ -579,6 +589,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetLocation(*location)
+	} else if plan.Location.IsNull() {
+		deviceRequest.SetLocationNil()
 	}
 
 	if !plan.Rack.IsNull() && !plan.Rack.IsUnknown() {
@@ -588,16 +600,22 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetRack(*rack)
+	} else if plan.Rack.IsNull() {
+		deviceRequest.SetRackNil()
 	}
 
 	if !plan.Position.IsNull() && !plan.Position.IsUnknown() {
 		position := plan.Position.ValueFloat64()
 		deviceRequest.SetPosition(position)
+	} else if plan.Position.IsNull() {
+		deviceRequest.SetPositionNil()
 	}
 
 	if !plan.Face.IsNull() && !plan.Face.IsUnknown() && plan.Face.ValueString() != "" {
 		face := netbox.RackFace1(plan.Face.ValueString())
 		deviceRequest.Face = &face
+	} else if plan.Face.IsNull() || plan.Face.ValueString() == "" {
+		deviceRequest.Face = netbox.RACKFACE1_EMPTY.Ptr()
 	}
 
 	if !plan.Latitude.IsNull() && !plan.Latitude.IsUnknown() {
@@ -622,6 +640,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if !plan.Airflow.IsNull() && !plan.Airflow.IsUnknown() && plan.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(plan.Airflow.ValueString())
 		deviceRequest.Airflow = &airflow
+	} else if plan.Airflow.IsNull() || plan.Airflow.ValueString() == "" {
+		deviceRequest.Airflow = netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr()
 	}
 
 	if !plan.ConfigTemplate.IsNull() && !plan.ConfigTemplate.IsUnknown() {
@@ -890,55 +910,18 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 	// Handle device_type - preserve the original input value (slug or ID)
 	data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, device.DeviceType.GetSlug(), device.DeviceType.GetModel(), device.DeviceType.GetId())
 
-	// Otherwise keep the original value the user provided
-	// Handle role - preserve the original input value (slug or ID)
-	if data.Role.IsNull() || data.Role.IsUnknown() {
-		data.Role = utils.UpdateReferenceAttribute(data.Role, device.Role.GetSlug(), "", device.Role.GetId())
-	}
+	// References: keep the user's format (ID, name or slug) while it still names
+	// the object NetBox reports; otherwise report the change so it shows as drift.
+	data.Role = utils.UpdateReferenceAttribute(data.Role, device.Role.GetName(), device.Role.GetSlug(), device.Role.GetId())
 
-	// Otherwise keep the original value the user provided
-	// Handle tenant - preserve the original input value
-	switch {
-	case device.HasTenant() && device.Tenant.Get() != nil:
-		if data.Tenant.IsNull() || data.Tenant.IsUnknown() {
-			tenantObj := device.Tenant.Get()
-			data.Tenant = utils.UpdateReferenceAttribute(data.Tenant, tenantObj.GetName(), tenantObj.GetSlug(), tenantObj.GetId())
-		}
+	tenant := device.Tenant.Get()
+	data.Tenant = utils.UpdateOptionalReferenceAttribute(data.Tenant, tenant != nil, tenant.GetName(), tenant.GetSlug(), tenant.GetId())
 
-	case !data.Tenant.IsNull() && !data.Tenant.IsUnknown():
-		// User had a value but API says null - shouldn't happen normally
+	platform := device.Platform.Get()
+	data.Platform = utils.UpdateOptionalReferenceAttribute(data.Platform, platform != nil, platform.GetName(), platform.GetSlug(), platform.GetId())
 
-	default:
-		data.Tenant = types.StringNull()
-	}
-
-	// Handle platform - preserve the original input value
-	switch {
-	case device.HasPlatform() && device.Platform.Get() != nil:
-		if data.Platform.IsNull() || data.Platform.IsUnknown() {
-			platformObj := device.Platform.Get()
-			data.Platform = utils.UpdateReferenceAttribute(data.Platform, platformObj.GetSlug(), "", platformObj.GetId())
-		}
-
-	case !data.Platform.IsNull() && !data.Platform.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.Platform = types.StringNull()
-	}
-
-	// Handle cluster - preserve the original input value
-	switch {
-	case device.Cluster.IsSet() && device.Cluster.Get() != nil:
-		clusterObj := device.Cluster.Get()
-		data.Cluster = utils.UpdateReferenceAttribute(data.Cluster, clusterObj.GetName(), "", clusterObj.GetId())
-
-	case !data.Cluster.IsNull() && !data.Cluster.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.Cluster = types.StringNull()
-	}
+	cluster := device.Cluster.Get()
+	data.Cluster = utils.UpdateOptionalReferenceAttribute(data.Cluster, cluster != nil, cluster.GetName(), "", cluster.GetId())
 
 	// Handle serial
 	if device.HasSerial() && device.GetSerial() != "" {
@@ -954,40 +937,13 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 		data.AssetTag = types.StringNull()
 	}
 
-	// Handle site - preserve the original input value
-	if data.Site.IsNull() || data.Site.IsUnknown() {
-		data.Site = utils.UpdateReferenceAttribute(data.Site, device.Site.GetName(), device.Site.GetSlug(), device.Site.GetId())
-	}
+	data.Site = utils.UpdateReferenceAttribute(data.Site, device.Site.GetName(), device.Site.GetSlug(), device.Site.GetId())
 
-	// Otherwise keep the original value the user provided
-	// Handle location - preserve the original input value
-	switch {
-	case device.HasLocation() && device.Location.Get() != nil:
-		if data.Location.IsNull() || data.Location.IsUnknown() {
-			locationObj := device.Location.Get()
-			data.Location = utils.UpdateReferenceAttribute(data.Location, locationObj.GetName(), locationObj.GetSlug(), locationObj.GetId())
-		}
+	location := device.Location.Get()
+	data.Location = utils.UpdateOptionalReferenceAttribute(data.Location, location != nil, location.GetName(), location.GetSlug(), location.GetId())
 
-	case !data.Location.IsNull() && !data.Location.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.Location = types.StringNull()
-	}
-
-	// Handle rack - preserve the original input value
-	switch {
-	case device.HasRack() && device.Rack.Get() != nil:
-		if data.Rack.IsNull() || data.Rack.IsUnknown() {
-			data.Rack = types.StringValue(device.Rack.Get().GetName())
-		}
-
-	case !data.Rack.IsNull() && !data.Rack.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.Rack = types.StringNull()
-	}
+	rack := device.Rack.Get()
+	data.Rack = utils.UpdateOptionalReferenceAttribute(data.Rack, rack != nil, rack.GetName(), "", rack.GetId())
 
 	// Handle position
 	if device.HasPosition() && device.Position.Get() != nil {
@@ -1063,18 +1019,9 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 		data.Comments = types.StringNull()
 	}
 
-	// Handle config template - preserve the original input value
-	switch {
-	case device.ConfigTemplate.IsSet() && device.ConfigTemplate.Get() != nil:
-		templateObj := device.ConfigTemplate.Get()
-		data.ConfigTemplate = utils.UpdateReferenceAttribute(data.ConfigTemplate, templateObj.GetName(), "", templateObj.GetId())
-
-	case !data.ConfigTemplate.IsNull() && !data.ConfigTemplate.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.ConfigTemplate = types.StringNull()
-	}
+	// Report a template/platform changed or removed outside Terraform as drift.
+	configTemplate := device.ConfigTemplate.Get()
+	data.ConfigTemplate = utils.UpdateOptionalReferenceAttribute(data.ConfigTemplate, configTemplate != nil, configTemplate.GetName(), "", configTemplate.GetId())
 
 	// Handle local context data
 	if device.LocalContextData != nil {

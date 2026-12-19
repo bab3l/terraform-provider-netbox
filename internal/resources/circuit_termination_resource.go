@@ -467,6 +467,9 @@ func (r *CircuitTerminationResource) buildCreateRequest(ctx context.Context, dat
 			return nil, diags
 		}
 		pnReq := netbox.NewBriefProviderNetworkRequest(pnName)
+		if pnID, err := utils.ParseID(data.ProviderNetwork.ValueString()); err == nil {
+			netboxlookup.SetBriefID(pnReq, pnID)
+		}
 		createReq.SetProviderNetwork(*pnReq)
 	} else if data.ProviderNetwork.IsNull() {
 		// Explicitly clear provider_network

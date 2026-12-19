@@ -188,6 +188,7 @@ func GenericLookup[TFull any, TBrief any](
 			)}
 		}
 		result := config.ToBriefRequest(resource)
+		PinBriefToID(&result, resource)
 		return &result, nil
 	}
 
@@ -210,8 +211,12 @@ func GenericLookup[TFull any, TBrief any](
 			fmt.Sprintf("No %s found with slug '%s'", config.ResourceName, value),
 		)}
 	}
+	if len(resources) > 1 {
+		return nil, ambiguousLookup(config.ResourceName, value, len(resources))
+	}
 
 	result := config.ToBriefRequest(resources[0])
+	PinBriefToID(&result, resources[0])
 	return &result, nil
 }
 
@@ -254,6 +259,9 @@ func GenericLookupID[TFull any, TBrief any](
 			config.ResourceName+" lookup failed",
 			fmt.Sprintf("No %s found with slug '%s'", config.ResourceName, value),
 		)}
+	}
+	if len(resources) > 1 {
+		return 0, ambiguousLookup(config.ResourceName, value, len(resources))
 	}
 	return getID(resources[0]), nil
 }
@@ -1316,6 +1324,7 @@ func LookupProviderAccount(ctx context.Context, client *netbox.APIClient, provid
 		if name := account.GetName(); name != "" {
 			brief.Name = &name
 		}
+		PinBriefToID(&brief, account)
 		return &brief, nil
 	}
 
@@ -1348,6 +1357,7 @@ func LookupProviderAccount(ctx context.Context, client *netbox.APIClient, provid
 	if name := account.GetName(); name != "" {
 		brief.Name = &name
 	}
+	PinBriefToID(&brief, &account)
 	return &brief, nil
 }
 
@@ -1532,7 +1542,7 @@ func LookupCircuitGroup(ctx context.Context, client *netbox.APIClient, value str
 	// Lookup by slug first
 	list, resp, err := client.CircuitsAPI.CircuitsCircuitGroupsList(ctx).Slug([]string{value}).Execute()
 	defer utils.CloseResponseBody(resp)
-	if err == nil && resp.StatusCode == 200 && len(list.Results) > 0 {
+	if err == nil && resp.StatusCode == 200 && len(list.Results) == 1 {
 		return &list.Results[0], nil
 	}
 
@@ -1554,6 +1564,9 @@ func LookupCircuitGroup(ctx context.Context, client *netbox.APIClient, value str
 			"Circuit Group lookup failed",
 			fmt.Sprintf("No Circuit Group found with slug or name '%s'", value),
 		)}
+	}
+	if len(list.Results) > 1 {
+		return nil, ambiguousLookup("Circuit Group", value, len(list.Results))
 	}
 	return &list.Results[0], nil
 }
@@ -1779,4 +1792,13 @@ func PowerPortLookupConfig(client *netbox.APIClient) LookupConfig[*netbox.PowerP
 // LookupPowerPort looks up a Power Port by ID or name.
 func LookupPowerPort(ctx context.Context, client *netbox.APIClient, value string) (*netbox.BriefPowerPortRequest, diag.Diagnostics) {
 	return GenericLookup(ctx, value, PowerPortLookupConfig(client))
+}
+
+// ambiguousLookup reports a name or slug that matches more than one object.
+// Picking one of them would silently reference an arbitrary object.
+func ambiguousLookup(resourceName, value string, n int) diag.Diagnostics {
+	return diag.Diagnostics{diag.NewErrorDiagnostic(
+		resourceName+" lookup is ambiguous",
+		fmt.Sprintf("%d objects of type %s match '%s'. Reference the %s by ID instead (for example, the id attribute of its resource or data source).", n, resourceName, value, resourceName),
+	)}
 }

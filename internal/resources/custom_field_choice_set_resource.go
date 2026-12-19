@@ -230,6 +230,8 @@ func (r *CustomFieldChoiceSetResource) Update(ctx context.Context, req resource.
 	if !data.BaseChoices.IsNull() && !data.BaseChoices.IsUnknown() {
 		baseChoices := netbox.PatchedWritableCustomFieldChoiceSetRequestBaseChoices(data.BaseChoices.ValueString())
 		request.BaseChoices = &baseChoices
+	} else if data.BaseChoices.IsNull() {
+		request.BaseChoices = netbox.PATCHEDWRITABLECUSTOMFIELDCHOICESETREQUESTBASECHOICES_EMPTY.Ptr()
 	}
 	// Note: base_choices cannot be cleared once set - API requires it to be non-empty or omitted
 	if !data.OrderAlphabetically.IsNull() && !data.OrderAlphabetically.IsUnknown() {
