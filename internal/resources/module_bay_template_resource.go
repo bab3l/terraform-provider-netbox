@@ -272,6 +272,8 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 			return
 		}
 		apiReq.SetDeviceType(*deviceType)
+	} else if plan.DeviceType.IsNull() {
+		apiReq.SetDeviceTypeNil()
 	}
 
 	if !plan.ModuleType.IsNull() && !plan.ModuleType.IsUnknown() {
@@ -281,6 +283,8 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 			return
 		}
 		apiReq.SetModuleType(*moduleType)
+	} else if plan.ModuleType.IsNull() {
+		apiReq.SetModuleTypeNil()
 	}
 
 	// Set optional fields
@@ -378,7 +382,7 @@ func (r *ModuleBayTemplateResource) mapToState(result *netbox.ModuleBayTemplate,
 	// Map device type - preserve user's input format
 	if result.HasDeviceType() && result.GetDeviceType().Id != 0 {
 		dt := result.GetDeviceType()
-		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetSlug(), "", dt.GetId())
+		data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, dt.GetModel(), dt.GetSlug(), dt.GetId())
 	} else {
 		data.DeviceType = types.StringNull()
 	}

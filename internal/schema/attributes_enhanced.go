@@ -6,9 +6,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 )
 
-// ReferenceAttributeWithDiffSuppress returns an optional reference attribute with diff suppression.
-// This enhanced version suppresses diffs when values refer to the same NetBox object but use
-// different formats (e.g., name vs slug vs ID).
+// ReferenceAttributeWithDiffSuppress returns an optional reference attribute.
+//
+// The attribute accepts an ID, name or slug. There are no plan-time lookups:
+// the configured format is kept by the resources' state mapping
+// (utils.UpdateReferenceAttribute), which keeps the configured value while it
+// still names the object NetBox reports and reports a change otherwise.
 func ReferenceAttributeWithDiffSuppress(targetResource string, description string) schema.StringAttribute {
 	if description == "" {
 		description = "ID or slug of the " + targetResource + "."
@@ -19,8 +22,6 @@ func ReferenceAttributeWithDiffSuppress(targetResource string, description strin
 		Optional:            true,
 		PlanModifiers: []planmodifier.String{
 			stringplanmodifier.UseStateForUnknown(),
-			ReferenceResolveToIDPlanModifier(targetResource),
-			ReferenceEquivalencePlanModifier(),
 		},
 	}
 }
@@ -36,8 +37,6 @@ func RequiredReferenceAttributeWithDiffSuppress(targetResource string, descripti
 		Required:            true,
 		PlanModifiers: []planmodifier.String{
 			stringplanmodifier.UseStateForUnknown(),
-			ReferenceResolveToIDPlanModifier(targetResource),
-			ReferenceEquivalencePlanModifier(),
 		},
 	}
 }

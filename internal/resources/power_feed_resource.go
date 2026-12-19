@@ -405,6 +405,8 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 			return
 		}
 		apiReq.SetRack(*rack)
+	} else if plan.Rack.IsNull() {
+		apiReq.SetRackNil()
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
@@ -514,6 +516,8 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 			return
 		}
 		apiReq.SetTenant(*tenant)
+	} else if plan.Tenant.IsNull() {
+		apiReq.SetTenantNil()
 	}
 
 	// Apply common fields (comments, tags, custom_fields) - merge-aware

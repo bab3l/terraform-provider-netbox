@@ -127,6 +127,7 @@ func (r *CircuitGroupAssignmentResource) Create(ctx context.Context, req resourc
 	groupRequest := netbox.BriefCircuitGroupRequest{
 		Name: circuitGroup.GetName(),
 	}
+	netboxlookup.PinBriefToID(&groupRequest, circuitGroup)
 
 	// Build the API request using the converted group and circuit
 	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(groupRequest, *circuit)
@@ -252,6 +253,7 @@ func (r *CircuitGroupAssignmentResource) Update(ctx context.Context, req resourc
 	groupRequest := netbox.BriefCircuitGroupRequest{
 		Name: circuitGroup.GetName(),
 	}
+	netboxlookup.PinBriefToID(&groupRequest, circuitGroup)
 
 	// Build the API request
 	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(groupRequest, *circuit)
@@ -376,8 +378,17 @@ func (r *CircuitGroupAssignmentResource) mapResponseToState(ctx context.Context,
 	data.ID = types.StringValue(fmt.Sprintf("%d", assignment.GetId()))
 
 	// Group (required field) - preserve user's input format
+	// The nested group carries no slug, but the group may be configured by slug:
+	// when the configured value isn't the group's name or ID, look it up and keep
+	// it if it still resolves to this group.
 	group := assignment.GetGroup()
-	data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), "", group.GetId())
+	groupSlug := ""
+	if current := data.Group.ValueString(); utils.IsSet(data.Group) && current != group.GetName() && current != fmt.Sprintf("%d", group.GetId()) {
+		if found, lookupDiags := netboxlookup.LookupCircuitGroup(ctx, r.client, current); !lookupDiags.HasError() && found.GetId() == group.GetId() {
+			groupSlug = found.GetSlug()
+		}
+	}
+	data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), groupSlug, group.GetId())
 
 	// Circuit (required field) - preserve user's input format
 	circuit := assignment.GetCircuit()

@@ -1391,12 +1391,14 @@ func TestUpdateReferenceAttribute(t *testing.T) {
 			expectedValue: "789", // Prefer ID during import for config consistency
 		},
 		{
-			name:          "Preserve non-numeric value when reference changed but value is not numeric",
+			// The slug no longer names the object NetBox reports (changed outside
+			// Terraform, or renamed): report the ID so the plan shows the drift.
+			name:          "Report ID when a slug reference no longer matches the object",
 			currentValue:  types.StringValue("old-slug"),
 			apiID:         999,
 			apiName:       "new-provider",
 			apiSlug:       "new-provider-slug",
-			expectedValue: "old-slug",
+			expectedValue: "999",
 		},
 		{
 			name:          "Update to ID when reference changed and current is numeric but doesn't match",
@@ -1902,4 +1904,31 @@ func TestResolveOptionalReference(t *testing.T) {
 // intPtr is a helper for creating int pointers in tests.
 func intPtr(i int) *int {
 	return &i
+}
+
+func TestUpdateOptionalReferenceAttribute(t *testing.T) {
+	t.Parallel()
+
+	if got := UpdateOptionalReferenceAttribute(types.StringValue("acme"), false, "", "", 0); !got.IsNull() {
+		t.Fatalf("reference removed in NetBox: got %s, want null", got)
+	}
+	if got := UpdateOptionalReferenceAttribute(types.StringValue("acme"), true, "Acme", "acme", 7); got.ValueString() != "acme" {
+		t.Fatalf("unchanged reference: got %s, want acme", got)
+	}
+	if got := UpdateOptionalReferenceAttribute(types.StringValue("acme"), true, "Globex", "globex", 9); got.ValueString() != "9" {
+		t.Fatalf("reference moved to another object: got %s, want 9", got)
+	}
+	if got := UpdateOptionalReferenceAttribute(types.StringNull(), true, "Globex", "globex", 9); got.ValueString() != "9" {
+		t.Fatalf("reference added in NetBox: got %s, want 9", got)
+	}
+}
+
+func TestPreserveReferenceFormatUnnamedObject(t *testing.T) {
+	t.Parallel()
+
+	// An unnamed device (name "") that replaced the configured one must still
+	// show as drift, so fall back to the ID rather than an empty string.
+	if got := PreserveReferenceFormat(types.StringValue("old-device"), 12, "", ""); got.ValueString() != "12" {
+		t.Fatalf("got %q, want 12", got.ValueString())
+	}
 }

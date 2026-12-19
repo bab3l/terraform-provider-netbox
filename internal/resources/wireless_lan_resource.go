@@ -353,6 +353,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 	// Set optional fields
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		apiReq.SetDescription(plan.Description.ValueString())
+	} else if plan.Description.IsNull() {
+		apiReq.SetDescription("")
 	}
 
 	if !plan.Group.IsNull() && !plan.Group.IsUnknown() {
@@ -362,6 +364,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 			return
 		}
 		apiReq.SetGroup(*group)
+	} else if plan.Group.IsNull() {
+		apiReq.SetGroupNil()
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
@@ -376,6 +380,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 			return
 		}
 		apiReq.SetVlan(*vlan)
+	} else if plan.VLAN.IsNull() {
+		apiReq.SetVlanNil()
 	}
 
 	if !plan.Tenant.IsNull() && !plan.Tenant.IsUnknown() {
@@ -385,6 +391,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 			return
 		}
 		apiReq.SetTenant(*tenant)
+	} else if plan.Tenant.IsNull() {
+		apiReq.SetTenantNil()
 	}
 
 	if !plan.AuthType.IsNull() && !plan.AuthType.IsUnknown() {
@@ -411,6 +419,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 
 	if !plan.AuthPSK.IsNull() && !plan.AuthPSK.IsUnknown() {
 		apiReq.SetAuthPsk(plan.AuthPSK.ValueString())
+	} else if plan.AuthPSK.IsNull() {
+		apiReq.SetAuthPsk("")
 	}
 
 	// Handle description and comments

@@ -274,6 +274,8 @@ func (r *WirelessLANGroupResource) Update(ctx context.Context, req resource.Upda
 	// Set optional fields
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		apiReq.SetDescription(plan.Description.ValueString())
+	} else if plan.Description.IsNull() {
+		apiReq.SetDescription("")
 	}
 	switch {
 	case plan.Parent.IsUnknown():

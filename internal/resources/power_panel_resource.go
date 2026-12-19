@@ -268,6 +268,8 @@ func (r *PowerPanelResource) Update(ctx context.Context, req resource.UpdateRequ
 			return
 		}
 		apiReq.SetLocation(*location)
+	} else if plan.Location.IsNull() {
+		apiReq.SetLocationNil()
 	}
 
 	// Apply common fields with merge-aware helpers

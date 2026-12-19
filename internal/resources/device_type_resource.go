@@ -401,6 +401,8 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 			return
 		}
 		deviceTypeRequest.SetDefaultPlatform(*platform)
+	} else if data.DefaultPlatform.IsNull() {
+		deviceTypeRequest.SetDefaultPlatformNil()
 	}
 
 	if !data.PartNumber.IsNull() && !data.PartNumber.IsUnknown() {
@@ -432,12 +434,16 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	if !data.SubdeviceRole.IsNull() && !data.SubdeviceRole.IsUnknown() && data.SubdeviceRole.ValueString() != "" {
 		subdeviceRole := netbox.ParentChildStatus1(data.SubdeviceRole.ValueString())
 		deviceTypeRequest.SubdeviceRole = &subdeviceRole
+	} else if data.SubdeviceRole.IsNull() || data.SubdeviceRole.ValueString() == "" {
+		deviceTypeRequest.SubdeviceRole = netbox.PARENTCHILDSTATUS1_EMPTY.Ptr()
 	}
 	// Note: subdevice_role has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
 	if !data.Airflow.IsNull() && !data.Airflow.IsUnknown() && data.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(data.Airflow.ValueString())
 		deviceTypeRequest.Airflow = &airflow
+	} else if data.Airflow.IsNull() || data.Airflow.ValueString() == "" {
+		deviceTypeRequest.Airflow = netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr()
 	}
 	// Note: airflow has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
@@ -451,6 +457,8 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	if !data.WeightUnit.IsNull() && !data.WeightUnit.IsUnknown() && data.WeightUnit.ValueString() != "" {
 		weightUnit := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
 		deviceTypeRequest.WeightUnit = &weightUnit
+	} else if data.WeightUnit.IsNull() || data.WeightUnit.ValueString() == "" {
+		deviceTypeRequest.WeightUnit = netbox.DEVICETYPEWEIGHTUNITVALUE_EMPTY.Ptr()
 	}
 	// Note: weight_unit has a DB NOT NULL constraint and cannot be cleared once set
 
@@ -649,19 +657,9 @@ func (r *DeviceTypeResource) mapDeviceTypeToState(deviceType *netbox.DeviceType,
 	manufacturer := deviceType.Manufacturer
 	data.Manufacturer = utils.UpdateReferenceAttribute(data.Manufacturer, manufacturer.GetName(), manufacturer.GetSlug(), manufacturer.GetId())
 
-	// Handle default platform - preserve the original input value
-	switch {
-	case deviceType.HasDefaultPlatform() && deviceType.DefaultPlatform.Get() != nil:
-		platform := deviceType.DefaultPlatform.Get()
-		data.DefaultPlatform = utils.UpdateReferenceAttribute(data.DefaultPlatform, platform.GetName(), platform.GetSlug(), platform.GetId())
-
-	case !data.DefaultPlatform.IsNull() && !data.DefaultPlatform.IsUnknown():
-		// API says no platform but user had one configured - keep user's value
-		// This shouldn't happen in normal operation
-
-	default:
-		data.DefaultPlatform = types.StringNull()
-	}
+	// Report a template/platform changed or removed outside Terraform as drift.
+	defaultPlatform := deviceType.DefaultPlatform.Get()
+	data.DefaultPlatform = utils.UpdateOptionalReferenceAttribute(data.DefaultPlatform, defaultPlatform != nil, defaultPlatform.GetName(), defaultPlatform.GetSlug(), defaultPlatform.GetId())
 
 	// Handle part number
 	if deviceType.HasPartNumber() && deviceType.GetPartNumber() != "" {

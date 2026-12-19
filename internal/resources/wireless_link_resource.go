@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
@@ -191,7 +192,9 @@ func (r *WirelessLinkResource) lookupInterfaceBrief(ctx context.Context, interfa
 	// BriefDeviceRequest uses NullableString for Name
 	briefDeviceRequest := netbox.BriefDeviceRequest{}
 	briefDeviceRequest.SetName(device.GetName())
+	netboxlookup.SetBriefID(&briefDeviceRequest, device.GetId())
 	briefInterfaceRequest := netbox.NewBriefInterfaceRequest(briefDeviceRequest, iface.GetName())
+	netboxlookup.PinBriefToID(briefInterfaceRequest, iface)
 	return briefInterfaceRequest, diags
 }
 
@@ -253,6 +256,7 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 			Name: tenant.GetName(),
 			Slug: tenant.GetSlug(),
 		}
+		netboxlookup.PinBriefToID(&tenantRequest, tenant)
 		request.Tenant = *netbox.NewNullableBriefTenantRequest(&tenantRequest)
 	} else if data.Tenant.IsNull() {
 		request.SetTenantNil()
@@ -423,6 +427,8 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	if !plan.SSID.IsNull() && !plan.SSID.IsUnknown() {
 		ssid := plan.SSID.ValueString()
 		request.Ssid = &ssid
+	} else if plan.SSID.IsNull() {
+		request.Ssid = netbox.PtrString("")
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
@@ -447,6 +453,7 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 			Name: tenant.GetName(),
 			Slug: tenant.GetSlug(),
 		}
+		netboxlookup.PinBriefToID(&tenantRequest, tenant)
 		request.Tenant = *netbox.NewNullableBriefTenantRequest(&tenantRequest)
 	} else if plan.Tenant.IsNull() {
 		request.SetTenantNil()

@@ -115,18 +115,9 @@ func (r *DeviceRoleResource) mapDeviceRoleToState(deviceRole *netbox.DeviceRole,
 		data.VMRole = types.BoolValue(true) // Default to true per Netbox API
 	}
 
-	// Handle config template - preserve the original input value
-	switch {
-	case deviceRole.ConfigTemplate.IsSet() && deviceRole.ConfigTemplate.Get() != nil:
-		templateObj := deviceRole.ConfigTemplate.Get()
-		data.ConfigTemplate = utils.UpdateReferenceAttribute(data.ConfigTemplate, templateObj.GetName(), "", templateObj.GetId())
-
-	case !data.ConfigTemplate.IsNull() && !data.ConfigTemplate.IsUnknown():
-		// User had a value but API says null
-
-	default:
-		data.ConfigTemplate = types.StringNull()
-	}
+	// Report a template/platform changed or removed outside Terraform as drift.
+	configTemplate := deviceRole.ConfigTemplate.Get()
+	data.ConfigTemplate = utils.UpdateOptionalReferenceAttribute(data.ConfigTemplate, configTemplate != nil, configTemplate.GetName(), "", configTemplate.GetId())
 
 	// Handle description
 	if deviceRole.HasDescription() && deviceRole.GetDescription() != "" {
