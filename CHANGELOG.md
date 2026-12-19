@@ -9,10 +9,19 @@
 
 ### 🐛 Fixes
 - `insecure = true` (or `NETBOX_INSECURE`) now actually skips TLS certificate verification; before, it only logged a message. `NETBOX_INSECURE` also accepts `1`/`TRUE`.
+- **References to objects with non-unique names.** References are now sent to NetBox with the object's ID. Before, only the name or slug was sent, so a rack, VLAN, device, interface or IP address whose name exists more than once (for example, the same rack name in two sites, or VLAN 100 at every site) failed with "Multiple objects match the provided attributes", even when the configuration used the ID.
+- **Ambiguous names are reported.** A reference by name or slug that matches more than one object now fails with an error asking for the ID, instead of using whichever object NetBox listed first.
+- **Drift on references set by name or slug.** If a reference was changed or removed in NetBox (for example, a device moved to another tenant), the next plan now shows it. Before, it was only detected for references configured by numeric ID. A reference whose object was renamed in NetBox now also shows a difference, so the configuration can be updated.
+- **Removing an optional attribute clears it in NetBox.** Before, the old value stayed and the apply failed with "Provider produced inconsistent result after apply". Fixed for `netbox_device` (`name`, `tenant`, `platform`, `serial`, `asset_tag`, `location`, `rack`, `position`, `face`, `airflow`), `netbox_device_type` (`default_platform`, `subdevice_role`, `airflow`, `weight_unit`), `netbox_inventory_item` (`parent`, `role`, `manufacturer`), `netbox_power_feed` (`rack`, `tenant`), `netbox_power_panel` (`location`), `netbox_wireless_lan` (`description`, `group`, `vlan`, `tenant`, `auth_psk`), `netbox_wireless_lan_group` (`description`), `netbox_wireless_link` (`ssid`), `netbox_location` (`facility`), `netbox_contact_assignment` (`priority`), `netbox_event_rule` (`conditions`), and the PoE/RF fields and parent references of `netbox_interface_template` and the other component templates.
 
 ### 🧹 Maintenance
 - go-netbox v0.1.5 → v0.1.6 (same NetBox 4.1.11 API).
 - Documentation regenerated, which also adds the previously undocumented interface `mode`/`tagged_vlans`/`untagged_vlan` attributes.
+- Removed reference plan modifiers that never ran (they looked up a client that was never configured). Behaviour is unchanged.
+
+### 🧪 Testing
+- New acceptance tests reproduce each fix against NetBox 4.1.11 (`reference_correctness_test.go`, `optional_field_clearing_test.go`).
+
 
 ## v0.0.23 (2026-02-07)
 
