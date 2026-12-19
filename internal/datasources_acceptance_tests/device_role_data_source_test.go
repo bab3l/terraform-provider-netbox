@@ -64,14 +64,6 @@ func TestAccDeviceRoleDataSource_basic(t *testing.T) {
 
 func testAccDeviceRoleDataSourceConfig(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -142,14 +134,6 @@ func TestAccDeviceRoleDataSource_bySlug(t *testing.T) {
 
 func testAccDeviceRoleDataSourceConfigByName(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -194,14 +178,6 @@ func TestAccDeviceRoleDataSource_byID(t *testing.T) {
 
 func testAccDeviceRoleDataSourceConfigByID(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

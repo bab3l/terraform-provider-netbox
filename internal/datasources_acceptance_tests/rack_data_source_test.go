@@ -121,14 +121,6 @@ func TestAccRackDataSource_IDPreservation(t *testing.T) {
 
 func testAccRackDataSourceConfig(siteName, siteSlug, rackName string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -151,14 +143,6 @@ data "netbox_rack" "test" {
 
 func testAccRackDataSourceConfigByName(siteName, siteSlug, rackName string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

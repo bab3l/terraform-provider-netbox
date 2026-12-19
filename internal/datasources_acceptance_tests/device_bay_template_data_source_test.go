@@ -81,14 +81,6 @@ func TestAccDeviceBayTemplateDataSource_basic(t *testing.T) {
 
 func testAccDeviceBayTemplateDataSourceConfig(name, manufacturerName, manufacturerSlug, deviceTypeName, deviceTypeSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -154,14 +146,6 @@ func TestAccDeviceBayTemplateDataSource_byNameAndDeviceType(t *testing.T) {
 
 func testAccDeviceBayTemplateDataSourceConfigByNameAndDeviceType(name, manufacturerName, manufacturerSlug, deviceTypeName, deviceTypeSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

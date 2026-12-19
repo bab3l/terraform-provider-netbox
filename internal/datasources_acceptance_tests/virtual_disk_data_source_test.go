@@ -201,21 +201,6 @@ func testAccVirtualDiskDataSourceConfigByID(name, clusterTypeName, clusterTypeSl
 
 	return fmt.Sprintf(`
 
-terraform {
-
-  required_providers {
-
-    netbox = {
-
-      source = "bab3l/netbox"
-
-      version = ">= 0.1.0"
-
-    }
-
-  }
-
-}
 
 provider "netbox" {}
 
@@ -273,21 +258,6 @@ func testAccVirtualDiskDataSourceConfigByName(name, clusterTypeName, clusterType
 
 	return fmt.Sprintf(`
 
-terraform {
-
-  required_providers {
-
-    netbox = {
-
-      source = "bab3l/netbox"
-
-      version = ">= 0.1.0"
-
-    }
-
-  }
-
-}
 
 provider "netbox" {}
 

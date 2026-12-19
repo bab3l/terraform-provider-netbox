@@ -404,14 +404,6 @@ resource "netbox_location" "test" {
 
 func testAccLocationResourceConfig_full(siteName, siteSlug, name, slug, description, facility string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source  = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

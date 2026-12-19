@@ -63,14 +63,6 @@ func TestAccManufacturerDataSource_basic(t *testing.T) {
 
 func testAccManufacturerDataSourceConfig(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -139,14 +131,6 @@ func TestAccManufacturerDataSource_bySlug(t *testing.T) {
 
 func testAccManufacturerDataSourceConfigByName(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -189,14 +173,6 @@ func TestAccManufacturerDataSource_byID(t *testing.T) {
 
 func testAccManufacturerDataSourceConfigByID(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

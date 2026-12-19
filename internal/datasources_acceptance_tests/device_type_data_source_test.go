@@ -46,14 +46,6 @@ func TestAccDeviceTypeDataSource_basic(t *testing.T) {
 
 func testAccDeviceTypeDataSourceConfig(model, slug, manufacturerName, manufacturerSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -142,14 +134,6 @@ func TestAccDeviceTypeDataSource_bySlug(t *testing.T) {
 
 func testAccDeviceTypeDataSourceConfigByModel(model, slug, manufacturerName, manufacturerSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -236,14 +220,6 @@ func TestAccDeviceTypeDataSource_IDPreservation(t *testing.T) {
 
 func testAccDeviceTypeDataSourceConfigByID(model, slug, manufacturerName, manufacturerSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

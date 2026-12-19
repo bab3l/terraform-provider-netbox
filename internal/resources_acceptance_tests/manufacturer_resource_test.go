@@ -269,14 +269,6 @@ resource "netbox_manufacturer" "test" {
 
 func testAccManufacturerResourceConfig_basic(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source  = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -354,14 +346,6 @@ resource "netbox_manufacturer" "test" {
 
 func testAccManufacturerResourceConfig_full(name, slug, description string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source  = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

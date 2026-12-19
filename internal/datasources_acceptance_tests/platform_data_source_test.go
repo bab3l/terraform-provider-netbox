@@ -108,14 +108,6 @@ func TestAccPlatformDataSource_bySlug(t *testing.T) {
 
 func testAccPlatformDataSourceConfig(platName, platSlug, mfrName, mfrSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -199,14 +191,6 @@ func TestAccPlatformDataSource_byID(t *testing.T) {
 
 func testAccPlatformDataSourceConfigByName(platName, platSlug, mfrName, mfrSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -229,14 +213,6 @@ data "netbox_platform" "by_name" {
 
 func testAccPlatformDataSourceConfigByID(platName, platSlug, mfrName, mfrSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-	required_providers {
-		netbox = {
-			source = "bab3l/netbox"
-			version = ">= 0.1.0"
-		}
-	}
-}
 
 provider "netbox" {}
 
@@ -259,14 +235,6 @@ data "netbox_platform" "test" {
 
 func testAccPlatformDataSourceConfigBySlug(platName, platSlug, mfrName, mfrSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-	required_providers {
-		netbox = {
-			source = "bab3l/netbox"
-			version = ">= 0.1.0"
-		}
-	}
-}
 
 provider "netbox" {}
 

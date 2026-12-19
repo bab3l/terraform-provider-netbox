@@ -174,14 +174,6 @@ func TestAccSiteDataSource_asns(t *testing.T) {
 
 func testAccSiteDataSourceConfig(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
