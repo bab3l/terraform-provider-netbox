@@ -38,7 +38,10 @@ jobs:
         run: go build ./...
 
       - name: Go Test (unit)
-        run: go test ./internal/resources/... ./internal/datasources/... -v
+        # Every package except the acceptance suites (those run in acceptance.yml
+        # against a real NetBox). The unit tests live in *_unit_tests packages,
+        # which ./internal/resources/... does not match.
+        run: go test $(go list ./... | grep -v acceptance_tests)
 
   lint:
     runs-on: ubuntu-latest

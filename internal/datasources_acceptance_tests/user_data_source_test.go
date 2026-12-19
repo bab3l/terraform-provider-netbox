@@ -70,13 +70,6 @@ func TestAccUserDataSource_byID(t *testing.T) {
 
 func testAccUserDataSourceConfig_byUsername(username string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -88,13 +81,6 @@ data "netbox_user" "test" {
 
 func testAccUserDataSourceConfig_byID() string {
 	return `
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-    }
-  }
-}
 
 provider "netbox" {}
 

@@ -140,14 +140,6 @@ func TestAccASNRangeDataSource_IDPreservation(t *testing.T) {
 
 func testAccASNRangeDataSourceConfig(name, slug, rirName, rirSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -172,14 +164,6 @@ data "netbox_asn_range" "test" {
 
 func testAccASNRangeDataSourceConfigByID(name, slug, rirName, rirSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -204,14 +188,6 @@ data "netbox_asn_range" "by_id" {
 
 func testAccASNRangeDataSourceConfigByName(name, slug, rirName, rirSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

@@ -141,14 +141,6 @@ func TestAccRegionDataSource_bySlug(t *testing.T) {
 
 func testAccRegionDataSourceConfig(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -165,14 +157,6 @@ data "netbox_region" "test" {
 
 func testAccRegionDataSourceConfigByID(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -189,14 +173,6 @@ data "netbox_region" "test" {
 
 func testAccRegionDataSourceConfigByName(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

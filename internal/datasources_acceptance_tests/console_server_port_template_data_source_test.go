@@ -86,14 +86,6 @@ func TestAccConsoleServerPortTemplateDataSource_byDeviceTypeAndName(t *testing.T
 
 func testAccConsoleServerPortTemplateDataSourceConfigByID(name, manufacturerName, manufacturerSlug, deviceTypeName, deviceTypeSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -122,14 +114,6 @@ data "netbox_console_server_port_template" "by_id" {
 
 func testAccConsoleServerPortTemplateDataSourceConfigByDeviceTypeAndName(name, manufacturerName, manufacturerSlug, deviceTypeName, deviceTypeSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

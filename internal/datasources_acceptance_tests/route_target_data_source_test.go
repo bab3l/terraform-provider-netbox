@@ -86,14 +86,6 @@ func TestAccRouteTargetDataSource_byID(t *testing.T) {
 
 func testAccRouteTargetDataSourceConfig(name string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -109,14 +101,6 @@ data "netbox_route_target" "test" {
 
 func testAccRouteTargetDataSourceConfigByID(name string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 

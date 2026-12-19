@@ -254,14 +254,6 @@ func TestAccRegionResource_tagOrderInvariance(t *testing.T) {
 
 func testAccRegionResourceConfig_basic(name, slug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -274,14 +266,6 @@ resource "netbox_region" "test" {
 
 func testAccRegionResourceConfig_full(name, slug, description string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
@@ -295,14 +279,6 @@ resource "netbox_region" "test" {
 
 func testAccRegionResourceConfig_withParent(parentName, parentSlug, childName, childSlug string) string {
 	return fmt.Sprintf(`
-terraform {
-  required_providers {
-    netbox = {
-      source = "bab3l/netbox"
-      version = ">= 0.1.0"
-    }
-  }
-}
 
 provider "netbox" {}
 
