@@ -2,11 +2,14 @@
 page_title: "Provider: netbox"
 description: |-
   The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
+  Supported NetBox version: 4.1.11. The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
 ---
 
 # netbox Provider
 
 The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
+
+**Supported NetBox version: 4.1.11.** The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
 
 ## Authentication
 
@@ -14,6 +17,27 @@ The Netbox provider requires an API token for authentication. You can configure 
 
 1. **Provider configuration block** (recommended for development)
 2. **Environment variables** (recommended for production)
+
+All provider settings can also come from environment variables, which take effect when the setting is omitted from the provider block:
+
+| Setting | Environment variable | Default |
+|---------|----------------------|---------|
+| `server_url` | `NETBOX_SERVER_URL` | (required) |
+| `api_token` | `NETBOX_API_TOKEN` | (required) |
+| `insecure` | `NETBOX_INSECURE` | `false` |
+| `request_timeout` | `NETBOX_REQUEST_TIMEOUT` | `60` seconds |
+| `max_retries` | `NETBOX_MAX_RETRIES` | `3` |
+
+## Supported NetBox Version
+
+This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://github.com/bab3l/go-netbox), which is generated from the NetBox 4.1.11 API schema, and its acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. When the provider connects to a NetBox outside the 4.1 series, it reports a warning, because later releases changed parts of the API this provider uses. Support for newer NetBox versions is planned.
+
+## Timeouts and Retries
+
+Each API request times out after `request_timeout` seconds. Requests that NetBox did not process are retried up to `max_retries` times, waiting 1, 2, 4, ... seconds (at most 30) between attempts, or as long as a `Retry-After` header asks:
+
+- `429 Too Many Requests` is retried for every request.
+- `502`, `503` and `504` responses and connection errors are retried for reads, updates (`PUT`) and deletes. Creates (`POST`) and partial updates (`PATCH`) are not retried, because the first attempt may already have been applied.
 
 ## Example Usage
 
@@ -40,4 +64,6 @@ provider "netbox" {
 
 - `api_token` (String, Sensitive) The API token for authenticating with Netbox. Generate this token in your Netbox user profile. Can also be set via the `NETBOX_API_TOKEN` environment variable.
 - `insecure` (Boolean) Whether to skip TLS certificate verification. Defaults to false. Can also be set via the `NETBOX_INSECURE` environment variable.
+- `max_retries` (Number) How many times to retry a request NetBox did not process: `429 Too Many Requests` for every request, and `502`, `503`, `504` or a connection error for reads, updates and deletes (creates and partial updates are not retried, because the first attempt may have been applied). Waits 1, 2, 4, ... seconds between attempts, or what `Retry-After` asks for. Defaults to 3; 0 disables retries. Can also be set via the `NETBOX_MAX_RETRIES` environment variable.
+- `request_timeout` (Number) Timeout in seconds for each request to the NetBox API, including reading the response. Defaults to 60. Can also be set via the `NETBOX_REQUEST_TIMEOUT` environment variable.
 - `server_url` (String) The base URL of your Netbox instance (e.g., `https://netbox.example.com`). Can also be set via the `NETBOX_SERVER_URL` environment variable.

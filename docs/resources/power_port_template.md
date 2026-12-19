@@ -31,3 +31,5 @@ Manages a power port template in NetBox. Power port templates define the default
 ### Read-Only
 
 - `id` (Number) The unique numeric ID of the power port template.
+
+
