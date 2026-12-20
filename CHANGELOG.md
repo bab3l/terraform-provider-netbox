@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- **More robust reading of NetBox responses** (go-netbox v0.1.7). A response that omits a field the API schema marks as required, or contains a choice value or label the provider doesn't know, no longer fails the whole operation. This matters mostly when NetBox is newer than 4.1. For example, NetBox 4.4+ renamed interface type labels, and creating or reading a wireless interface there used to fail with `… is not a valid InterfaceTypeLabel`. 0.1.x still supports only NetBox 4.1; see the [roadmap](docs/ROADMAP.md) for newer releases.
+
 ### Development
+- **Unit tests read API responses recorded from every NetBox release from 4.1 to 4.7** (`internal/compat_unit_tests`), so this tolerance is tested without a NetBox server. `tools/apicompat/record_responses.py` re-records them.
 - **Roadmap** for supporting NetBox 4.2–4.7 in a 0.2.x line ([docs/ROADMAP.md](docs/ROADMAP.md)).
 - **`tools/apicompat`:** reports how a NetBox release changes the API operations the provider calls, grouped by provider file. A weekly workflow opens an issue with the report when a new NetBox release appears.
 - **`docker-compose.yml` runs any NetBox release** (`NETBOX_VERSION`, `NETBOX_PORT`). It also creates the development API token on NetBox 4.5+, and stops the 4.5/4.6 images stalling under parallel tests.

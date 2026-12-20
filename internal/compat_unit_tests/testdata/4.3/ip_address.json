@@ -1,0 +1,51 @@
+{
+  "address": "10.250.63.10/24",
+  "assigned_object": {
+    "_occupied": true,
+    "cable": {
+      "description": "",
+      "display": "#1",
+      "id": 1,
+      "label": "",
+      "url": "http://netbox.example/api/dcim/cables/1/"
+    },
+    "description": "",
+    "device": {
+      "description": "",
+      "display": "rec-8h12y2",
+      "id": 1,
+      "name": "rec-8h12y2",
+      "url": "http://netbox.example/api/dcim/devices/1/"
+    },
+    "display": "eth0",
+    "id": 2,
+    "name": "eth0",
+    "url": "http://netbox.example/api/dcim/interfaces/2/"
+  },
+  "assigned_object_id": 2,
+  "assigned_object_type": "dcim.interface",
+  "comments": "",
+  "created": "2026-12-20T08:56:17.508631Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.250.63.10/24",
+  "display_url": "http://netbox.example/ipam/ip-addresses/1/",
+  "dns_name": "",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 1,
+  "last_updated": "2026-12-20T08:56:17.508642Z",
+  "nat_inside": null,
+  "nat_outside": [],
+  "role": null,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/ip-addresses/1/",
+  "vrf": null
+}

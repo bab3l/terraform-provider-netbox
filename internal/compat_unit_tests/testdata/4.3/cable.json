@@ -1,0 +1,78 @@
+{
+  "a_terminations": [
+    {
+      "object": {
+        "_occupied": true,
+        "cable": {
+          "description": "",
+          "display": "#1",
+          "id": 1,
+          "label": "",
+          "url": "http://netbox.example/api/dcim/cables/1/"
+        },
+        "description": "",
+        "device": {
+          "description": "",
+          "display": "rec-8h12y2",
+          "id": 1,
+          "name": "rec-8h12y2",
+          "url": "http://netbox.example/api/dcim/devices/1/"
+        },
+        "display": "eth0",
+        "id": 2,
+        "name": "eth0",
+        "url": "http://netbox.example/api/dcim/interfaces/2/"
+      },
+      "object_id": 2,
+      "object_type": "dcim.interface"
+    }
+  ],
+  "b_terminations": [
+    {
+      "object": {
+        "_occupied": true,
+        "cable": {
+          "description": "",
+          "display": "#1",
+          "id": 1,
+          "label": "",
+          "url": "http://netbox.example/api/dcim/cables/1/"
+        },
+        "description": "",
+        "device": {
+          "description": "",
+          "display": "rec-8h12y2",
+          "id": 1,
+          "name": "rec-8h12y2",
+          "url": "http://netbox.example/api/dcim/devices/1/"
+        },
+        "display": "eth1",
+        "id": 3,
+        "name": "eth1",
+        "url": "http://netbox.example/api/dcim/interfaces/3/"
+      },
+      "object_id": 3,
+      "object_type": "dcim.interface"
+    }
+  ],
+  "color": "",
+  "comments": "",
+  "created": "2026-12-20T08:56:17.248885Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "#1",
+  "display_url": "http://netbox.example/dcim/cables/1/",
+  "id": 1,
+  "label": "",
+  "last_updated": "2026-12-20T08:56:17.248895Z",
+  "length": null,
+  "length_unit": null,
+  "status": {
+    "label": "Connected",
+    "value": "connected"
+  },
+  "tags": [],
+  "tenant": null,
+  "type": null,
+  "url": "http://netbox.example/api/dcim/cables/1/"
+}
