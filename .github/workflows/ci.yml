@@ -88,3 +88,21 @@ jobs:
         run: pre-commit run --all-files
         env:
           SKIP: terraform-docs
+
+  tools:
+    # Unit tests for the repository's Python tooling (tools/apicompat).
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: pip install -r tools/apicompat/requirements-dev.txt
+
+      - name: Test tools/apicompat
+        run: python -m pytest -v tools/apicompat

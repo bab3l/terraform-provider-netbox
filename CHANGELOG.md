@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Development
+- **Roadmap** for supporting NetBox 4.2–4.7 in a 0.2.x line ([docs/ROADMAP.md](docs/ROADMAP.md)).
+- **`tools/apicompat`:** reports how a NetBox release changes the API operations the provider calls, grouped by provider file. A weekly workflow opens an issue with the report when a new NetBox release appears.
+- **`docker-compose.yml` runs any NetBox release** (`NETBOX_VERSION`, `NETBOX_PORT`). It also creates the development API token on NetBox 4.5+, and stops the 4.5/4.6 images stalling under parallel tests.
+- **Acceptance test fixes:**
+  - VRF tests use random route distinguishers, so parallel runs no longer collide.
+  - Tunnel termination tests attach to a real device, as NetBox 4.5+ requires.
+  - New tests cover select and multi-select custom field values.
+
 ## v0.1.0 (2026-12-20)
 
 ### ⚠️ Upgrading from 0.0.x

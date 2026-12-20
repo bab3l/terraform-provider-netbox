@@ -17,6 +17,7 @@ func TestAccTunnelTerminationResource_basic(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -53,6 +54,7 @@ func TestAccTunnelTerminationResource_full(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -99,6 +101,7 @@ func TestAccTunnelTerminationResource_tagLifecycle(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 	cleanup.RegisterTagCleanup(tag3Slug)
@@ -151,6 +154,7 @@ func TestAccTunnelTerminationResource_tagOrderInvariance(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 
@@ -187,6 +191,7 @@ func TestAccTunnelTerminationResource_update(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -225,6 +230,7 @@ func TestAccTunnelTerminationResource_import(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -256,6 +262,7 @@ func TestAccTunnelTerminationResource_externalDeletion(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -293,7 +300,7 @@ func TestAccTunnelTerminationResource_externalDeletion(t *testing.T) {
 }
 
 func testAccTunnelTerminationResourceConfig_full(tunnelName, tagName1, tagSlug1, tagName2, tagSlug2, ipAddress string) string {
-	return fmt.Sprintf(`
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
   name          = %[1]q
   encapsulation = "ipsec-tunnel"
@@ -317,6 +324,7 @@ resource "netbox_ip_address" "outside" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "hub"
   outside_ip       = netbox_ip_address.outside.id
 
@@ -326,7 +334,7 @@ resource "netbox_tunnel_termination" "test" {
 }
 
 func testAccTunnelTerminationResourceConfig_fullUpdate(tunnelName, tagName1, tagSlug1, tagName2, tagSlug2, ipAddress string) string {
-	return fmt.Sprintf(`
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
   name          = %[1]q
   encapsulation = "ipsec-tunnel"
@@ -350,6 +358,7 @@ resource "netbox_ip_address" "outside" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "peer"
   outside_ip       = netbox_ip_address.outside.id
 
@@ -370,6 +379,7 @@ func TestAccConsistency_TunnelTermination_LiteralNames(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 	cleanup.RegisterTagCleanup(tagSlug1)
 	cleanup.RegisterTagCleanup(tagSlug2)
 
@@ -393,7 +403,7 @@ func TestAccConsistency_TunnelTermination_LiteralNames(t *testing.T) {
 }
 
 func testAccTunnelTerminationResourceConfig_basic(tunnelName string) string {
-	return `
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + `
 resource "netbox_tunnel" "test" {
   name          = "` + tunnelName + `"
   encapsulation = "ipsec-tunnel"
@@ -402,13 +412,14 @@ resource "netbox_tunnel" "test" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "peer"
 }
 `
 }
 
 func testAccTunnelTerminationConsistencyLiteralNamesConfig(tunnelName, tagName1, tagSlug1, tagName2, tagSlug2 string) string {
-	return fmt.Sprintf(`
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tag" "tag1" {
 	name = %[2]q
 	slug = %[3]q
@@ -427,6 +438,7 @@ resource "netbox_tunnel" "test" {
 resource "netbox_tunnel_termination" "test" {
 	tunnel           = netbox_tunnel.test.id
 	termination_type = "dcim.device"
+	termination_id   = netbox_device.tt_target.id
 	role             = "peer"
 
 	tags = [netbox_tag.tag1.slug, netbox_tag.tag2.slug]
@@ -435,7 +447,7 @@ resource "netbox_tunnel_termination" "test" {
 }
 
 func testAccTunnelTerminationResourceConfig_withRole(tunnelName, role string) string {
-	return `
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + `
 resource "netbox_tunnel" "test" {
   name          = "` + tunnelName + `"
   encapsulation = "ipsec-tunnel"
@@ -444,6 +456,7 @@ resource "netbox_tunnel" "test" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "` + role + `"
 }
 `
@@ -451,6 +464,7 @@ resource "netbox_tunnel_termination" "test" {
 
 func TestAccTunnelTerminationResource_removeOptionalFields(t *testing.T) {
 	t.Parallel()
+	testutil.TestAccPreCheck(t)
 
 	tunnelName := testutil.RandomName("tf-test-tunnel-opt")
 	ipAddress := testutil.RandomIPv4Address()
@@ -458,6 +472,23 @@ func TestAccTunnelTerminationResource_removeOptionalFields(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
+
+	// NetBox 4.5 made termination_id mandatory, so the termination can only be
+	// cleared on older releases; outside_ip can always be cleared.
+	canClearTermination := !testutil.NetBoxAtLeast(t, 4, 5)
+	removedTermination := ""
+	removedChecks := []resource.TestCheckFunc{
+		// role must remain as it's required by the API
+		resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "role", "hub"),
+		resource.TestCheckNoResourceAttr("netbox_tunnel_termination.test", "outside_ip"),
+	}
+	if canClearTermination {
+		removedChecks = append(removedChecks, resource.TestCheckNoResourceAttr("netbox_tunnel_termination.test", "termination_id"))
+	} else {
+		removedTermination = "termination_id   = netbox_device.tt_target.id"
+		removedChecks = append(removedChecks, resource.TestCheckResourceAttrPair("netbox_tunnel_termination.test", "termination_id", "netbox_device.tt_target", "id"))
+	}
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -465,7 +496,7 @@ func TestAccTunnelTerminationResource_removeOptionalFields(t *testing.T) {
 		CheckDestroy:             testutil.CheckTunnelTerminationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: fmt.Sprintf(`
+				Config: testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
   name          = %[1]q
   encapsulation = "ipsec-tunnel"
@@ -479,19 +510,19 @@ resource "netbox_ip_address" "test" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "hub"
-  termination_id   = 123
   outside_ip       = netbox_ip_address.test.id
 }
 `, tunnelName, ipAddress),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "role", "hub"),
-					resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "termination_id", "123"),
+					resource.TestCheckResourceAttrPair("netbox_tunnel_termination.test", "termination_id", "netbox_device.tt_target", "id"),
 					resource.TestCheckResourceAttrSet("netbox_tunnel_termination.test", "outside_ip"),
 				),
 			},
 			{
-				Config: fmt.Sprintf(`
+				Config: testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
   name          = %[1]q
   encapsulation = "ipsec-tunnel"
@@ -506,15 +537,10 @@ resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
   role             = "hub"
+  %[3]s
 }
-`, tunnelName, ipAddress),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					// role must remain as it's required by the API
-					resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "role", "hub"),
-					// These fields should be removed
-					resource.TestCheckNoResourceAttr("netbox_tunnel_termination.test", "termination_id"),
-					resource.TestCheckNoResourceAttr("netbox_tunnel_termination.test", "outside_ip"),
-				),
+`, tunnelName, ipAddress, removedTermination),
+				Check: resource.ComposeAggregateTestCheckFunc(removedChecks...),
 			},
 		},
 	})
@@ -620,7 +646,7 @@ func testAccTunnelTerminationResourceConfig_tags(tunnelName, tag1Slug, tag2Slug,
 		tagsConfig = tagsEmpty
 	}
 
-	return fmt.Sprintf(`
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
 	name          = %[1]q
 	encapsulation = "ipsec-tunnel"
@@ -644,6 +670,7 @@ resource "netbox_tag" "tag3" {
 resource "netbox_tunnel_termination" "test" {
 	tunnel           = netbox_tunnel.test.id
 	termination_type = "dcim.device"
+	termination_id   = netbox_device.tt_target.id
 	role             = "peer"
 	%[5]s
 }
@@ -659,7 +686,7 @@ func testAccTunnelTerminationResourceConfig_tagsOrder(tunnelName, tag1Slug, tag2
 		tagsConfig = tagsDoubleSlugReversed
 	}
 
-	return fmt.Sprintf(`
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
 resource "netbox_tunnel" "test" {
 	name          = %[1]q
 	encapsulation = "ipsec-tunnel"
@@ -678,6 +705,7 @@ resource "netbox_tag" "tag2" {
 resource "netbox_tunnel_termination" "test" {
 	tunnel           = netbox_tunnel.test.id
 	termination_type = "dcim.device"
+	termination_id   = netbox_device.tt_target.id
 	role             = "peer"
 	%[4]s
 }

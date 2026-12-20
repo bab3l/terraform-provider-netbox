@@ -76,6 +76,13 @@ func RandomVID() int32 {
 	return int32(acctest.RandIntRange(2, 4094)) // #nosec G115 -- test value in safe range
 }
 
+// RandomRD generates a random route distinguisher in ASN:number form
+// (e.g. "65000:123456"). NetBox requires VRF route distinguishers to be unique,
+// so parallel tests must never share a fixed one.
+func RandomRD() string {
+	return fmt.Sprintf("65000:%d", acctest.RandIntRange(1000, 999999999))
+}
+
 // RandomFHRPGroupID generates a random FHRP group ID between 1 and 4094.
 // Range is limited to avoid reserved values and reduce collisions.
 func RandomFHRPGroupID() int32 {
