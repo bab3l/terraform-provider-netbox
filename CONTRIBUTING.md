@@ -67,6 +67,21 @@ make testacc
 ```
 Still available - runs all tests with `TestAcc` prefix.
 
+## Release Lines and Maintenance Branches
+
+Each provider minor version supports one group of NetBox releases ([roadmap](docs/ROADMAP.md)). `main` holds the newest line; older lines live on `release/0.N` branches.
+
+| Branch | Provider line | NetBox | Status |
+|---|---|---|---|
+| `main` | 0.1.x (0.2.x once NetBox 4.2–4.7 work starts) | 4.1 | current |
+| `release/0.1` | 0.1.x | 4.1 | security, dependency and serious bug fixes until 3 months after 0.2.0 |
+
+- **Fix on `main` first,** then backport: open a PR against `release/0.N` with the fix cherry-picked (`git cherry-pick -x <commit>`), titled with a `(0.N)` scope, e.g. `fix(0.1): …`.
+- **Fixes that only apply to an old line** go straight to its branch.
+- **Release a maintenance version** by adding its CHANGELOG section on the branch and tagging there (`v0.1.2` on `release/0.1`). Bring the CHANGELOG section back to `main` too.
+- **Both branches are protected the same way:** `build-test` and `lint` must pass, and the branch must be up to date before merging.
+- **What runs where:** CI and the acceptance suite run for pull requests on both. Dependabot opens updates for both. The weekly custom-field suite tests both lines.
+
 ## Commit and PR Guidelines
 - Use clear, descriptive commit messages.
 - Include tests for new functionality (unit + acceptance when applicable).
