@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Record real NetBox API responses for the provider's unit tests.
+
+Creates a representative set of objects on a NetBox instance, saves the API's
+response for each one, and deletes the objects again. Run it once per NetBox
+release to (re-)record internal/compat_unit_tests/testdata/<series>/:
+
+  NETBOX_VERSION=v4.7.7 NETBOX_PORT=8047 docker compose -p nb47 up -d --wait
+  python3 tools/apicompat/record_responses.py --url http://localhost:8047 \\
+      --out internal/compat_unit_tests/testdata
+
+The objects cover the cases where NetBox releases differ in what they return:
+renamed choice labels (interface type), removed fields (front port rear_port),
+values that became nullable, and custom field values including a select field.
+
+Standard library only. Only point it at a throwaway test instance: it creates
+and deletes objects.
+"""
+
+import argparse
+import json
+import os
+import random
+import string
+import sys
+import urllib.error
+import urllib.request
+
+DEV_TOKEN = "0123456789abcdef0123456789abcdef01234567"  # throwaway test instance token, not a secret
+
+# Host written into recorded URLs, so fixtures don't depend on where NetBox ran.
+PLACEHOLDER_HOST = "http://netbox.example"
+
+
+class NetBox:
+    def __init__(self, url, token):
+        self.url = url.rstrip("/")
+        self.token = token
+
+    def call(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.url + path, data=data, method=method, headers={
+            "Authorization": "Token " + self.token,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = resp.read()
+        except urllib.error.HTTPError as err:
+            raise SystemExit(f"{method} {path} failed: {err.code} {err.read().decode(errors='replace')}")
+        return json.loads(raw) if raw else None
+
+
+def series_of(version):
+    """'4.5.10-Docker-3.4.2' -> '4.5'"""
+    return ".".join(version.split("-")[0].split(".")[:2])
+
+
+def record(nb, out_dir):
+    version = nb.call("GET", "/api/status/")["netbox-version"]
+    series = series_of(version)
+    major, minor = (int(x) for x in series.split("."))
+    suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
+    name = f"rec-{suffix}"
+    created = []  # (api path, id), deleted in reverse order
+
+    def create(path, body):
+        obj = nb.call("POST", path, body)
+        created.append((path, obj["id"]))
+        return obj
+
+    try:
+        tenant = create("/api/tenancy/tenants/", {"name": name, "slug": name})
+        site = create("/api/dcim/sites/", {"name": name, "slug": name, "status": "active", "tenant": tenant["id"]})
+        mfr = create("/api/dcim/manufacturers/", {"name": name, "slug": name})
+        dtype = create("/api/dcim/device-types/", {"model": name, "slug": name, "manufacturer": mfr["id"]})
+        role = create("/api/dcim/device-roles/", {"name": name, "slug": name, "color": "ff0000"})
+        device = create("/api/dcim/devices/", {"name": name, "site": site["id"], "device_type": dtype["id"],
+                                               "role": role["id"], "status": "active"})
+        # Wireless interface: NetBox 4.4 renamed the labels of these types.
+        wlan = create("/api/dcim/interfaces/", {"device": device["id"], "name": "wlan0", "type": "ieee802.11ac"})
+        eth0 = create("/api/dcim/interfaces/", {"device": device["id"], "name": "eth0", "type": "1000base-t"})
+        eth1 = create("/api/dcim/interfaces/", {"device": device["id"], "name": "eth1", "type": "1000base-t"})
+        cable = create("/api/dcim/cables/", {
+            "a_terminations": [{"object_type": "dcim.interface", "object_id": eth0["id"]}],
+            "b_terminations": [{"object_type": "dcim.interface", "object_id": eth1["id"]}],
+            "status": "connected",
+        })
+        rear = create("/api/dcim/rear-ports/", {"device": device["id"], "name": "rear1", "type": "8p8c", "positions": 1})
+        # NetBox 4.5 replaced rear_port/rear_port_position with rear_ports mappings.
+        if (major, minor) >= (4, 5):
+            front_body = {"rear_ports": [{"position": 1, "rear_port": rear["id"], "rear_port_position": 1}]}
+        else:
+            front_body = {"rear_port": rear["id"], "rear_port_position": 1}
+        front = create("/api/dcim/front-ports/", {"device": device["id"], "name": "front1", "type": "8p8c", **front_body})
+        octet = random.randint(0, 255)
+        prefix = create("/api/ipam/prefixes/", {"prefix": f"10.250.{octet}.0/24", "status": "active", "tenant": tenant["id"]})
+        ip = create("/api/ipam/ip-addresses/", {"address": f"10.250.{octet}.10/24", "status": "active",
+                                                "assigned_object_type": "dcim.interface", "assigned_object_id": eth0["id"]})
+        vlan = create("/api/ipam/vlans/", {"vid": random.randint(2, 4094), "name": name, "status": "active"})
+        choice_set = create("/api/extras/custom-field-choice-sets/", {
+            "name": name, "extra_choices": [["alpha", "Alpha"], ["bravo", "Bravo"]]})
+        cf_select = create("/api/extras/custom-fields/", {
+            "name": f"rec_select_{suffix}", "type": "select", "object_types": ["dcim.site"],
+            "choice_set": choice_set["id"]})
+        cf_text = create("/api/extras/custom-fields/", {
+            "name": f"rec_text_{suffix}", "type": "text", "object_types": ["dcim.site"]})
+        nb.call("PATCH", f"/api/dcim/sites/{site['id']}/", {"custom_fields": {
+            cf_select["name"]: "alpha", cf_text["name"]: "hello"}})
+
+        fixtures = {
+            "tenant": f"/api/tenancy/tenants/{tenant['id']}/",
+            "site": f"/api/dcim/sites/{site['id']}/",
+            "device": f"/api/dcim/devices/{device['id']}/",
+            "interface_wireless": f"/api/dcim/interfaces/{wlan['id']}/",
+            "interface_cabled": f"/api/dcim/interfaces/{eth0['id']}/",
+            "cable": f"/api/dcim/cables/{cable['id']}/",
+            "rear_port": f"/api/dcim/rear-ports/{rear['id']}/",
+            "front_port": f"/api/dcim/front-ports/{front['id']}/",
+            "prefix": f"/api/ipam/prefixes/{prefix['id']}/",
+            "ip_address": f"/api/ipam/ip-addresses/{ip['id']}/",
+            "vlan": f"/api/ipam/vlans/{vlan['id']}/",
+            "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
+        }
+        target = os.path.join(out_dir, series)
+        os.makedirs(target, exist_ok=True)
+        for fixture, path in fixtures.items():
+            text = json.dumps(nb.call("GET", path), indent=2, sort_keys=True) + "\n"
+            text = text.replace(nb.url, PLACEHOLDER_HOST)
+            with open(os.path.join(target, fixture + ".json"), "w") as f:
+                f.write(text)
+        with open(os.path.join(target, "VERSION"), "w") as f:
+            f.write(version + "\n")
+        print(f"Recorded {len(fixtures)} responses from NetBox {version} into {target}")
+    finally:
+        for path, obj_id in reversed(created):
+            try:
+                nb.call("DELETE", f"{path}{obj_id}/")
+            except SystemExit as err:
+                print(f"warning: cleanup failed: {err}", file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--url", required=True, help="NetBox base URL, e.g. http://localhost:8047")
+    parser.add_argument("--token", default=os.environ.get("NETBOX_API_TOKEN", DEV_TOKEN))
+    parser.add_argument("--out", required=True, help="directory holding one sub-directory per NetBox series")
+    args = parser.parse_args()
+    record(NetBox(args.url, args.token), args.out)
+
+
+if __name__ == "__main__":
+    main()

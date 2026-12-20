@@ -1,0 +1,26 @@
+{
+  "comments": "",
+  "created": "2026-12-20T08:56:17.546024Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-8h12y2 (484)",
+  "display_url": "http://netbox.example/ipam/vlans/1/",
+  "group": null,
+  "id": 1,
+  "l2vpn_termination": null,
+  "last_updated": "2026-12-20T08:56:17.546033Z",
+  "name": "rec-8h12y2",
+  "prefix_count": 0,
+  "qinq_role": null,
+  "qinq_svlan": null,
+  "role": null,
+  "site": null,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/vlans/1/",
+  "vid": 484
+}

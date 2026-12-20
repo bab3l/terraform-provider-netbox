@@ -1,0 +1,24 @@
+{
+  "comments": "",
+  "created": "2026-12-20T08:56:09.275843Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-mkwanq (2075)",
+  "display_url": "http://netbox.example/ipam/vlans/1/",
+  "group": null,
+  "id": 1,
+  "l2vpn_termination": null,
+  "last_updated": "2026-12-20T08:56:09.275850Z",
+  "name": "rec-mkwanq",
+  "prefix_count": 0,
+  "role": null,
+  "site": null,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/vlans/1/",
+  "vid": 2075
+}

@@ -1,0 +1,42 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "color": "",
+  "created": "2026-12-20T08:56:17.415268Z",
+  "custom_fields": {},
+  "description": "",
+  "device": {
+    "description": "",
+    "display": "rec-8h12y2",
+    "id": 1,
+    "name": "rec-8h12y2",
+    "url": "http://netbox.example/api/dcim/devices/1/"
+  },
+  "display": "front1",
+  "display_url": "http://netbox.example/dcim/front-ports/1/",
+  "id": 1,
+  "label": "",
+  "last_updated": "2026-12-20T08:56:17.415279Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "module": null,
+  "name": "front1",
+  "rear_port": {
+    "description": "",
+    "display": "rear1",
+    "display_url": "http://netbox.example/dcim/rear-ports/1/",
+    "id": 1,
+    "label": "",
+    "name": "rear1",
+    "url": "http://netbox.example/api/dcim/rear-ports/1/"
+  },
+  "rear_port_position": 1,
+  "tags": [],
+  "type": {
+    "label": "8P8C",
+    "value": "8p8c"
+  },
+  "url": "http://netbox.example/api/dcim/front-ports/1/"
+}

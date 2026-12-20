@@ -1,0 +1,59 @@
+{
+  "choice_set": {
+    "choices_count": 2,
+    "description": "",
+    "display": "rec-wwad4z",
+    "id": 3,
+    "name": "rec-wwad4z",
+    "url": "http://netbox.example/api/extras/custom-field-choice-sets/3/"
+  },
+  "comments": "",
+  "created": "2026-12-20T08:56:32.263994Z",
+  "data_type": "string",
+  "default": null,
+  "description": "",
+  "display": "Rec select wwad4z",
+  "display_url": "http://netbox.example/extras/custom-fields/3/",
+  "filter_logic": {
+    "label": "Loose",
+    "value": "loose"
+  },
+  "group_name": "",
+  "id": 3,
+  "is_cloneable": false,
+  "label": "",
+  "last_updated": "2026-12-20T08:56:32.264002Z",
+  "name": "rec_select_wwad4z",
+  "nulls_first": true,
+  "object_types": [
+    "dcim.site"
+  ],
+  "owner": null,
+  "related_object_filter": null,
+  "related_object_type": null,
+  "required": false,
+  "search_weight": 1000,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "type": {
+    "label": "Selection",
+    "value": "select"
+  },
+  "ui_editable": {
+    "label": "Yes",
+    "value": "yes"
+  },
+  "ui_visible": {
+    "label": "Always",
+    "value": "always"
+  },
+  "unique": false,
+  "url": "http://netbox.example/api/extras/custom-fields/3/",
+  "validation_maximum": null,
+  "validation_minimum": null,
+  "validation_regex": "",
+  "validation_schema": null,
+  "weight": 100
+}

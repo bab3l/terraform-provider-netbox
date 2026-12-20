@@ -1,0 +1,40 @@
+{
+  "_depth": 0,
+  "children": 0,
+  "comments": "",
+  "created": "2026-12-20T08:56:29.206184Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.250.20.0/24",
+  "display_url": "http://netbox.example/ipam/prefixes/1/",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 1,
+  "is_pool": false,
+  "last_updated": "2026-12-20T08:56:29.206191Z",
+  "mark_utilized": false,
+  "owner": null,
+  "prefix": "10.250.20.0/24",
+  "role": null,
+  "scope": null,
+  "scope_id": null,
+  "scope_type": null,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": {
+    "description": "",
+    "display": "rec-hnidjg",
+    "id": 1,
+    "name": "rec-hnidjg",
+    "slug": "rec-hnidjg",
+    "url": "http://netbox.example/api/tenancy/tenants/1/"
+  },
+  "url": "http://netbox.example/api/ipam/prefixes/1/",
+  "vlan": null,
+  "vrf": null
+}
