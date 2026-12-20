@@ -157,6 +157,8 @@ To debug the provider:
 
 This repo uses pre-commit hooks to run linting/formatting checks.
 
+- **CI uses golangci-lint v2.16.0 on the current stable Go.** Install the same version locally (`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0`), built with a Go at least as new as the one you build with. Older golangci-lint releases can't read newer Go export data.
+
 - `golangci-lint` formatting is run via a small Go wrapper at `scripts/golangci_wrapper/`.
   The wrapper sets a repo-local `GOTMPDIR` (in `.gotmp/`) before invoking `golangci-lint`.
   This helps avoid occasional Windows file-lock issues when Go creates temporary `.exe` files.
