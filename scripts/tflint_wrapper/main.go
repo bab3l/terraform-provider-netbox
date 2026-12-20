@@ -116,7 +116,7 @@ func main() {
 			for dir := range jobs {
 				args := []string{"--config", configPath, "--chdir", dir}
 				args = append(args, os.Args[1:]...)
-				// #nosec G204
+				// #nosec G204 G702 -- fixed binary name; args are the developer's own tflint arguments
 				cmd := exec.Command("tflint", args...)
 				output, err := cmd.CombinedOutput()
 				if err != nil {

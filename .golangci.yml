@@ -30,6 +30,16 @@ linters:
     # like utils.CloseResponseBody(). The code correctly closes HTTP response bodies
     # using defer utils.CloseResponseBody(httpResp) after each API call.
   settings:
+    goconst:
+      # golangci-lint 2.14+ extended goconst to composite literals and map keys,
+      # which flags every Terraform schema attribute name ("name",
+      # "description", ...) in schema maps and struct literals. Constants there
+      # would hurt readability, so keep goconst on its original scope:
+      # repeated strings in assignments, comparisons, cases and returns.
+      exclude-types:
+        - Call
+        - CompositeLit
+      ignore-map-keys: true
     staticcheck:
       checks:
         - "all"

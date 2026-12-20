@@ -41,7 +41,7 @@ func main() {
 	}
 
 	args := os.Args[1:]
-	cmd := exec.Command("golangci-lint", args...) // #nosec G204 -- fixed binary name; args are from developer-invoked tooling
+	cmd := exec.Command("golangci-lint", args...) // #nosec G204 G702 -- fixed binary name; args are from developer-invoked tooling
 	cmd.Env = withEnv(os.Environ(), "GOTMPDIR="+gotmpDirAbs)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
