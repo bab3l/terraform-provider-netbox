@@ -1,0 +1,105 @@
+name: NetBox API impact
+
+# Weekly, compares the API of the newest NetBox release with the release the
+# provider is built for, and opens an issue with the impact report the first
+# time a new release appears. The report lists every change to an API operation
+# the provider calls, grouped by provider file; see tools/apicompat/README.md.
+#
+# Schema changes are not the whole story: behaviour changes that the schema
+# doesn't express only show up in the acceptance matrix.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      netbox_version:
+        description: NetBox image tag to assess (default - the latest NetBox release)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: api-impact
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Filled in by the "Pick versions" step; used through the environment
+      # rather than interpolated into scripts.
+      SUPPORTED: ""
+      TARGET: ""
+      TITLE: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Pick versions
+        id: versions
+        env:
+          REQUESTED: ${{ inputs.netbox_version }}
+        run: |
+          # The release the provider is built for is docker-compose.yml's default image.
+          supported="$(sed -n 's/.*netboxcommunity\/netbox:${NETBOX_VERSION:-\(v[0-9.]*\)}.*/\1/p' docker-compose.yml | head -n 1)"
+          target="${REQUESTED:-$(gh api repos/netbox-community/netbox/releases/latest --jq .tag_name)}"
+          if [ -z "$supported" ] || [ -z "$target" ]; then
+            echo "::error::Could not determine versions (supported='$supported', target='$target')"
+            exit 1
+          fi
+          title="NetBox API impact: ${supported} -> ${target}"
+          existing="$(gh issue list --state all --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          {
+            echo "SUPPORTED=$supported"
+            echo "TARGET=$target"
+            echo "TITLE=$title"
+          } >> "$GITHUB_ENV"
+          echo "supported=$supported" >> "$GITHUB_OUTPUT"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "existing=$existing" >> "$GITHUB_OUTPUT"
+          echo "Supported: $supported, target: $target, existing issue: ${existing:-none}"
+
+      - name: Fetch schemas
+        if: steps.versions.outputs.supported != steps.versions.outputs.target && (steps.versions.outputs.existing == '' || github.event_name == 'workflow_dispatch')
+        run: |
+          tools/apicompat/fetch_schema.sh "$SUPPORTED" schemas/old.json
+          tools/apicompat/fetch_schema.sh "$TARGET" schemas/new.json
+
+      - name: Build report
+        if: steps.versions.outputs.supported != steps.versions.outputs.target && (steps.versions.outputs.existing == '' || github.event_name == 'workflow_dispatch')
+        run: |
+          python tools/apicompat/apicompat.py schemas/old.json schemas/new.json --output report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: steps.versions.outputs.supported != steps.versions.outputs.target && (steps.versions.outputs.existing == '' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: netbox-api-impact
+          path: |
+            report.md
+            schemas/
+
+      - name: Open issue
+        if: steps.versions.outputs.supported != steps.versions.outputs.target && steps.versions.outputs.existing == ''
+        run: |
+          {
+            echo "The weekly API impact check found NetBox ${TARGET}."
+            echo "Full report and both schemas: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            # Issue bodies are limited to 65536 characters.
+            head -c 60000 report.md
+          } > issue.md
+          gh issue create --title "$TITLE" --body-file issue.md

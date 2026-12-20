@@ -121,6 +121,22 @@ By separating custom field tests into a package with build tag `customfields`, w
 - Prevent conflicts (serial execution via `-p 1` flag)
 - Make CI more efficient (run parallel and serial suites separately)
 
+### Testing against other NetBox releases
+`docker-compose.yml` runs NetBox 4.1.11, the release 0.1.x supports. `NETBOX_VERSION` (a `netboxcommunity/netbox` image tag) starts any other release, and `NETBOX_PORT` picks the host port:
+
+```bash
+NETBOX_VERSION=v4.7.7 NETBOX_PORT=8047 docker compose -p nb47 up -d --wait
+NETBOX_SERVER_URL=http://localhost:8047 NETBOX_API_TOKEN=0123456789abcdef0123456789abcdef01234567 make test-acceptance
+docker compose -p nb47 down -v
+```
+
+- **Use a separate project name (`-p`) per release.** Each project keeps its own database volume, and a database can't move to an older NetBox.
+- **The development token works on every release.** `test/netbox/super_user.py` creates it, because the images for NetBox 4.5+ no longer do.
+- **NetBox 4.5/4.6 images:** `GRANIAN_BACKPRESSURE` is raised so parallel tests don't stall.
+- **Version-specific assertions:** where NetBox itself behaves differently between releases, branch on `testutil.NetBoxAtLeast(t, major, minor)` and cite the NetBox change next to the call.
+
+To see how a NetBox release changes the API the provider uses, see [`tools/apicompat`](tools/apicompat/README.md) and the [roadmap](docs/ROADMAP.md).
+
 ## Debugging
 
 To debug the provider:

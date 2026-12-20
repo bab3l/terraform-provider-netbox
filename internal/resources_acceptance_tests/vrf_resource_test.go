@@ -41,7 +41,7 @@ func TestAccVRFResource_full(t *testing.T) {
 	t.Parallel()
 
 	name := testutil.RandomName("tf-test-vrf-full")
-	rd := "65000:100"
+	rd := testutil.RandomRD()
 	description := "Test VRF with all fields"
 	importTargetName := testutil.RandomName("65000:300")
 	exportTargetName := testutil.RandomName("65000:400")
@@ -81,6 +81,7 @@ func TestAccVRFResource_update(t *testing.T) {
 
 	name := testutil.RandomName("tf-test-vrf-update")
 	updatedName := testutil.RandomName("tf-test-vrf-updated")
+	updatedRD := testutil.RandomRD()
 	importTargetName := testutil.RandomName("65000:310")
 	exportTargetName := testutil.RandomName("65000:410")
 
@@ -107,16 +108,16 @@ func TestAccVRFResource_update(t *testing.T) {
 				PlanOnly: true,
 			},
 			{
-				Config: testAccVRFResourceConfig_full(updatedName, "65000:200", "Updated description", importTargetName, exportTargetName),
+				Config: testAccVRFResourceConfig_full(updatedName, updatedRD, "Updated description", importTargetName, exportTargetName),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("netbox_vrf.test", "id"),
 					resource.TestCheckResourceAttr("netbox_vrf.test", "name", updatedName),
-					resource.TestCheckResourceAttr("netbox_vrf.test", "rd", "65000:200"),
+					resource.TestCheckResourceAttr("netbox_vrf.test", "rd", updatedRD),
 					resource.TestCheckResourceAttr("netbox_vrf.test", "description", "Updated description"),
 				),
 			},
 			{
-				Config:   testAccVRFResourceConfig_full(updatedName, "65000:200", "Updated description", importTargetName, exportTargetName),
+				Config:   testAccVRFResourceConfig_full(updatedName, updatedRD, "Updated description", importTargetName, exportTargetName),
 				PlanOnly: true,
 			},
 		},
@@ -549,7 +550,7 @@ func TestAccVRFResource_removeOptionalFields_rd(t *testing.T) {
 	t.Parallel()
 
 	name := testutil.RandomName("tf-test-vrf-rd-rem")
-	rd := "65000:999"
+	rd := testutil.RandomRD()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterVRFCleanup(name)

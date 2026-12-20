@@ -1,10 +1,17 @@
-# Docker Compose configuration for local Netbox testing
-# Usage: docker-compose up -d
-# Then run: $env:TF_ACC="1"; go test ./... -v
+# Docker Compose configuration for local NetBox testing.
+#
+# Usage:
+#   docker compose up -d --wait                             # NetBox 4.1.11 (what 0.1.x supports)
+#   NETBOX_VERSION=v4.7.7 docker compose -p nb47 up -d --wait   # any other release
+# Then: make test-acceptance  (with NETBOX_SERVER_URL and NETBOX_API_TOKEN set)
+#
+# NETBOX_VERSION is a netboxcommunity/netbox image tag. Use a separate project
+# name (-p) per version: each project has its own database volume, and a
+# database can't move to an older NetBox. Set NETBOX_PORT to run several at once.
 
 services:
   netbox:
-    image: netboxcommunity/netbox:v4.1.11
+    image: netboxcommunity/netbox:${NETBOX_VERSION:-v4.1.11}
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,10 +42,16 @@ services:
       CORS_ORIGIN_ALLOW_ALL: "true"
       # Skip email and other non-essential configs for testing
       SKIP_SUPERUSER: "false"
+      # The images for NetBox 4.5/4.6 limit Granian to 4 in-flight requests, so
+      # idle keep-alive connections from parallel tests stall each request ~5s.
+      # Ignored by images that don't use Granian.
+      GRANIAN_BACKPRESSURE: "64"
     ports:
-      - "8000:8080"
+      - "${NETBOX_PORT:-8000}:8080"
     volumes:
       - netbox-media:/opt/netbox/netbox/media
+      # Creates the v1 test token on NetBox 4.5+ (see the file for details).
+      - ./test/netbox/super_user.py:/opt/netbox/super_user.py:ro
     healthcheck:
       test: ["CMD", "curl", "-sf", "-H", "Authorization: Token 0123456789abcdef0123456789abcdef01234567", "http://localhost:8080/api/"]
       interval: 15s
@@ -47,11 +60,13 @@ services:
       start_period: 180s
 
   netbox-worker:
-    image: netboxcommunity/netbox:v4.1.11
+    image: netboxcommunity/netbox:${NETBOX_VERSION:-v4.1.11}
     depends_on:
       netbox:
         condition: service_healthy
     command: /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py rqworker
+    volumes:
+      - ./test/netbox/super_user.py:/opt/netbox/super_user.py:ro
     environment:
       DB_HOST: postgres
       DB_NAME: netbox

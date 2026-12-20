@@ -17,6 +17,7 @@ func TestAccTunnelTerminationDataSource_IDPreservation(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -42,6 +43,7 @@ func TestAccTunnelTerminationDataSource_byID(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -69,6 +71,7 @@ func TestAccTunnelTerminationDataSource_byTunnel(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelCleanup(tunnelName)
 	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -87,7 +90,7 @@ func TestAccTunnelTerminationDataSource_byTunnel(t *testing.T) {
 }
 
 func testAccTunnelTerminationDataSourceConfig_byID(tunnelName string) string {
-	return `
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + `
 resource "netbox_tunnel" "test" {
   name          = "` + tunnelName + `"
   encapsulation = "ipsec-tunnel"
@@ -96,6 +99,7 @@ resource "netbox_tunnel" "test" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "peer"
 }
 
@@ -106,7 +110,7 @@ data "netbox_tunnel_termination" "test" {
 }
 
 func testAccTunnelTerminationDataSourceConfig_byTunnel(tunnelName string) string {
-	return `
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + `
 resource "netbox_tunnel" "test" {
   name          = "` + tunnelName + `"
   encapsulation = "ipsec-tunnel"
@@ -115,6 +119,7 @@ resource "netbox_tunnel" "test" {
 resource "netbox_tunnel_termination" "test" {
   tunnel           = netbox_tunnel.test.id
   termination_type = "dcim.device"
+  termination_id   = netbox_device.tt_target.id
   role             = "peer"
 }
 
