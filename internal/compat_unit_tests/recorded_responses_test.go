@@ -77,7 +77,7 @@ func seriesDirs(t *testing.T) []string {
 
 func load(t *testing.T, series, fixture string) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", series, fixture+".json"))
+	data, err := os.ReadFile(filepath.Join("testdata", series, fixture+".json")) // #nosec G304 -- test fixtures under testdata/, names from this package
 	if err != nil {
 		t.Fatal(err)
 	}
