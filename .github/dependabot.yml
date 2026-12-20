@@ -14,3 +14,29 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
+  - package-ecosystem: "pip"
+    directory: "/tools/apicompat"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+  # release/0.1 maintains the 0.1.x line (NetBox 4.1) until 3 months after
+  # 0.2.0 ships; see docs/ROADMAP.md. Remove these entries when it reaches
+  # end of life.
+  - package-ecosystem: "gomod"
+    directory: "/"
+    target-branch: "release/0.1"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(0.1)"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "release/0.1"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci(0.1)"
