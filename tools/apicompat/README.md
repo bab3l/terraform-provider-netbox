@@ -7,6 +7,7 @@ writing any code. They produced the analysis behind [the roadmap](../../docs/ROA
 |---|---|
 | `fetch_schema.sh` | Starts a throwaway NetBox of any release with the repository's `docker-compose.yml`, saves its OpenAPI schema, and removes the stack again |
 | `apicompat.py` | Compares two schemas and reports the changes to API operations the provider calls, grouped by the provider file that calls them |
+| `record_responses.py` | Creates representative objects on a throwaway NetBox, records the API's responses into `internal/compat_unit_tests/testdata/<series>/`, and deletes the objects again |
 | `test_apicompat.py` | Unit tests (`python3 -m pytest tools/apicompat`) |
 
 The [NetBox API impact workflow](../../.github/workflows/api-impact.yml) runs both
@@ -51,6 +52,17 @@ analysis:
   still marks the field nullable.
 - 4.7 returns select custom field values as `{value, label}` objects, which the
   schema describes only as free-form custom field data.
+
+## Recorded responses
+
+`internal/compat_unit_tests` decodes real responses from every recorded NetBox
+release into the go-netbox types the provider uses. It runs with the unit
+tests, so no NetBox server is needed. To add a release (or re-record one),
+start it and run:
+
+```sh
+python3 tools/apicompat/record_responses.py --url http://localhost:8047 --out internal/compat_unit_tests/testdata
+```
 
 ## Running the acceptance tests against another release
 

@@ -1,0 +1,27 @@
+{
+  "comments": "",
+  "created": "2026-12-20T08:56:29.268829Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-hnidjg (730)",
+  "display_url": "http://netbox.example/ipam/vlans/1/",
+  "group": null,
+  "id": 1,
+  "l2vpn_termination": null,
+  "last_updated": "2026-12-20T08:56:29.268836Z",
+  "name": "rec-hnidjg",
+  "owner": null,
+  "prefix_count": 0,
+  "qinq_role": null,
+  "qinq_svlan": null,
+  "role": null,
+  "site": null,
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/vlans/1/",
+  "vid": 730
+}

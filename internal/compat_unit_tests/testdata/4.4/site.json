@@ -1,0 +1,44 @@
+{
+  "asns": [],
+  "circuit_count": 0,
+  "comments": "",
+  "created": "2026-12-20T08:56:20.286565Z",
+  "custom_fields": {
+    "rec_select_pk3hpe": "alpha",
+    "rec_text_pk3hpe": "hello"
+  },
+  "description": "",
+  "device_count": 1,
+  "display": "rec-pk3hpe",
+  "display_url": "http://netbox.example/dcim/sites/1/",
+  "facility": "",
+  "group": null,
+  "id": 1,
+  "last_updated": "2026-12-20T08:56:22.135532Z",
+  "latitude": null,
+  "longitude": null,
+  "name": "rec-pk3hpe",
+  "physical_address": "",
+  "prefix_count": 0,
+  "rack_count": 0,
+  "region": null,
+  "shipping_address": "",
+  "slug": "rec-pk3hpe",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": {
+    "description": "",
+    "display": "rec-pk3hpe",
+    "id": 1,
+    "name": "rec-pk3hpe",
+    "slug": "rec-pk3hpe",
+    "url": "http://netbox.example/api/tenancy/tenants/1/"
+  },
+  "time_zone": null,
+  "url": "http://netbox.example/api/dcim/sites/1/",
+  "virtualmachine_count": 0,
+  "vlan_count": 0
+}

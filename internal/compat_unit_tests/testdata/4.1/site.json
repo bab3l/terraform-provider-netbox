@@ -1,0 +1,44 @@
+{
+  "asns": [],
+  "circuit_count": 0,
+  "comments": "",
+  "created": "2026-12-20T08:56:08.425366Z",
+  "custom_fields": {
+    "rec_select_mkwanq": "alpha",
+    "rec_text_mkwanq": "hello"
+  },
+  "description": "",
+  "device_count": 1,
+  "display": "rec-mkwanq",
+  "display_url": "http://netbox.example/dcim/sites/13/",
+  "facility": "",
+  "group": null,
+  "id": 13,
+  "last_updated": "2026-12-20T08:56:09.406068Z",
+  "latitude": null,
+  "longitude": null,
+  "name": "rec-mkwanq",
+  "physical_address": "",
+  "prefix_count": 0,
+  "rack_count": 0,
+  "region": null,
+  "shipping_address": "",
+  "slug": "rec-mkwanq",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": {
+    "description": "",
+    "display": "rec-mkwanq",
+    "id": 5,
+    "name": "rec-mkwanq",
+    "slug": "rec-mkwanq",
+    "url": "http://netbox.example/api/tenancy/tenants/5/"
+  },
+  "time_zone": null,
+  "url": "http://netbox.example/api/dcim/sites/13/",
+  "virtualmachine_count": 0,
+  "vlan_count": 0
+}

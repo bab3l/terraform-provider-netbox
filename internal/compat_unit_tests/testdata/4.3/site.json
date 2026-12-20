@@ -1,0 +1,44 @@
+{
+  "asns": [],
+  "circuit_count": 0,
+  "comments": "",
+  "created": "2026-12-20T08:56:16.818364Z",
+  "custom_fields": {
+    "rec_select_8h12y2": "alpha",
+    "rec_text_8h12y2": "hello"
+  },
+  "description": "",
+  "device_count": 1,
+  "display": "rec-8h12y2",
+  "display_url": "http://netbox.example/dcim/sites/1/",
+  "facility": "",
+  "group": null,
+  "id": 1,
+  "last_updated": "2026-12-20T08:56:17.688207Z",
+  "latitude": null,
+  "longitude": null,
+  "name": "rec-8h12y2",
+  "physical_address": "",
+  "prefix_count": 0,
+  "rack_count": 0,
+  "region": null,
+  "shipping_address": "",
+  "slug": "rec-8h12y2",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": {
+    "description": "",
+    "display": "rec-8h12y2",
+    "id": 1,
+    "name": "rec-8h12y2",
+    "slug": "rec-8h12y2",
+    "url": "http://netbox.example/api/tenancy/tenants/1/"
+  },
+  "time_zone": null,
+  "url": "http://netbox.example/api/dcim/sites/1/",
+  "virtualmachine_count": 0,
+  "vlan_count": 0
+}

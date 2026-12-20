@@ -1,0 +1,33 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "color": "",
+  "created": "2026-12-20T08:56:14.242714Z",
+  "custom_fields": {},
+  "description": "",
+  "device": {
+    "description": "",
+    "display": "rec-18ajis",
+    "id": 1,
+    "name": "rec-18ajis",
+    "url": "http://netbox.example/api/dcim/devices/1/"
+  },
+  "display": "rear1",
+  "display_url": "http://netbox.example/dcim/rear-ports/1/",
+  "id": 1,
+  "label": "",
+  "last_updated": "2026-12-20T08:56:14.242724Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "module": null,
+  "name": "rear1",
+  "positions": 1,
+  "tags": [],
+  "type": {
+    "label": "8P8C",
+    "value": "8p8c"
+  },
+  "url": "http://netbox.example/api/dcim/rear-ports/1/"
+}

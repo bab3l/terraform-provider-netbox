@@ -1,0 +1,52 @@
+{
+  "choice_set": {
+    "choices_count": 2,
+    "description": "",
+    "display": "rec-mkwanq",
+    "id": 3,
+    "name": "rec-mkwanq",
+    "url": "http://netbox.example/api/extras/custom-field-choice-sets/3/"
+  },
+  "comments": "",
+  "created": "2026-12-20T08:56:09.314836Z",
+  "data_type": "string",
+  "default": null,
+  "description": "",
+  "display": "Rec select mkwanq",
+  "display_url": "http://netbox.example/extras/custom-fields/3/",
+  "filter_logic": {
+    "label": "Loose",
+    "value": "loose"
+  },
+  "group_name": "",
+  "id": 3,
+  "is_cloneable": false,
+  "label": "",
+  "last_updated": "2026-12-20T08:56:09.314844Z",
+  "name": "rec_select_mkwanq",
+  "object_types": [
+    "dcim.site"
+  ],
+  "related_object_filter": null,
+  "related_object_type": null,
+  "required": false,
+  "search_weight": 1000,
+  "type": {
+    "label": "Selection",
+    "value": "select"
+  },
+  "ui_editable": {
+    "label": "Yes",
+    "value": "yes"
+  },
+  "ui_visible": {
+    "label": "Always",
+    "value": "always"
+  },
+  "unique": false,
+  "url": "http://netbox.example/api/extras/custom-fields/3/",
+  "validation_maximum": null,
+  "validation_minimum": null,
+  "validation_regex": "",
+  "weight": 100
+}
