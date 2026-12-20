@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 (2026-12-20)
+
+Supports NetBox 4.1, as before. No schema changes: existing configurations and state work as they are.
 
 ### Changed
 - **More robust reading of NetBox responses** (go-netbox v0.1.7). A response that omits a field the API schema marks as required, or contains a choice value or label the provider doesn't know, no longer fails the whole operation. This matters mostly when NetBox is newer than 4.1. For example, NetBox 4.4+ renamed interface type labels, and creating or reading a wireless interface there used to fail with `… is not a valid InterfaceTypeLabel`. 0.1.x still supports only NetBox 4.1; see the [roadmap](docs/ROADMAP.md) for newer releases.
