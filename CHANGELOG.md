@@ -1,6 +1,52 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 (2026-12-20)
+
+### ⚠️ Upgrading from 0.0.x
+
+0.1.0 changes no resource or data source schemas. Existing configurations and state work as they are, and no state migration is needed. It fixes several long-standing bugs, so **run `terraform plan` after upgrading and read the plan before you apply.** Some plans will show changes that were previously hidden.
+
+To upgrade, set the version constraint and run `terraform init -upgrade`, then `terraform plan`:
+
+```hcl
+terraform {
+  required_providers {
+    netbox = {
+      source  = "bab3l/netbox"
+      version = "~> 0.1.0"
+    }
+  }
+}
+```
+
+**1. Changes to references that were made in NetBox now show up.**
+Before, a reference written as a name or slug (for example `tenant = "acme"`) was never checked against NetBox. If someone moved the device to another tenant or removed the tenant in the NetBox UI, Terraform didn't notice. Now the plan shows the difference, and applying it sets the value from your configuration again.
+*What to do:* if the plan shows a change you didn't expect, someone changed it in NetBox. Apply to restore your configuration, or update the configuration to match NetBox.
+
+**2. Objects renamed in NetBox need the new name in your configuration.**
+If an object your configuration refers to by name was renamed in NetBox, the plan now shows an update. The state then holds the object's ID, so the plan reads like `"acme" -> "17"`. Applying it fails with "not found", because the old name no longer exists. Before, the stale name was accepted silently.
+*What to do:* change the configuration to the new name, or better, to the object's ID (`netbox_tenant.acme.id`).
+
+**3. A name that matches more than one object is now an error.**
+Example: rack `R1` exists in two sites, and a device says `rack = "R1"`. Before, the provider either failed with "Multiple objects match the provided attributes" or quietly used whichever object NetBox listed first. Now it fails with:
+> Rack lookup is ambiguous: 2 objects of type Rack match 'R1'. Reference the Rack by ID instead (for example, the id attribute of its resource or data source).
+
+*What to do:* refer to the object by ID, either from the resource (`netbox_rack.r1_site_b.id`) or from a data source. References by ID now always work, even when the name exists more than once.
+
+**4. Removing an optional attribute clears it in NetBox.**
+Before, removing an optional attribute from the configuration (for example a device's `serial`, `tenant` or `rack`) left the old value in NetBox, and the apply failed with "Provider produced inconsistent result after apply". Now the value is cleared.
+*What to do:* if you removed attributes from your configuration but want NetBox to keep those values, put them back before applying. The plan shows which attributes will be cleared. One exception: NetBox doesn't allow `base_choices` on `netbox_custom_field_choice_set` to be cleared, so it stays set as before.
+
+**Provider configuration**
+- `insecure = true` now really skips TLS certificate checks. Before, it only logged a message and certificates were still checked. If you set it by mistake, remove it.
+- New optional `request_timeout` (seconds per API request, default 60; `NETBOX_REQUEST_TIMEOUT`). Before, requests had no timeout. Raise it if large requests to a slow NetBox time out.
+- New optional `max_retries` (default 3; `NETBOX_MAX_RETRIES`; set `0` to turn retries off). Rate-limited requests (`429`) are always retried. Gateway errors and dropped connections are retried only for reads, `PUT` updates and deletes. Creates and `PATCH` updates are never retried after those errors, so they can't be applied twice.
+- The provider supports NetBox 4.1.11 and warns, without failing, when it connects to a NetBox outside the 4.1 series.
+
+**Rolling back**
+Rolling back to 0.0.23 is safe. The schema and state format are the same, and state written by 0.1.0 (which may hold IDs instead of names for references) is read correctly by 0.0.23. The bugs described above come back.
+
+**Building from source** now requires Go 1.26.
 
 ### ✨ Enhancements
 - Provider settings `request_timeout` (seconds per API request, default 60; `NETBOX_REQUEST_TIMEOUT`) and `max_retries` (default 3; `NETBOX_MAX_RETRIES`). Requests NetBox did not process are retried with exponential backoff, honouring `Retry-After`: `429` for every request, and `502`/`503`/`504` or connection errors for reads, `PUT` updates and deletes. Creates and `PATCH` updates are not retried.
@@ -16,11 +62,15 @@
 
 ### 🧹 Maintenance
 - go-netbox v0.1.5 → v0.1.6 (same NetBox 4.1.11 API).
+- Dependencies updated together, including terraform-plugin-framework 1.19.0, terraform-plugin-go 0.31.0, terraform-plugin-testing 1.16.0, grpc 1.86.0, golang.org/x/net 0.65.0 and golang.org/x/crypto 0.62.0; Go 1.26.
 - Documentation regenerated, which also adds the previously undocumented interface `mode`/`tagged_vlans`/`untagged_vlan` attributes.
 - Removed reference plan modifiers that never ran (they looked up a client that was never configured). Behaviour is unchanged.
 
 ### 🧪 Testing
 - New acceptance tests reproduce each fix against NetBox 4.1.11 (`reference_correctness_test.go`, `optional_field_clearing_test.go`).
+- CI now runs every unit-test package; before, it ran only one test file.
+- New Acceptance workflow runs the acceptance tests against NetBox 4.1.11 on every pull request and push to `main`. The serial custom-field suite runs weekly and on demand.
+- Acceptance tests no longer need `TF_ACC_PROVIDER_NAMESPACE`; fixed flaky tests that could pick the same random IP address, and a racy custom-field test.
 
 
 ## v0.0.23 (2026-02-07)
