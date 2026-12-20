@@ -87,7 +87,7 @@ func (h *CreateErrorHandler) handleDuplicateError(
 	sb.WriteString("Conflicting fields:\n")
 	for field, messages := range errorMap {
 		for _, msg := range messages {
-			sb.WriteString(fmt.Sprintf("  â€¢ %s: %s\n", field, msg))
+			fmt.Fprintf(&sb, "  • %s: %s\n", field, msg)
 		}
 	}
 	sb.WriteString("\n")
@@ -104,16 +104,16 @@ func (h *CreateErrorHandler) handleDuplicateError(
 	}
 	if existingID != "" {
 		sb.WriteString("To import the existing resource into Terraform state, run:\n\n")
-		sb.WriteString(fmt.Sprintf("  terraform import %s %s\n\n", resourcePath, existingID))
+		fmt.Fprintf(&sb, "  terraform import %s %s\n\n", resourcePath, existingID)
 		sb.WriteString("Or add an import block to your configuration:\n\n")
-		sb.WriteString(fmt.Sprintf("  import {\n    to = %s\n    id = \"%s\"\n  }\n", resourcePath, existingID))
+		fmt.Fprintf(&sb, "  import {\n    to = %s\n    id = \"%s\"\n  }\n", resourcePath, existingID)
 	} else {
-		sb.WriteString(fmt.Sprintf("To import the existing resource, find it in Netbox by slug \"%s\",\n", h.SlugValue))
+		fmt.Fprintf(&sb, "To import the existing resource, find it in Netbox by slug \"%s\",\n", h.SlugValue)
 		sb.WriteString("get its ID, and then run:\n\n")
-		sb.WriteString(fmt.Sprintf("  terraform import %s <ID>\n\n", resourcePath))
+		fmt.Fprintf(&sb, "  terraform import %s <ID>\n\n", resourcePath)
 		sb.WriteString("Or use the Netbox API to find the ID:\n\n")
 		sb.WriteString("  curl -H \"Authorization: Token $NETBOX_API_TOKEN\" \\\n")
-		sb.WriteString(fmt.Sprintf("       \"$NETBOX_SERVER_URL/api/%s/?slug=%s\"\n", getAPIPath(h.ResourceType), h.SlugValue))
+		fmt.Fprintf(&sb, "       \"$NETBOX_SERVER_URL/api/%s/?slug=%s\"\n", getAPIPath(h.ResourceType), h.SlugValue)
 	}
 	diags.AddAttributeError(
 		path.Root("slug"),
