@@ -57,6 +57,9 @@ release:
   # If you want to manually publish the release.
   draft: false
   prerelease: auto
+  # Maintenance releases (tags on release/* branches) must not become GitHub's
+  # Latest release; .github/workflows/release.yml sets MAKE_LATEST.
+  make_latest: "{{ envOrDefault \"MAKE_LATEST\" \"true\" }}"
 
 changelog:
   sort: asc

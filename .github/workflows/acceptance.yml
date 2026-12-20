@@ -47,10 +47,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -71,14 +71,26 @@ jobs:
 
   customfields:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite != 'standard')
+    name: customfields (${{ matrix.ref }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # Scheduled runs only ever start from main, so the weekly run checks out
+        # every supported provider line itself; each branch brings its own
+        # tests and docker-compose.yml (and so its own NetBox release). Remove
+        # release/0.1 when 0.1.x reaches end of life (see docs/ROADMAP.md).
+        # Manual runs test the branch they were started on.
+        ref: ${{ fromJSON(github.event_name == 'schedule' && '["main", "release/0.1"]' || format('["{0}"]', github.ref_name)) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -96,3 +108,26 @@ jobs:
       - name: NetBox logs
         if: failure()
         run: docker compose logs --tail 300 netbox
+
+  scheduled-failure:
+    # Nobody watches scheduled runs, so a failure opens an issue (or comments
+    # on the open one) instead of going unnoticed.
+    needs: [customfields]
+    if: github.event_name == 'schedule' && failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open or update an issue
+        run: |
+          title="Scheduled acceptance run failed"
+          body="The scheduled acceptance run failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
