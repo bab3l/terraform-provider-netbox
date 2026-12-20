@@ -26,7 +26,7 @@ func TestResourcesUseImportStateHelper(t *testing.T) {
 			return nil
 		}
 
-		data, readErr := os.ReadFile(path) // #nosec G304 -- test scans repo files under known root
+		data, readErr := os.ReadFile(path) // #nosec G304 G122 -- test scans repo files under known root
 		if readErr != nil {
 			return readErr
 		}
