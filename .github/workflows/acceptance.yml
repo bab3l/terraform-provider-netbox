@@ -23,9 +23,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its running suite. Runs on main
+# (pushes, the weekly schedule, manual runs) each get their own group and are
+# never cancelled, so a merge cannot kill a long custom-field run.
 concurrency:
-  group: acceptance-${{ github.ref }}
-  cancel-in-progress: true
+  group: acceptance-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NETBOX_SERVER_URL: http://localhost:8000
