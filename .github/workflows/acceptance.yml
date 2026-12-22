@@ -71,7 +71,6 @@ jobs:
 
   customfields:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite != 'standard')
-    name: customfields (${{ matrix.ref }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
