@@ -113,12 +113,22 @@ The work:
 2. **Remove the four hand-written patch files,** re-expressed as spec fixes or template changes.
 3. **Docs:** compatibility statement (4.2–4.7), CHANGELOG, `NetBoxVersion` constants.
 
+**Status (2026-12-22): implemented in go-netbox PR #29,** tagged as v0.7.0 after merge. Two changes from the plan above:
+
+- **Enums stay typed,** as one shared type per choice field (`PrefixStatusValue`, used by the response and every request variant). They are not open strings. Tolerant decoding already accepts values a type does not list, and typed enums keep the allowed values available as Go constants and `Allowed*Values` lists, which item 2 of Phase 2 can read. Hoisting also fixed a naming problem the plan had missed: the generator named shared enums after whichever schema came first, and 4.7's bulk schemas would have made a wireless link's status a `BulkCableRequestStatus`.
+- **The patch files became one template feature, not spec fixes.** Only one of their behaviours mattered: a custom field's `default` is always sent, so null clears it. The patches themselves were NetBox 4.0 output and lacked three 4.1 fields.
+
+Measured on the result:
+- Generating from 4.2.9, 4.6.10 and 4.7.7 gives the same type name for every field the versions share (`utils/compare-field-types.py`).
+- The provider's recorded responses from 4.1 to 4.7 all decode.
+- Fields NetBox removed (for example a front port's `rear_port` before 4.5) can be read from, and sent through, `AdditionalProperties`. This is how the deprecated aliases reach 4.2–4.4.
+
 ### Phase 2: Provider 0.2.0
 
 1. **Migration:** switch to go-netbox v0.7 using scripted rewrites:
    - `int32` → `int64`
    - reference objects → IDs, which removes the ID-pinning workaround
-   - enum types → strings
+   - enum type renames (`PatchedWritablePrefixRequestStatus` → `PrefixStatusValue`, one type per choice field)
 2. **Generated enum lists and docs:** validators and docs take allowed values from the schema, replacing about 50 hand-maintained lists.
 3. **Version checks in one place:** a capability layer built from the NetBox version the provider reads at startup. Each capability's comment names the NetBox release and change it depends on.
 4. **Fix the 13 affected resources one at a time.** Each fix includes:
