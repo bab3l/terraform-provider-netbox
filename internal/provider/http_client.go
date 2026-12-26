@@ -46,8 +46,10 @@ func newHTTPClient(opts httpClientOptions) *http.Client {
 //   - 429 Too Many Requests, for every method (the request was rejected before
 //     it was handled), honouring Retry-After;
 //   - 502, 503 and 504, and transport errors such as connection resets, only for
-//     idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE). POST and PATCH are
-//     not retried, because the first attempt may have been applied.
+//     idempotent methods (GET, HEAD, OPTIONS, PUT, PATCH, DELETE). POST is not
+//     retried, because the first attempt may have been applied. PATCH isn't
+//     idempotent in general, but the provider's requests only set fields to
+//     fixed values, so repeating one has no further effect.
 //
 // Backoff is exponential (1s, 2s, 4s, ... capped at 30s) unless Retry-After
 // says otherwise. A request whose body cannot be replayed is not retried.
@@ -104,7 +106,7 @@ func (t *retryTransport) shouldRetry(req *http.Request, resp *http.Response, err
 
 func isIdempotent(method string) bool {
 	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodDelete:
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodPatch, http.MethodDelete:
 		return true
 	}
 	return false

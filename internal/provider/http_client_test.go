@@ -92,7 +92,7 @@ func TestRetryServerErrorsOnlyForIdempotentMethods(t *testing.T) {
 		{http.MethodPut, 3, 200},
 		{http.MethodDelete, 3, 200},
 		{http.MethodPost, 1, 503},
-		{http.MethodPatch, 1, 503},
+		{http.MethodPatch, 3, 200},
 	} {
 		t.Run(tc.method, func(t *testing.T) {
 			srv, calls, _ := statusSequence(t, []int{503, 502}, nil)

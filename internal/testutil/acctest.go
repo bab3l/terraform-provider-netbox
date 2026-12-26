@@ -83,10 +83,11 @@ func RandomRD() string {
 	return fmt.Sprintf("65000:%d", acctest.RandIntRange(1000, 999999999))
 }
 
-// RandomFHRPGroupID generates a random FHRP group ID between 1 and 4094.
-// Range is limited to avoid reserved values and reduce collisions.
+// RandomFHRPGroupID generates a random FHRP group ID between 1 and 32767,
+// the highest number NetBox accepts. Tests that run in parallel must not get the
+// same number, so use this instead of a smaller range.
 func RandomFHRPGroupID() int32 {
-	return int32(acctest.RandIntRange(1, 4094)) // #nosec G115 -- test value in safe range
+	return int32(acctest.RandIntRange(1, 32768)) // #nosec G115 -- test value in safe range
 }
 
 // RandomIPv4Prefix generates a random private IPv4 prefix.
