@@ -199,7 +199,7 @@ type CustomFieldTypeValidator struct{}
 
 // Description returns a description of the validator.
 func (v CustomFieldTypeValidator) Description(_ context.Context) string {
-	return "custom field type must be one of: text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject"
+	return "custom field type must be one of: text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject"
 }
 
 // MarkdownDescription returns a markdown description of the validator.
@@ -214,7 +214,7 @@ func (v CustomFieldTypeValidator) ValidateString(ctx context.Context, request va
 	}
 	value := request.ConfigValue.ValueString()
 	validTypes := []string{
-		"text", "longtext", "integer", "boolean", "date", "url", "json",
+		"text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "url", "json",
 		"select", "multiselect", "object", "multiobject",
 		"multiple", "selection", // legacy types
 	}
@@ -579,4 +579,30 @@ func (v IPPrefixValidator) ValidateString(ctx context.Context, request validator
 // ValidIPPrefix returns a validator which ensures the value is a valid network prefix (CIDR).
 func ValidIPPrefix() validator.String {
 	return IPPrefixValidator{}
+}
+
+// JSONObject checks that a string is a JSON object. An empty string is allowed.
+func JSONObject() validator.String {
+	return jsonObjectValidator{}
+}
+
+type jsonObjectValidator struct{}
+
+func (jsonObjectValidator) Description(context.Context) string {
+	return "value must be a JSON object"
+}
+
+func (v jsonObjectValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (jsonObjectValidator) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() || req.ConfigValue.ValueString() == "" {
+		return
+	}
+	var object map[string]any
+	if err := json.Unmarshal([]byte(req.ConfigValue.ValueString()), &object); err != nil || object == nil {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid JSON Object",
+			fmt.Sprintf("%s must be a JSON object, such as the result of jsonencode({...}).", req.Path))
+	}
 }

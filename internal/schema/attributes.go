@@ -358,15 +358,17 @@ func CustomFieldsAttribute() schema.SetNestedAttribute {
 					},
 				},
 				"type": schema.StringAttribute{
-					MarkdownDescription: "Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).",
+					MarkdownDescription: "Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).",
 					Required:            true,
 					Validators: []validator.String{
 						stringvalidator.OneOf(
 							"text",
 							"longtext",
 							"integer",
+							"decimal",
 							"boolean",
 							"date",
+							"datetime",
 							"url",
 							"json",
 							"select",
@@ -379,7 +381,7 @@ func CustomFieldsAttribute() schema.SetNestedAttribute {
 					},
 				},
 				"value": schema.StringAttribute{
-					MarkdownDescription: "Value of the custom field.",
+					MarkdownDescription: "Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.",
 					Required:            true,
 					Validators: []validator.String{
 						stringvalidator.LengthAtMost(1000),
@@ -538,7 +540,7 @@ func DSCustomFieldsAttribute() dsschema.SetNestedAttribute {
 					Computed:            true,
 				},
 				"type": dsschema.StringAttribute{
-					MarkdownDescription: "Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.",
+					MarkdownDescription: "Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `decimal`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection. A whole number is an `integer`, also in a decimal field. Values of `object` and `multiobject` fields are `json`.",
 					Computed:            true,
 				},
 				"value": dsschema.StringAttribute{

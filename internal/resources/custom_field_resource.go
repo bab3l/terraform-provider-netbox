@@ -166,7 +166,7 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				Default:             booldefault.StaticBool(false),
 			},
 			"default": schema.StringAttribute{
-				MarkdownDescription: "Default value for the field (must be a JSON value). Encapsulate strings with double quotes.",
+				MarkdownDescription: "Default value for the field, written as a string according to `type`. Text, dates, URLs and `select` choices are written as they are, without extra quotes. `integer`, `decimal` and `boolean`: the value, such as `\"42\"` or `\"true\"`. `multiselect`: a JSON list, such as `jsonencode([\"a\", \"b\"])`, or choices separated by commas. `object`: the ID of the object. `multiobject`: a JSON list of IDs. `json`: the JSON text, such as `jsonencode({ key = \"value\" })`.",
 				Optional:            true,
 			},
 			"weight": schema.Int64Attribute{
@@ -217,7 +217,7 @@ func (r *CustomFieldResource) Configure(ctx context.Context, req resource.Config
 }
 
 // ModifyPlan reports fractional limits that the server can't store, so the error
-// comes at plan time.
+// comes at plan time, and ignores a change that only respells the default.
 func (r *CustomFieldResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return // destroy
@@ -228,6 +228,19 @@ func (r *CustomFieldResource) ModifyPlan(ctx context.Context, req resource.Modif
 		return
 	}
 	r.requireDecimalLimits(&data, &resp.Diagnostics)
+
+	if req.State.Raw.IsNull() {
+		return // create
+	}
+	var state CustomFieldResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if data.Type.Equal(state.Type) && !data.Default.Equal(state.Default) &&
+		utils.SameCustomFieldDefault(data.Type.ValueString(), data.Default, state.Default) {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("default"), state.Default)...)
+	}
 }
 
 // requireDecimalLimits adds an error for each fractional validation limit when
@@ -564,10 +577,9 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 		createReq.SetIsCloneable(data.IsCloneable.ValueBool())
 	}
 
-	// Handle default (optional) - stored as JSON string
-	if !data.Default.IsNull() && !data.Default.IsUnknown() {
-		// Default can be any JSON value, so we store it as-is
-		createReq.SetDefault(data.Default.ValueString())
+	// Handle default (optional). The client always sends it, so null clears it.
+	if utils.IsSet(data.Default) {
+		createReq.SetDefault(utils.CustomFieldDefaultForAPI(data.Type.ValueString(), data.Default.ValueString()))
 	}
 
 	// Handle weight (optional)
@@ -708,18 +720,8 @@ func (r *CustomFieldResource) mapResponseToModel(ctx context.Context, customFiel
 		data.IsCloneable = types.BoolValue(false)
 	}
 
-	// Map default - convert to string representation
-	if defaultVal := customField.GetDefault(); defaultVal != nil {
-		// Handle different types of default values
-		switch v := defaultVal.(type) {
-		case string:
-			data.Default = types.StringValue(v)
-		default:
-			data.Default = types.StringValue(fmt.Sprintf("%v", v))
-		}
-	} else {
-		data.Default = types.StringNull()
-	}
+	// Map default
+	data.Default = utils.CustomFieldDefaultFromAPI(data.Type.ValueString(), customField.GetDefault(), data.Default)
 
 	// Map weight
 	if weight, ok := customField.GetWeightOk(); ok && weight != nil {

@@ -13,9 +13,6 @@ import (
 // TestAccEventRuleResource_removeOptionalFields_extended tests removing action_object_id.
 // NetBox 4.5 and later answer "This field cannot be null." without it. There, leaving it out is a plan error, on create and on update. Before 4.5, removing it
 // replaces the event rule with one that has no action object.
-//
-// The conditions field is not covered: the provider passes the JSON as a string
-// instead of as an object.
 func TestAccEventRuleResource_removeOptionalFields_extended(t *testing.T) {
 	t.Parallel()
 
@@ -89,7 +86,7 @@ resource "netbox_event_rule" "test" {
 }
 
 // testAccEventRuleResourceConfig_removeOptionalFields_withFields creates an event rule
-// with action_object_id set. (conditions excluded due to provider bug).
+// with action_object_id set..
 func testAccEventRuleResourceConfig_removeOptionalFields_withFields(eventRuleName, webhookName string) string {
 	return fmt.Sprintf(`
 resource "netbox_webhook" "test" {
