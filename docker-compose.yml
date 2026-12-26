@@ -38,6 +38,9 @@ services:
       SUPERUSER_EMAIL: admin@example.com
       SUPERUSER_PASSWORD: admin
       SUPERUSER_API_TOKEN: "0123456789abcdef0123456789abcdef01234567"
+      # Lets NetBox 4.5+ create and check v2 API tokens. Test only: a public dummy
+      # value (NetBox needs 50+ characters). Older releases ignore it.
+      API_TOKEN_PEPPER_1: "test-only-pepper-not-a-secret-for-throwaway-netbox-instances"
       ALLOWED_HOSTS: "*"
       CORS_ORIGIN_ALLOW_ALL: "true"
       # Skip email and other non-essential configs for testing

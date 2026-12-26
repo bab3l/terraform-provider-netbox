@@ -6,12 +6,12 @@ netbox-versions.json: `supported` has the patch release to test of every
 supported series, and the other lists refer to series.
 
 Reads the run from environment variables and prints `standard=` and
-`customfields=` lines for $GITHUB_OUTPUT, each a JSON list of matrix entries
-(empty when the suite isn't needed):
+`customfields=` lines for $GITHUB_OUTPUT, each a JSON list (empty when the
+suite isn't needed): NetBox versions for the standard suite, and branch and
+version for the custom-field suite. The input is:
 
   EVENT          github.event_name
-  BRANCH         branch (or pull request) the run is for, shown in job names
-  REF            commit to check out
+  BRANCH         github.ref_name
   WEEKLY         "true" when the weekly schedule started the run
   CHANGED_FILES  pull requests: file listing the changed paths, one per line
   SUITE          manual runs: standard, customfields or all
@@ -83,30 +83,30 @@ def branch_compose(branch):
 
 
 def plan(config, env, changed=(), read_compose=branch_compose):
-    """Return the matrix entries of the two suites."""
+    """Return the matrix values of the two suites."""
 
-    def entries(versions):
-        return [{"branch": env["BRANCH"], "ref": env["REF"], "netbox": v} for v in versions]
+    def on_branch(versions):
+        return [{"branch": env["BRANCH"], "netbox": v} for v in versions]
 
     pull_request = resolve(config, config["pull_request"])
     customfields = resolve(config, config["customfields"])
     event = env["EVENT"]
     if event == "pull_request":
-        return ([] if docs_only(changed) else entries(pull_request)), []
+        return ([] if docs_only(changed) else pull_request), []
     if event == "push":
-        return entries(pull_request), []
+        return pull_request, []
     if event == "schedule":
         if env.get("WEEKLY") != "true":
-            return entries(config["supported"]), []
+            return list(config["supported"]), []
         # Scheduled runs only ever start from main, so the weekly run covers the
         # maintained older lines too, each with its own tests and NetBox release.
-        older = [{"branch": b, "ref": b, "netbox": compose_default(read_compose(b))} for b in config["maintenance_branches"]]
-        return [], entries(customfields) + older
+        older = [{"branch": b, "netbox": compose_default(read_compose(b))} for b in config["maintenance_branches"]]
+        return [], on_branch(customfields) + older
     if event == "workflow_dispatch":
         suite, netbox = env.get("SUITE") or "standard", env.get("NETBOX", "")
         return (
-            entries(requested(config, netbox, pull_request)) if suite in ("standard", "all") else [],
-            entries(requested(config, netbox, customfields)) if suite in ("customfields", "all") else [],
+            requested(config, netbox, pull_request) if suite in ("standard", "all") else [],
+            on_branch(requested(config, netbox, customfields)) if suite in ("customfields", "all") else [],
         )
     raise ValueError(f"unexpected event {event!r}")
 

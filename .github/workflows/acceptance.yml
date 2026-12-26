@@ -82,15 +82,16 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BRANCH: ${{ github.ref_name }}
-          REF: ${{ github.sha }}
           WEEKLY: ${{ github.event.schedule == '41 4 * * 0' }}
           SUITE: ${{ inputs.suite }}
           NETBOX: ${{ inputs.netbox }}
         run: python3 tools/acceptance/plan.py | tee -a "$GITHUB_OUTPUT"
         shell: bash # with pipefail, so a plan error fails the job
 
+  # The two suites have no `name:`. GitHub adds the matrix values itself, as in
+  # "standard (4.7.8)", and shows a skipped job without them; a name with
+  # expressions would show those unevaluated when the job is skipped.
   standard:
-    name: standard (NetBox ${{ matrix.netbox }})
     needs: plan
     if: needs.plan.outputs.standard != '[]'
     runs-on: ubuntu-latest
@@ -98,14 +99,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.standard) }}
+        netbox: ${{ fromJSON(needs.plan.outputs.standard) }}
     env:
       NETBOX_VERSION: v${{ matrix.netbox }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.ref }}
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -128,7 +127,6 @@ jobs:
         run: docker compose logs --tail 300 netbox
 
   customfields:
-    name: customfields (${{ matrix.branch }}, NetBox ${{ matrix.netbox }})
     needs: plan
     if: needs.plan.outputs.customfields != '[]'
     runs-on: ubuntu-latest
@@ -138,6 +136,7 @@ jobs:
       matrix:
         # Each entry checks out its own branch: the weekly run also covers the
         # older provider lines, which bring their own tests and docker-compose.yml.
+        # For the branch the run is for, that is the run's own commit.
         include: ${{ fromJSON(needs.plan.outputs.customfields) }}
     env:
       NETBOX_VERSION: v${{ matrix.netbox }}
@@ -145,7 +144,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.ref }}
+          ref: ${{ matrix.branch == github.ref_name && github.sha || matrix.branch }}
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -171,7 +170,6 @@ jobs:
     # One result for the whole matrix, whatever versions it has, so it can be a
     # required check. It passes when the plan needs no tests (docs-only pull
     # requests), where the matrix jobs are skipped.
-    name: acceptance
     needs: [plan, standard, customfields]
     if: always()
     runs-on: ubuntu-latest

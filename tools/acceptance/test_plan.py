@@ -24,11 +24,8 @@ def run(changed=(), **env):
         assert branch == "release/0.1"
         return "image: netboxcommunity/netbox:${NETBOX_VERSION:-v4.1.11}\n"
 
-    suites = plan.plan(CONFIG, {"BRANCH": "main", "REF": "abc123", **env}, changed, compose)
-    for entry in (e for suite in suites for e in suite):
-        # Our own branch is pinned to the run's commit; other lines use their tip.
-        assert entry["ref"] == ("abc123" if entry["branch"] == "main" else entry["branch"])
-    return tuple([(e["branch"], e["netbox"]) for e in suite] for suite in suites)
+    standard, customfields = plan.plan(CONFIG, {"BRANCH": "main", **env}, changed, compose)
+    return standard, [(e["branch"], e["netbox"]) for e in customfields]
 
 
 def on_main(*versions):
@@ -36,8 +33,8 @@ def on_main(*versions):
 
 
 def test_pull_request_and_push():
-    assert run(["internal/a.go", "docs/index.md"], EVENT="pull_request") == (on_main("4.2.9", "4.7.8"), [])
-    assert run(EVENT="push") == (on_main("4.2.9", "4.7.8"), [])
+    assert run(["internal/a.go", "docs/index.md"], EVENT="pull_request") == (["4.2.9", "4.7.8"], [])
+    assert run(EVENT="push") == (["4.2.9", "4.7.8"], [])
 
 
 def test_docs_only_pull_request_needs_no_tests():
@@ -59,7 +56,7 @@ def test_other_changes_are_tested(paths):
 
 
 def test_nightly_runs_every_supported_release():
-    assert run(EVENT="schedule", WEEKLY="false") == (on_main("4.2.9", "4.3.7", "4.7.8"), [])
+    assert run(EVENT="schedule", WEEKLY="false") == (["4.2.9", "4.3.7", "4.7.8"], [])
 
 
 def test_weekly_runs_customfields_on_every_line():
@@ -70,11 +67,11 @@ def test_manual_runs():
     def manual(suite, netbox=""):
         return run(EVENT="workflow_dispatch", SUITE=suite, NETBOX=netbox)
 
-    assert manual("standard") == (on_main("4.2.9", "4.7.8"), [])
+    assert manual("standard") == (["4.2.9", "4.7.8"], [])
     assert manual("customfields") == ([], on_main("4.7.8"))
-    assert manual("all", "4.3") == (on_main("4.3.7"), on_main("4.3.7"))
-    assert manual("standard", "all") == (on_main("4.2.9", "4.3.7", "4.7.8"), [])
-    assert manual("standard", "v4.6.1, 4.3 4.3.7") == (on_main("4.6.1", "4.3.7"), [])
+    assert manual("all", "4.3") == (["4.3.7"], on_main("4.3.7"))
+    assert manual("standard", "all") == (["4.2.9", "4.3.7", "4.7.8"], [])
+    assert manual("standard", "v4.6.1, 4.3 4.3.7") == (["4.6.1", "4.3.7"], [])
 
 
 @pytest.mark.parametrize("netbox", ["4.9", "latest", "$(id)"])
@@ -93,6 +90,13 @@ def test_repository_versions_are_consistent():
     all_series = [plan.series(v) for v in supported]
     assert len(set(all_series)) == len(all_series)
     assert set(config["pull_request"]) | set(config["customfields"]) <= set(all_series)
+
+
+def test_provider_supports_the_tested_range():
+    text = (ROOT / "internal/netboxversion/version.go").read_text(encoding="utf-8")
+    low, high = re.search(r"Supported = Range\{Min: Version\{(\d+, \d+)\}, Max: Version\{(\d+, \d+)\}\}", text).groups()
+    supported = plan.load_config()["supported"]
+    assert [low.replace(", ", "."), high.replace(", ", ".")] == [plan.series(supported[0]), plan.series(supported[-1])]
 
 
 def test_workflow_compares_with_the_weekly_schedule():

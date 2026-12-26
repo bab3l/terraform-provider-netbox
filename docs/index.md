@@ -2,14 +2,14 @@
 page_title: "Provider: netbox"
 description: |-
   The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
-  Supported NetBox version: 4.1.11. The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
+  Supported NetBox versions: 4.2-4.7. The provider is tested against these releases, and warns when it connects to a NetBox outside that range. For NetBox 4.1, use provider 0.1.x.
 ---
 
 # netbox Provider
 
 The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
 
-**Supported NetBox version: 4.1.11.** The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
+**Supported NetBox versions: 4.2-4.7.** The provider is tested against these releases, and warns when it connects to a NetBox outside that range. For NetBox 4.1, use provider 0.1.x.
 
 ## Authentication
 
@@ -30,7 +30,7 @@ All provider settings can also come from environment variables, which take effec
 
 ## Supported NetBox Version
 
-This provider supports **NetBox 4.2 – 4.7**; provider 0.1.x supports NetBox 4.1. It is built on [go-netbox](https://github.com/bab3l/go-netbox), and its acceptance tests run against every supported NetBox series. When the provider connects to a NetBox outside the supported range, it reports a warning, because the API it uses differs between releases.
+The supported releases are listed at the top of this page. The provider is built on [go-netbox](https://github.com/bab3l/go-netbox), and its acceptance tests run against every supported NetBox series. When the provider connects to a NetBox outside the supported range, it reports a warning, because the API it uses differs between releases.
 
 ## Timeouts and Retries
 
