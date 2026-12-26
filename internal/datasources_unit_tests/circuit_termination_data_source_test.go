@@ -22,7 +22,7 @@ func TestCircuitTerminationDataSourceSchema(t *testing.T) {
 
 	testutil.ValidateDataSourceSchema(t, resp.Schema.Attributes, testutil.DataSourceValidation{
 		LookupAttrs:   []string{},
-		ComputedAttrs: []string{},
+		ComputedAttrs: []string{"termination_type", "termination_id", "site", "site_name", "provider_network"},
 	})
 }
 

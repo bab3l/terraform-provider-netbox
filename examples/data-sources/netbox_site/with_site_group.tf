@@ -20,10 +20,7 @@ resource "netbox_site_group" "production_sites" {
   description = "All production data centers and facilities"
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    }
+    "production",
   ]
 }
 
@@ -36,14 +33,8 @@ resource "netbox_site" "primary_dc" {
   group       = netbox_site_group.production_sites.id
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "primary"
-      slug = "primary"
-    }
+    "production",
+    "primary",
   ]
 }
 

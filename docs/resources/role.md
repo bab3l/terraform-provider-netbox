@@ -35,19 +35,16 @@ resource "netbox_role" "test" {
   ]
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    }
+    "production",
   ]
 }
 
 # Optional: seed owned custom fields during import
 import {
   to = netbox_role.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "cost_center:text",
       "managed_by_terraform:boolean",

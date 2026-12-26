@@ -18,7 +18,7 @@ Query prefixes in NetBox using AWS-style filter blocks. Multiple `filter` blocks
 # Notes:
 # - Multiple `filter` blocks are ANDed together.
 # - Multiple values inside one filter block are ORed together.
-# - The datasource returns `ids`, `cidrs`, and `prefixes` (list of `{id,prefix}` objects).
+# - The datasource returns `ids`, `cidrs`, and `prefixes` (list of `{id,prefix,scope_type,scope_id}` objects).
 
 resource "netbox_prefix" "example" {
   prefix = "10.10.0.0/24"
@@ -29,6 +29,18 @@ data "netbox_prefixes" "by_prefix" {
   filter {
     name   = "prefix"
     values = [netbox_prefix.example.prefix]
+  }
+}
+
+# Prefixes scoped to one site
+data "netbox_prefixes" "by_scope" {
+  filter {
+    name   = "scope_type"
+    values = ["dcim.site"]
+  }
+  filter {
+    name   = "scope_id"
+    values = ["1"]
   }
 }
 
@@ -56,14 +68,14 @@ output "prefix_objects" {
 
 - `cidrs` (List of String) List of prefixes in CIDR notation (e.g. 192.0.2.0/24) that match the query.
 - `ids` (List of String) List of prefix IDs that match the query.
-- `prefixes` (Attributes List) List of matching prefixes as objects containing `id` and `prefix`. (see [below for nested schema](#nestedatt--prefixes))
+- `prefixes` (Attributes List) List of matching prefixes as objects containing `id`, `prefix`, `scope_type` and `scope_id`. (see [below for nested schema](#nestedatt--prefixes))
 
 <a id="nestedblock--filter"></a>
 ### Nested Schema for `filter`
 
 Required:
 
-- `name` (String) Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`).
+- `name` (String) Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.
 - `values` (List of String) List of values for this filter.
 
 
@@ -74,3 +86,5 @@ Read-Only:
 
 - `id` (String) Prefix ID.
 - `prefix` (String) Prefix in CIDR notation (e.g. 192.0.2.0/24).
+- `scope_id` (Number) The ID of the object the prefix is scoped to. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object the prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.

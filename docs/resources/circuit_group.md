@@ -22,10 +22,12 @@ resource "netbox_circuit_group" "test" {
   custom_fields = [
     {
       name  = "group_type"
+      type  = "text"
       value = "redundant-pair"
     },
     {
       name  = "cost_center"
+      type  = "text"
       value = "IT-NET-001"
     }
   ]
@@ -38,9 +40,9 @@ resource "netbox_circuit_group" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_circuit_group.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "group_type:text",
       "cost_center:text",

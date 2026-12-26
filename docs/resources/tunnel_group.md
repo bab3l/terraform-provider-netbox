@@ -22,10 +22,12 @@ resource "netbox_tunnel_group" "test" {
   custom_fields = [
     {
       name  = "group_purpose"
+      type  = "text"
       value = "datacenter-mesh"
     },
     {
       name  = "redundancy_level"
+      type  = "text"
       value = "high"
     }
   ]
@@ -39,9 +41,9 @@ resource "netbox_tunnel_group" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_tunnel_group.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "group_purpose:text",
       "redundancy_level:text",

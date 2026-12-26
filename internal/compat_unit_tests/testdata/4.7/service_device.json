@@ -1,0 +1,34 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:06:51.385349Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-95wngt",
+  "display_url": "http://netbox.example/ipam/services/16/",
+  "id": 16,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:06:51.385374Z",
+  "name": "rec-95wngt",
+  "owner": null,
+  "parent": {
+    "description": "",
+    "display": "rec-95wngt",
+    "id": 255,
+    "name": "rec-95wngt",
+    "url": "http://netbox.example/api/dcim/devices/255/"
+  },
+  "parent_object_id": 255,
+  "parent_object_type": "dcim.device",
+  "port_mappings": [
+    "tcp/443"
+  ],
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/16/"
+}

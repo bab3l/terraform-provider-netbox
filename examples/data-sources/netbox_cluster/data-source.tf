@@ -22,8 +22,8 @@ output "cluster_group" {
   value = data.netbox_cluster.by_id.group
 }
 
-output "cluster_site" {
-  value = data.netbox_cluster.by_id.site
+output "cluster_scope" {
+  value = "${data.netbox_cluster.by_id.scope_type} ${data.netbox_cluster.by_id.scope_id}"
 }
 
 output "cluster_tenant" {

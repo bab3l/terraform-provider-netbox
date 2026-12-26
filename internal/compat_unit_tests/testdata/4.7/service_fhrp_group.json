@@ -1,0 +1,35 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:06:51.128103Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-95wngt",
+  "display_url": "http://netbox.example/ipam/services/15/",
+  "id": 15,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:06:51.128145Z",
+  "name": "rec-95wngt",
+  "owner": null,
+  "parent": {
+    "description": "",
+    "display": "rec-95wngt VRRPv2: 14128",
+    "group_id": 14128,
+    "id": 21,
+    "protocol": "vrrp2",
+    "url": "http://netbox.example/api/ipam/fhrp-groups/21/"
+  },
+  "parent_object_id": 21,
+  "parent_object_type": "ipam.fhrpgroup",
+  "port_mappings": [
+    "tcp/443"
+  ],
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/15/"
+}

@@ -25,7 +25,7 @@ output "tunnel_encapsulation" {
 }
 
 output "tunnel_group" {
-  value = data.netbox_tunnel.by_id.tunnel_group
+  value = data.netbox_tunnel.by_id.group
 }
 
 output "tunnel_tenant" {

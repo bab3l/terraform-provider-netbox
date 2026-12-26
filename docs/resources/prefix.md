@@ -27,7 +27,8 @@ resource "netbox_vlan" "test" {
 
 resource "netbox_prefix" "test" {
   prefix      = "10.0.0.0/24"
-  site        = netbox_site.test.id
+  scope_type  = "dcim.site"
+  scope_id    = netbox_site.test.id
   vlan        = netbox_vlan.test.id
   status      = "active"
   description = "Primary datacenter subnet"
@@ -91,7 +92,9 @@ import {
 - `is_pool` (Boolean) If true, all IP addresses within this prefix are considered usable. Defaults to false.
 - `mark_utilized` (Boolean) If true, treat the prefix as fully utilized. Defaults to false.
 - `role` (String) The name or ID of the role for this prefix.
-- `site` (String) ID or slug of the site this prefix is assigned to.
+- `scope_id` (Number) The ID of the region, site group, site or location this prefix is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this prefix is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.
+- `site` (String, Deprecated) ID, name or slug of the site this prefix is assigned to. **Deprecated:** use `scope_type = "dcim.site"` with `scope_id` instead; `site` will be removed in version 0.3. Conflicts with `scope_type` and `scope_id`. When the scope is not a site, this is null.
 - `status` (String) The status of the prefix. Valid values are: `container`, `active`, `reserved`, `deprecated`. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant this prefix is assigned to.

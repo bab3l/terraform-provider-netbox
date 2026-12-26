@@ -10,6 +10,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -32,7 +33,22 @@ var (
 	_ resource.ResourceWithConfigure   = &CircuitTerminationResource{}
 	_ resource.ResourceWithImportState = &CircuitTerminationResource{}
 	_ resource.ResourceWithIdentity    = &CircuitTerminationResource{}
+
+	_ resource.ResourceWithConfigValidators = &CircuitTerminationResource{}
+	_ resource.ResourceWithModifyPlan       = &CircuitTerminationResource{}
 )
+
+// circuitTerminationTarget is what a circuit termination attaches to. NetBox 4.2
+// replaced site and provider_network with termination_type and termination_id.
+var circuitTerminationTarget = objectReference{
+	typeAttribute: "termination_type",
+	idAttribute:   "termination_id",
+	capability:    netboxversion.CircuitTerminationTargets,
+	aliases: []referenceAlias{
+		{attribute: "site", objectType: "dcim.site", nameField: "name", lookup: netboxlookup.LookupSite},
+		{attribute: "provider_network", objectType: "circuits.providernetwork", nameField: "name", lookup: netboxlookup.LookupProviderNetwork},
+	},
+}
 
 // NewCircuitTerminationResource returns a new Circuit Termination resource.
 func NewCircuitTerminationResource() resource.Resource {
@@ -51,6 +67,8 @@ type CircuitTerminationResourceModel struct {
 	TermSide        types.String `tfsdk:"term_side"`
 	Site            types.String `tfsdk:"site"`
 	ProviderNetwork types.String `tfsdk:"provider_network"`
+	TerminationType types.String `tfsdk:"termination_type"`
+	TerminationID   types.Int64  `tfsdk:"termination_id"`
 	PortSpeed       types.Int64  `tfsdk:"port_speed"`
 	UpstreamSpeed   types.Int64  `tfsdk:"upstream_speed"`
 	XconnectID      types.String `tfsdk:"xconnect_id"`
@@ -89,13 +107,36 @@ func (r *CircuitTerminationResource) Schema(ctx context.Context, req resource.Sc
 					stringvalidator.OneOf("A", "Z"),
 				},
 			},
-			"site": schema.StringAttribute{
-				MarkdownDescription: "The name, slug, or ID of the site where this termination is located.",
+			"termination_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this termination attaches to. Valid values: `circuits.providernetwork`, `dcim.location`, `dcim.region`, `dcim.site`, `dcim.sitegroup`. Must be used together with `termination_id`. Requires NetBox 4.2 or later.",
 				Optional:            true,
+				Computed:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(
+						"circuits.providernetwork",
+						"dcim.location",
+						"dcim.region",
+						"dcim.site",
+						"dcim.sitegroup",
+					),
+				},
+			},
+			"termination_id": schema.Int64Attribute{
+				MarkdownDescription: "The ID of the object this termination attaches to. Must be used together with `termination_type`. Requires NetBox 4.2 or later.",
+				Optional:            true,
+				Computed:            true,
+			},
+			"site": schema.StringAttribute{
+				MarkdownDescription: "The name, slug, or ID of the site where this termination is located. **Deprecated:** use `termination_type = \"dcim.site\"` and `termination_id` instead. Conflicts with `provider_network` and `termination_type`.",
+				DeprecationMessage:  "Use termination_type = \"dcim.site\" and termination_id instead. site will be removed in version 0.3 of the provider.",
+				Optional:            true,
+				Computed:            true,
 			},
 			"provider_network": schema.StringAttribute{
-				MarkdownDescription: "The ID of the provider network for this termination.",
+				MarkdownDescription: "The name or ID of the provider network for this termination. **Deprecated:** use `termination_type = \"circuits.providernetwork\"` and `termination_id` instead. Conflicts with `site` and `termination_type`.",
+				DeprecationMessage:  "Use termination_type = \"circuits.providernetwork\" and termination_id instead. provider_network will be removed in version 0.3 of the provider.",
 				Optional:            true,
+				Computed:            true,
 			},
 			"port_speed": schema.Int64Attribute{
 				MarkdownDescription: "The physical circuit speed in Kbps.",
@@ -132,6 +173,16 @@ func (r *CircuitTerminationResource) Schema(ctx context.Context, req resource.Sc
 
 func (r *CircuitTerminationResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = nbschema.ImportIdentityWithCustomFieldsSchema()
+}
+
+// ConfigValidators requires exactly one way of naming the termination's target.
+func (r *CircuitTerminationResource) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
+	return circuitTerminationTarget.configValidators()
+}
+
+// ModifyPlan plans the target attributes that the configuration leaves out.
+func (r *CircuitTerminationResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	circuitTerminationTarget.modifyPlan(ctx, req, resp)
 }
 
 // Configure sets the client for the resource.
@@ -178,7 +229,7 @@ func (r *CircuitTerminationResource) Create(ctx context.Context, req resource.Cr
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error creating circuit termination",
-			fmt.Sprintf("Could not create circuit termination: %s\nHTTP Response: %v", err.Error(), httpResp),
+			utils.FormatAPIError("create circuit termination", err, httpResp),
 		)
 		return
 	}
@@ -229,7 +280,7 @@ func (r *CircuitTerminationResource) Read(ctx context.Context, req resource.Read
 		}
 		resp.Diagnostics.AddError(
 			"Error reading circuit termination",
-			fmt.Sprintf("Could not read circuit termination: %s\nHTTP Response: %v", err.Error(), httpResp),
+			utils.FormatAPIError("read circuit termination", err, httpResp),
 		)
 		return
 	}
@@ -280,7 +331,7 @@ func (r *CircuitTerminationResource) Update(ctx context.Context, req resource.Up
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error updating circuit termination",
-			fmt.Sprintf("Could not update circuit termination: %s\nHTTP Response: %v", err.Error(), httpResp),
+			utils.FormatAPIError("update circuit termination", err, httpResp),
 		)
 		return
 	}
@@ -330,7 +381,7 @@ func (r *CircuitTerminationResource) Delete(ctx context.Context, req resource.De
 		}
 		resp.Diagnostics.AddError(
 			"Error deleting circuit termination",
-			fmt.Sprintf("Could not delete circuit termination: %s\nHTTP Response: %v", err.Error(), httpResp),
+			utils.FormatAPIError("delete circuit termination", err, httpResp),
 		)
 		return
 	}
@@ -367,7 +418,7 @@ func (r *CircuitTerminationResource) ImportState(ctx context.Context, req resour
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error importing circuit termination",
-				fmt.Sprintf("Could not read circuit termination: %s\nHTTP Response: %v", err.Error(), httpResp),
+				utils.FormatAPIError("read circuit termination", err, httpResp),
 			)
 			return
 		}
@@ -375,12 +426,6 @@ func (r *CircuitTerminationResource) ImportState(ctx context.Context, req resour
 		var data CircuitTerminationResourceModel
 		if circuit := termination.GetCircuit(); circuit.Id != 0 {
 			data.Circuit = types.StringValue(fmt.Sprintf("%d", circuit.Id))
-		}
-		if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
-			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
-		}
-		if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
-			data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, len(termination.Tags) > 0, termination.Tags, data.Tags)
 		if parsed.HasCustomFields {
@@ -449,30 +494,18 @@ func (r *CircuitTerminationResource) buildCreateRequest(ctx context.Context, dat
 	}
 	createReq := netbox.NewCircuitTerminationRequest(*circuit, *termSide)
 
-	// NetBox 4.2 replaced site and provider_network with termination_type and
-	// termination_id, so go-netbox no longer declares them.
-	// Handle site (optional)
-	if !data.Site.IsNull() && !data.Site.IsUnknown() {
-		site, siteDiags := netboxlookup.LookupSite(ctx, r.client, data.Site.ValueString())
-		diags.Append(siteDiags...)
-		if diags.HasError() {
-			return nil, diags
-		}
-		utils.SetLegacyField(&createReq.AdditionalProperties, "site", *site)
+	// Set the target (required by NetBox)
+	targetType, targetID := circuitTerminationTarget.resolve(ctx, r.client, objectReferenceValues{
+		objectType: data.TerminationType,
+		id:         data.TerminationID,
+		aliases:    []types.String{data.Site, data.ProviderNetwork},
+	}, &diags)
+	if diags.HasError() {
+		return nil, diags
 	}
+	createReq.SetTerminationType(targetType)
+	createReq.SetTerminationId(targetID)
 
-	// Handle provider_network (optional)
-	if !data.ProviderNetwork.IsNull() && !data.ProviderNetwork.IsUnknown() {
-		providerNetworkID, pnDiags := netboxlookup.LookupProviderNetwork(ctx, r.client, data.ProviderNetwork.ValueString())
-		diags.Append(pnDiags...)
-		if diags.HasError() {
-			return nil, diags
-		}
-		utils.SetLegacyField(&createReq.AdditionalProperties, "provider_network", *providerNetworkID)
-	} else if data.ProviderNetwork.IsNull() {
-		// Explicitly clear provider_network
-		utils.SetLegacyField(&createReq.AdditionalProperties, "provider_network", nil)
-	}
 	// Handle port_speed (optional)
 	if !data.PortSpeed.IsNull() && !data.PortSpeed.IsUnknown() {
 		portSpeed, err := utils.SafeInt32FromValue(data.PortSpeed)
@@ -551,19 +584,12 @@ func (r *CircuitTerminationResource) mapResponseToModel(ctx context.Context, ter
 		data.Circuit = utils.UpdateReferenceAttribute(data.Circuit, circuit.GetCid(), "", circuit.Id)
 	}
 
-	// Map Site - preserve user's input format
-	if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
-		data.Site = utils.UpdateReferenceAttribute(data.Site, site.GetName(), site.GetSlug(), site.GetId())
-	} else {
-		data.Site = types.StringNull()
-	}
-
-	// Map ProviderNetwork - preserve user's input format
-	if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
-		data.ProviderNetwork = utils.UpdateReferenceAttribute(data.ProviderNetwork, pn.GetName(), "", pn.GetId())
-	} else {
-		data.ProviderNetwork = types.StringNull()
-	}
+	// Map the target - preserve user's input format of site and provider_network
+	target := circuitTerminationTarget.fromAPI(termination.GetTerminationType(), termination.GetTerminationId(), termination.GetTermination(), []types.String{data.Site, data.ProviderNetwork})
+	data.TerminationType = target.objectType
+	data.TerminationID = target.id
+	data.Site = target.aliases[0]
+	data.ProviderNetwork = target.aliases[1]
 
 	// Map port_speed
 	if portSpeed, ok := termination.GetPortSpeedOk(); ok && portSpeed != nil {

@@ -1,0 +1,42 @@
+{
+  "_depth": 0,
+  "children": 0,
+  "comments": "",
+  "created": "2026-12-26T07:01:04.898791Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.251.111.128/26",
+  "display_url": "http://netbox.example/ipam/prefixes/4/",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 4,
+  "is_pool": false,
+  "last_updated": "2026-12-26T07:01:04.898811Z",
+  "mark_utilized": false,
+  "owner": null,
+  "prefix": "10.251.111.128/26",
+  "role": null,
+  "scope": {
+    "_depth": 0,
+    "description": "",
+    "display": "rec-nbwqid",
+    "id": 2,
+    "name": "rec-nbwqid",
+    "site_count": 0,
+    "slug": "rec-nbwqid",
+    "url": "http://netbox.example/api/dcim/regions/2/"
+  },
+  "scope_id": 2,
+  "scope_type": "dcim.region",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/prefixes/4/",
+  "vlan": null,
+  "vrf": null
+}

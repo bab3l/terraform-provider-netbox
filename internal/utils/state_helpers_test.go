@@ -3,8 +3,10 @@
 package utils
 
 import (
+	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -152,6 +154,25 @@ func TestParseID(t *testing.T) {
 				t.Errorf("ParseID(%q) = %d, want %d", tt.input, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestParseReferenceID(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]int64{ // 0 means a slug or name
+		"1":           1,
+		"2147483647":  2147483647, // max int32
+		"2147483648":  0,
+		"9876543210":  0,
+		"9200-switch": 0,
+		"+5":          0,
+		"0":           0,
+		"":            0,
+	} {
+		if id, ok := ParseReferenceID(value); id != want || ok != (want != 0) {
+			t.Errorf("ParseReferenceID(%q) = %d, %t; want %d", value, id, ok, want)
+		}
 	}
 }
 
@@ -1970,5 +1991,45 @@ func TestPreserveReferenceFormatUnnamedObject(t *testing.T) {
 	// show as drift, so fall back to the ID rather than an empty string.
 	if got := PreserveReferenceFormat(types.StringValue("old-device"), 12, "", ""); got.ValueString() != "12" {
 		t.Fatalf("got %q, want 12", got.ValueString())
+	}
+}
+
+func TestUnorderedStringListFromAPI(t *testing.T) {
+	t.Parallel()
+
+	list := func(values ...string) types.List {
+		elements := make([]attr.Value, len(values))
+		for i, v := range values {
+			elements[i] = types.StringValue(v)
+		}
+		return types.ListValueMust(types.StringType, elements)
+	}
+	null := types.ListNull(types.StringType)
+
+	tests := map[string]struct {
+		api     []string
+		current types.List
+		want    types.List
+	}{
+		"same order":             {[]string{"a", "b"}, list("a", "b"), list("a", "b")},
+		"other order":            {[]string{"a", "b"}, list("b", "a"), list("b", "a")},
+		"repeated in config":     {[]string{"a", "b"}, list("b", "a", "b"), list("b", "a", "b")},
+		"value added in NetBox":  {[]string{"a", "b", "c"}, list("b", "a"), list("a", "b", "c")},
+		"value removed":          {[]string{"a"}, list("b", "a"), list("a")},
+		"value replaced":         {[]string{"a", "c"}, list("b", "a"), list("a", "c")},
+		"all removed":            {nil, list("a"), null},
+		"import":                 {[]string{"b", "a"}, null, list("b", "a")},
+		"unknown":                {[]string{"b", "a"}, types.ListUnknown(types.StringType), list("b", "a")},
+		"unset":                  {[]string{}, null, null},
+		"empty list in config":   {[]string{}, list(), list()},
+		"empty list, then drift": {[]string{"a"}, list(), list("a")},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := UnorderedStringListFromAPI(context.Background(), tt.api, tt.current); !got.Equal(tt.want) {
+				t.Errorf("got %s, want %s", got, tt.want)
+			}
+		})
 	}
 }

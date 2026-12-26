@@ -55,14 +55,17 @@ resource "netbox_power_port" "test" {
   custom_fields = [
     {
       name  = "pdu_connection"
+      type  = "text"
       value = "PDU-A-001-PORT-12"
     },
     {
       name  = "rated_voltage"
+      type  = "integer"
       value = "120"
     },
     {
       name  = "max_amperage"
+      type  = "integer"
       value = "15"
     }
   ]
@@ -76,9 +79,9 @@ resource "netbox_power_port" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_power_port.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "pdu_connection:text",
       "rated_voltage:integer",

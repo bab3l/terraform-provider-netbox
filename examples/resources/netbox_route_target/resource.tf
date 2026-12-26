@@ -7,6 +7,7 @@ resource "netbox_route_target" "example" {
   custom_fields = [
     {
       name  = "rt_type"
+      type  = "text"
       value = "import-export"
     }
   ]
@@ -19,9 +20,9 @@ resource "netbox_route_target" "example" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_route_target.example
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "rt_type:text",
     ]
@@ -38,10 +39,12 @@ resource "netbox_route_target" "export" {
   custom_fields = [
     {
       name  = "rt_type"
+      type  = "text"
       value = "export-only"
     },
     {
       name  = "customer_id"
+      type  = "text"
       value = "CUST-12345"
     }
   ]
@@ -55,9 +58,9 @@ resource "netbox_route_target" "export" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_route_target.export
-  id = "124"
 
   identity = {
+    id = "124"
     custom_fields = [
       "rt_type:text",
       "customer_id:text",
@@ -66,6 +69,11 @@ import {
 }
 
 # Example: Route target with tenant association
+resource "netbox_tenant" "example" {
+  name = "Example Tenant"
+  slug = "example-tenant"
+}
+
 resource "netbox_route_target" "tenant_rt" {
   name        = "65001:100"
   tenant      = netbox_tenant.example.id
@@ -75,10 +83,12 @@ resource "netbox_route_target" "tenant_rt" {
   custom_fields = [
     {
       name  = "rt_type"
+      type  = "text"
       value = "tenant-specific"
     },
     {
       name  = "isolation_level"
+      type  = "text"
       value = "high"
     }
   ]
@@ -92,9 +102,9 @@ resource "netbox_route_target" "tenant_rt" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_route_target.tenant_rt
-  id = "125"
 
   identity = {
+    id = "125"
     custom_fields = [
       "rt_type:text",
       "isolation_level:text",

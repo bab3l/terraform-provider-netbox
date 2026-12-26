@@ -1,0 +1,43 @@
+{
+  "allocated_disk": null,
+  "allocated_memory": null,
+  "allocated_vcpus": null,
+  "comments": "",
+  "created": "2026-12-26T07:13:01.133315Z",
+  "custom_fields": {},
+  "description": "",
+  "device_count": 0,
+  "display": "rec-taqipk-site",
+  "display_url": "http://netbox.example/virtualization/clusters/1/",
+  "group": null,
+  "id": 1,
+  "last_updated": "2026-12-26T07:13:01.133472Z",
+  "name": "rec-taqipk-site",
+  "owner": null,
+  "scope": {
+    "description": "",
+    "display": "rec-taqipk",
+    "id": 1,
+    "name": "rec-taqipk",
+    "slug": "rec-taqipk",
+    "url": "http://netbox.example/api/dcim/sites/1/"
+  },
+  "scope_id": 1,
+  "scope_type": "dcim.site",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "type": {
+    "description": "",
+    "display": "rec-taqipk",
+    "id": 1,
+    "name": "rec-taqipk",
+    "slug": "rec-taqipk",
+    "url": "http://netbox.example/api/virtualization/cluster-types/1/"
+  },
+  "url": "http://netbox.example/api/virtualization/clusters/1/",
+  "virtualmachine_count": 0
+}

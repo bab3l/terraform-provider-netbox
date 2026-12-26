@@ -22,10 +22,7 @@ resource "netbox_site" "demo_site" {
   facility    = "Demo Building"
 
   tags = [
-    {
-      name = "demo"
-      slug = "demo"
-    }
+    "demo",
   ]
 }
 

@@ -1,0 +1,31 @@
+{
+  "assigned_object": {
+    "_occupied": false,
+    "cable": null,
+    "description": "",
+    "device": {
+      "description": "",
+      "display": "rec-xtk6o3",
+      "id": 35,
+      "name": "rec-xtk6o3",
+      "url": "http://netbox.example/api/dcim/devices/35/"
+    },
+    "display": "mac0",
+    "id": 32,
+    "name": "mac0",
+    "url": "http://netbox.example/api/dcim/interfaces/32/"
+  },
+  "assigned_object_id": 32,
+  "assigned_object_type": "dcim.interface",
+  "comments": "",
+  "created": "2026-12-26T07:14:28.655258Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "00:1B:44:11:3A:B7",
+  "display_url": "http://netbox.example/dcim/mac-addresses/4/",
+  "id": 4,
+  "last_updated": "2026-12-26T07:14:28.655290Z",
+  "mac_address": "00:1B:44:11:3A:B7",
+  "tags": [],
+  "url": "http://netbox.example/api/dcim/mac-addresses/4/"
+}

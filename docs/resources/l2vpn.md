@@ -25,14 +25,17 @@ resource "netbox_l2vpn" "test" {
   custom_fields = [
     {
       name  = "vni"
+      type  = "integer"
       value = "10000"
     },
     {
       name  = "mtu"
+      type  = "integer"
       value = "9000"
     },
     {
       name  = "encryption_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -46,9 +49,9 @@ resource "netbox_l2vpn" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_l2vpn.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "vni:integer",
       "mtu:integer",

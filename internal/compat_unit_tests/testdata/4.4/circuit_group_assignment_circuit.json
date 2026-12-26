@@ -1,0 +1,36 @@
+{
+  "created": "2026-12-26T07:01:29.475833Z",
+  "display": "rec-uu835d (Primary)",
+  "display_url": "http://netbox.example/circuits/circuit-group-assignments/1/",
+  "group": {
+    "display": "rec-uu835d",
+    "id": 1,
+    "name": "rec-uu835d",
+    "url": "http://netbox.example/api/circuits/circuit-groups/1/"
+  },
+  "id": 1,
+  "last_updated": "2026-12-26T07:01:29.475854Z",
+  "member": {
+    "cid": "rec-uu835d-region",
+    "description": "",
+    "display": "rec-uu835d-region",
+    "id": 3,
+    "provider": {
+      "description": "",
+      "display": "rec-uu835d",
+      "id": 1,
+      "name": "rec-uu835d",
+      "slug": "rec-uu835d",
+      "url": "http://netbox.example/api/circuits/providers/1/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/3/"
+  },
+  "member_id": 3,
+  "member_type": "circuits.circuit",
+  "priority": {
+    "label": "Primary",
+    "value": "primary"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/circuits/circuit-group-assignments/1/"
+}
