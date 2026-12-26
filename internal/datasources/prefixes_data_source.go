@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -34,15 +35,19 @@ type PrefixesDataSourceModel struct {
 }
 
 type prefixQueryResultModel struct {
-	ID     types.String `tfsdk:"id"`
-	Prefix types.String `tfsdk:"prefix"`
+	ID        types.String `tfsdk:"id"`
+	Prefix    types.String `tfsdk:"prefix"`
+	ScopeType types.String `tfsdk:"scope_type"`
+	ScopeID   types.Int64  `tfsdk:"scope_id"`
 }
 
 func prefixQueryResultObjectType() attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"id":     types.StringType,
-			"prefix": types.StringType,
+			"id":         types.StringType,
+			"prefix":     types.StringType,
+			"scope_type": types.StringType,
+			"scope_id":   types.Int64Type,
 		},
 	}
 }
@@ -66,7 +71,7 @@ func (d *PrefixesDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				ElementType:         types.StringType,
 			},
 			"prefixes": schema.ListNestedAttribute{
-				MarkdownDescription: "List of matching prefixes as objects containing `id` and `prefix`.",
+				MarkdownDescription: "List of matching prefixes as objects containing `id`, `prefix`, `scope_type` and `scope_id`.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -76,6 +81,14 @@ func (d *PrefixesDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 						},
 						"prefix": schema.StringAttribute{
 							MarkdownDescription: "Prefix in CIDR notation (e.g. 192.0.2.0/24).",
+							Computed:            true,
+						},
+						"scope_type": schema.StringAttribute{
+							MarkdownDescription: "The type of object the prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
+							Computed:            true,
+						},
+						"scope_id": schema.Int64Attribute{
+							MarkdownDescription: "The ID of the object the prefix is scoped to. Requires NetBox 4.2 or later.",
 							Computed:            true,
 						},
 					},
@@ -88,7 +101,7 @@ func (d *PrefixesDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							MarkdownDescription: "Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`).",
+							MarkdownDescription: "Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.",
 							Required:            true,
 						},
 						"values": schema.ListAttribute{
@@ -188,6 +201,20 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 				return
 			}
 			listReq = listReq.SiteId(ids)
+		case "scope_type":
+			// NetBox before 4.5 doesn't OR several scope types.
+			if len(values) != 1 {
+				resp.Diagnostics.AddError("Invalid filter values", "Filter `scope_type` requires exactly one value.")
+				return
+			}
+			listReq = listReq.ScopeType(values)
+		case "scope_id":
+			ids, err := parseInt64SliceFromStrings(values)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter scope_id must be numeric IDs: %s", err))
+				return
+			}
+			listReq = listReq.ScopeId(ids)
 		case "description":
 			listReq = listReq.Description(values)
 		case filterKeyTag:
@@ -281,7 +308,13 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 		cidr := p.GetPrefix()
 		ids = append(ids, id)
 		cidrs = append(cidrs, cidr)
-		items = append(items, prefixQueryResultModel{ID: types.StringValue(id), Prefix: types.StringValue(cidr)})
+		prefixScope := scope.Of(&p)
+		items = append(items, prefixQueryResultModel{
+			ID:        types.StringValue(id),
+			Prefix:    types.StringValue(cidr),
+			ScopeType: prefixScope.Type,
+			ScopeID:   prefixScope.ID,
+		})
 	}
 
 	idsValue, idDiags := types.ListValueFrom(ctx, types.StringType, ids)

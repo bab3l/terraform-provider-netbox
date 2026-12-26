@@ -1,0 +1,42 @@
+{
+  "allocated_disk": null,
+  "allocated_memory": null,
+  "allocated_vcpus": null,
+  "comments": "",
+  "created": "2026-12-26T07:01:02.551484Z",
+  "custom_fields": {},
+  "description": "",
+  "device_count": 0,
+  "display": "rec-dtknhl-site",
+  "display_url": "http://netbox.example/virtualization/clusters/5/",
+  "group": null,
+  "id": 5,
+  "last_updated": "2026-12-26T07:01:02.551510Z",
+  "name": "rec-dtknhl-site",
+  "scope": {
+    "description": "",
+    "display": "rec-dtknhl",
+    "id": 5,
+    "name": "rec-dtknhl",
+    "slug": "rec-dtknhl",
+    "url": "http://netbox.example/api/dcim/sites/5/"
+  },
+  "scope_id": 5,
+  "scope_type": "dcim.site",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "type": {
+    "description": "",
+    "display": "rec-dtknhl",
+    "id": 5,
+    "name": "rec-dtknhl",
+    "slug": "rec-dtknhl",
+    "url": "http://netbox.example/api/virtualization/cluster-types/5/"
+  },
+  "url": "http://netbox.example/api/virtualization/clusters/5/",
+  "virtualmachine_count": 0
+}

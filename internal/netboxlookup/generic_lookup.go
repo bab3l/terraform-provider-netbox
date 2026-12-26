@@ -171,13 +171,13 @@ func allDigitsHint(resp *http.Response) string {
 	if resp == nil || resp.StatusCode != http.StatusNotFound {
 		return ""
 	}
-	return ". A reference that is only digits is always read as an ID; " +
+	return ". A reference that is only digits, up to 2147483647, is always read as an ID; " +
 		"if this is the object's slug or name, use its ID instead"
 }
 
 // GenericLookup performs a lookup by ID or slug using the provided config.
-// A value that is only digits is an ID (see utils.ParseID); anything else is a
-// slug, and is never looked up as an ID.
+// Whether a value is an ID or a slug is decided by utils.ParseReferenceID; a slug
+// is never looked up as an ID.
 //
 // Returns the primary key, which is how API create/update calls reference the
 // object: names are often not unique (racks per site, VLANs per site or group,
@@ -187,7 +187,7 @@ func GenericLookup[TFull withID](
 	value string,
 	config LookupConfig[TFull],
 ) (*int64, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		// Lookup by ID
 		resource, resp, err := config.RetrieveByID(ctx, id)
 		defer utils.CloseResponseBody(resp)
@@ -239,7 +239,7 @@ func GenericLookupID[TFull withID](
 	config LookupConfig[TFull],
 	getID func(TFull) int64,
 ) (int64, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		// Lookup by ID
 		_, resp, err := config.RetrieveByID(ctx, id)
 		defer utils.CloseResponseBody(resp)
@@ -1162,7 +1162,7 @@ func LookupProvider(ctx context.Context, client *netbox.APIClient, value string)
 
 // LookupProviderAccount looks up a provider account by ID or account string, scoped to a provider.
 func LookupProviderAccount(ctx context.Context, client *netbox.APIClient, providerID int64, value string) (*int64, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		account, resp, err := client.CircuitsAPI.CircuitsProviderAccountsRetrieve(ctx, id).Execute()
 		defer utils.CloseResponseBody(resp)
 		if err != nil || resp == nil || resp.StatusCode != http.StatusOK {
@@ -1344,7 +1344,7 @@ func LookupCircuit(ctx context.Context, client *netbox.APIClient, value string) 
 
 // LookupCircuitGroup looks up a Circuit Group by ID or slug.
 func LookupCircuitGroup(ctx context.Context, client *netbox.APIClient, value string) (*netbox.CircuitGroup, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		// Lookup by ID
 		resource, resp, err := client.CircuitsAPI.CircuitsCircuitGroupsRetrieve(ctx, id).Execute()
 		defer utils.CloseResponseBody(resp)

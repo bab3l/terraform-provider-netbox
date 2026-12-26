@@ -2,12 +2,12 @@
 page_title: "netbox_service Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a network service in NetBox. Services represent TCP/UDP services running on devices or virtual machines.
+  Manages a network service in NetBox. Services represent TCP/UDP services running on devices, virtual machines or FHRP groups.
 ---
 
 # netbox_service (Resource)
 
-Manages a network service in NetBox. Services represent TCP/UDP services running on devices or virtual machines.
+Manages a network service in NetBox. Services represent TCP/UDP services running on devices, virtual machines or FHRP groups.
 
 ## Example Usage
 
@@ -44,11 +44,12 @@ resource "netbox_device" "test" {
 }
 
 resource "netbox_service" "test" {
-  name        = "SSH"
-  protocol    = "tcp"
-  ports       = [22]
-  device      = netbox_device.test.id
-  description = "SSH service for remote administration"
+  name               = "SSH"
+  protocol           = "tcp"
+  ports              = [22]
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
+  description        = "SSH service for remote administration"
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -76,6 +77,20 @@ resource "netbox_service" "test" {
     "ssh",
     "management"
   ]
+}
+
+# A service on an FHRP group (requires NetBox 4.3 or later)
+resource "netbox_fhrp_group" "test" {
+  protocol = "vrrp2"
+  group_id = 10
+}
+
+resource "netbox_service" "fhrp" {
+  name               = "HTTPS"
+  protocol           = "tcp"
+  ports              = [443]
+  parent_object_type = "ipam.fhrpgroup"
+  parent_object_id   = netbox_fhrp_group.test.id
 }
 
 # Optional: seed owned custom fields during import
@@ -108,10 +123,12 @@ import {
 - `comments` (String) Additional comments or notes about the service. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the service.
-- `device` (String) The device this service runs on (ID or name). Mutually exclusive with virtual_machine.
+- `device` (String, Deprecated) The device this service runs on (ID or name). Null if the parent isn't a device. Mutually exclusive with `virtual_machine` and `parent_object_type`.
 - `ipaddresses` (List of Number) List of IP address IDs associated with this service.
+- `parent_object_id` (Number) The ID of the object this service belongs to. Must be set together with `parent_object_type`.
+- `parent_object_type` (String) The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Must be set together with `parent_object_id`. Mutually exclusive with `device` and `virtual_machine`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
-- `virtual_machine` (String) The virtual machine this service runs on (ID or name). Mutually exclusive with device.
+- `virtual_machine` (String, Deprecated) The virtual machine this service runs on (ID or name). Null if the parent isn't a virtual machine. Mutually exclusive with `device` and `parent_object_type`.
 
 ### Read-Only
 
@@ -123,8 +140,8 @@ import {
 Required:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).
-- `value` (String) Value of the custom field.
+- `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
+- `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
 
 ## Import
 

@@ -55,8 +55,8 @@ import {
 
 ### Required
 
-- `ike_policy` (String) The name of the IKE policy to use. Required.
-- `ipsec_policy` (String) The name of the IPSec policy to use. Required.
+- `ike_policy` (String) The ID of the IKE policy to use. Required.
+- `ipsec_policy` (String) The ID of the IPSec policy to use. Required.
 - `mode` (String) The IPSec mode. Required. Valid values: `esp` (Encapsulating Security Payload), `ah` (Authentication Header).
 - `name` (String) The name of the IPSec profile. Required.
 
@@ -77,8 +77,8 @@ import {
 Required:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).
-- `value` (String) Value of the custom field.
+- `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
+- `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
 
 ## Import
 

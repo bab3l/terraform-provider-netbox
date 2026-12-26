@@ -37,9 +37,10 @@ func TestServiceResourceSchema(t *testing.T) {
 	}
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, testutil.SchemaValidation{
-		Required: []string{"name", "protocol", "ports"},
-		Optional: []string{"device", "virtual_machine", "ipaddresses", "description", "comments", "tags", "custom_fields"},
-		Computed: []string{"id"},
+		Required:         []string{"name", "protocol", "ports"},
+		Optional:         []string{"ipaddresses", "description", "comments", "tags", "custom_fields"},
+		Computed:         []string{"id"},
+		OptionalComputed: []string{"parent_object_type", "parent_object_id", "device", "virtual_machine"},
 	})
 }
 

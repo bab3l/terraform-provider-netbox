@@ -37,8 +37,8 @@ output "cluster_group" {
   value = data.netbox_cluster.by_id.group
 }
 
-output "cluster_site" {
-  value = data.netbox_cluster.by_id.site
+output "cluster_scope" {
+  value = "${data.netbox_cluster.by_id.scope_type} ${data.netbox_cluster.by_id.scope_id}"
 }
 
 output "cluster_tenant" {
@@ -78,7 +78,9 @@ output "cluster_ha_enabled" {
 - `description` (String) Detailed description of the cluster.
 - `display_name` (String) The display name of the cluster.
 - `group` (String) The cluster group this cluster belongs to.
-- `site` (String) The site where this cluster is located.
+- `scope_id` (Number) The ID of the object this cluster is scoped to. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this cluster is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
+- `site` (String, Deprecated) The name of the site this cluster is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.
 - `status` (String) The status of the cluster (planned, staging, active, decommissioning, offline).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) The tenant this cluster is assigned to.
@@ -90,7 +92,7 @@ output "cluster_ha_enabled" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `decimal`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection. A whole number is an `integer`, also in a decimal field. Values of `object` and `multiobject` fields are `json`.
 - `value` (String) Value of the custom field.
 
 

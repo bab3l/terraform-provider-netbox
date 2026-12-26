@@ -1,0 +1,31 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:11:28.151150Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-dm9and (TCP/443)",
+  "display_url": "http://netbox.example/ipam/services/1/",
+  "id": 1,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:11:28.151178Z",
+  "name": "rec-dm9and",
+  "parent": {
+    "description": "",
+    "display": "rec-dm9and VRRPv2: 8828",
+    "group_id": 8828,
+    "id": 1,
+    "protocol": "vrrp2",
+    "url": "http://netbox.example/api/ipam/fhrp-groups/1/"
+  },
+  "parent_object_id": 1,
+  "parent_object_type": "ipam.fhrpgroup",
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/1/"
+}

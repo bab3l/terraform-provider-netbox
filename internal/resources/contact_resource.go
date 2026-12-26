@@ -7,9 +7,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
-	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -38,6 +38,7 @@ type ContactResourceModel struct {
 	ID          types.String `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
 	Group       types.String `tfsdk:"group"`
+	Groups      types.Set    `tfsdk:"groups"`
 	Title       types.String `tfsdk:"title"`
 	Phone       types.String `tfsdk:"phone"`
 	Email       types.String `tfsdk:"email"`
@@ -56,9 +57,24 @@ func (r *ContactResource) Schema(ctx context.Context, req resource.SchemaRequest
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a contact in Netbox. Contacts represent people or organizations that can be assigned to various resources.",
 		Attributes: map[string]schema.Attribute{
-			"id":    nbschema.IDAttribute("contact"),
-			"name":  nbschema.NameAttribute("contact", 100),
-			"group": nbschema.ReferenceAttributeWithDiffSuppress("contact group", "ID or slug of the contact group this contact belongs to."),
+			"id":   nbschema.IDAttribute("contact"),
+			"name": nbschema.NameAttribute("contact", 100),
+			"groups": schema.SetAttribute{
+				MarkdownDescription: "IDs or slugs of the contact groups this contact belongs to. More than one group requires NetBox 4.3 or later. Mutually exclusive with `group`.",
+				ElementType:         types.StringType,
+				Optional:            true,
+				Computed:            true,
+				Validators: []validator.Set{
+					setvalidator.NoNullValues(),
+					setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1)),
+				},
+			},
+			"group": schema.StringAttribute{
+				MarkdownDescription: "ID or slug of the contact group this contact belongs to. Null if it belongs to more than one. Setting it removes the contact from any other group. Mutually exclusive with `groups`.",
+				DeprecationMessage:  "Use groups instead. This attribute will be removed in version 0.3.",
+				Optional:            true,
+				Computed:            true,
+			},
 
 			"tags": nbschema.TagsSlugAttribute(),
 			"title": schema.StringAttribute{
@@ -128,14 +144,9 @@ func (r *ContactResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	contactRequest := netbox.NewContactRequest(data.Name.ValueString())
 
-	// Set optional group reference
-	if !data.Group.IsNull() && !data.Group.IsUnknown() {
-		group, diags := netboxlookup.LookupContactGroup(ctx, r.client, data.Group.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", *group)
+	r.setContactGroups(ctx, contactRequest, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Set optional fields with explicit null clearing
@@ -262,16 +273,9 @@ func (r *ContactResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 	contactRequest := netbox.NewContactRequest(plan.Name.ValueString())
 
-	// Set optional group reference
-	if !plan.Group.IsNull() && !plan.Group.IsUnknown() {
-		group, diags := netboxlookup.LookupContactGroup(ctx, r.client, plan.Group.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", *group)
-	} else if plan.Group.IsNull() {
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", nil)
+	r.setContactGroups(ctx, contactRequest, &plan, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Set optional fields with explicit null clearing
@@ -385,16 +389,10 @@ func (r *ContactResource) mapContactToState(contact *netbox.Contact, data *Conta
 	data.ID = types.StringValue(fmt.Sprintf("%d", contact.GetId()))
 	data.Name = types.StringValue(contact.GetName())
 
-	// Handle optional group - preserve user's input format
-	// (NetBox 4.3 replaced it with groups)
-	if group := utils.GetLegacyObject(contact.AdditionalProperties, "group"); group != nil && group.GetId() != 0 {
-		data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), group.GetSlug(), group.GetId())
-	} else {
-		data.Group = types.StringNull()
-	}
+	mapContactGroups(contact, data)
 
 	// Map optional string fields
-	if title, _ := utils.GetLegacyString(contact.AdditionalProperties, "title"); title != "" {
+	if title := utils.ContactTitle(contact); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()

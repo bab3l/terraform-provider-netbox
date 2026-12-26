@@ -91,10 +91,11 @@ output "interface_is_management" {
 - `description` (String) Detailed description of the VM interface.
 - `display_name` (String) Display name for the VM interface.
 - `enabled` (Boolean) Whether the interface is enabled.
-- `mac_address` (String) The MAC address of the interface.
+- `mac_address` (String) The address of the interface's primary MAC address.
 - `mode` (String) The 802.1Q mode of the interface (access, tagged, tagged-all).
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
 - `parent` (String) The parent interface (for sub-interfaces).
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
 - `tagged_vlans` (List of String) Tagged VLANs assigned to this interface.
 - `tags` (List of String) Tags assigned to this VM interface.
 - `untagged_vlan` (String) The untagged VLAN assigned to this interface.
@@ -106,5 +107,5 @@ output "interface_is_management" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `decimal`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection. A whole number is an `integer`, also in a decimal field. Values of `object` and `multiobject` fields are `json`.
 - `value` (String) Value of the custom field.

@@ -17,9 +17,16 @@ resource "netbox_cluster_type" "test" {
   slug = "test-cluster-type"
 }
 
+resource "netbox_region" "test" {
+  name = "Test Region"
+  slug = "test-region"
+}
+
 resource "netbox_cluster" "test" {
   name        = "Test Cluster"
   type        = netbox_cluster_type.test.id
+  scope_type  = "dcim.region" # or dcim.sitegroup, dcim.site, dcim.location
+  scope_id    = netbox_region.test.id
   description = "Production virtualization cluster"
   comments    = "Primary VMware cluster"
 
@@ -80,7 +87,9 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the cluster.
 - `group` (String) The name or ID of the cluster group this cluster belongs to.
-- `site` (String) The name or ID of the site where this cluster is located.
+- `scope_id` (Number) The ID of the region, site group, site or location this cluster is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this cluster is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.
+- `site` (String, Deprecated) ID, name or slug of the site this cluster is assigned to. **Deprecated:** use `scope_type = "dcim.site"` with `scope_id` instead; `site` will be removed in version 0.3. Conflicts with `scope_type` and `scope_id`. When the scope is not a site, this is null.
 - `status` (String) The status of the cluster. Valid values are: `planned`, `staging`, `active`, `decommissioning`, `offline`. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) The name or ID of the tenant this cluster is assigned to.
@@ -95,8 +104,8 @@ import {
 Required:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).
-- `value` (String) Value of the custom field.
+- `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
+- `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
 
 ## Import
 

@@ -756,7 +756,12 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	}
 
 	// Call the API
-	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesUpdate(ctx, vmIDInt).WritableVirtualMachineRequest(*vmRequest).Execute()
+	// PUT would reset virtual_machine_type (NetBox 4.7); see partialUpdate.
+	patch := netbox.PatchedWritableVirtualMachineRequest{AdditionalProperties: partialUpdate(vmRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmIDInt).PatchedWritableVirtualMachineRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

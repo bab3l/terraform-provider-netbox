@@ -199,7 +199,7 @@ type CustomFieldTypeValidator struct{}
 
 // Description returns a description of the validator.
 func (v CustomFieldTypeValidator) Description(_ context.Context) string {
-	return "custom field type must be one of: text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject"
+	return "custom field type must be one of: text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject"
 }
 
 // MarkdownDescription returns a markdown description of the validator.
@@ -214,7 +214,7 @@ func (v CustomFieldTypeValidator) ValidateString(ctx context.Context, request va
 	}
 	value := request.ConfigValue.ValueString()
 	validTypes := []string{
-		"text", "longtext", "integer", "boolean", "date", "url", "json",
+		"text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "url", "json",
 		"select", "multiselect", "object", "multiobject",
 		"multiple", "selection", // legacy types
 	}

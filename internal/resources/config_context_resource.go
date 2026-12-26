@@ -429,8 +429,12 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		"name": plan.Name.ValueString(),
 	})
 
-	result, httpResp, err := r.client.ExtrasAPI.ExtrasConfigContextsUpdate(ctx, id).
-		ConfigContextRequest(*request).Execute()
+	// PUT would reset profile; see partialUpdate.
+	patch := netbox.PatchedConfigContextRequest{AdditionalProperties: partialUpdate(request, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	result, httpResp, err := r.client.ExtrasAPI.ExtrasConfigContextsPartialUpdate(ctx, id).PatchedConfigContextRequest(patch).Execute()
 
 	if err != nil {
 		resp.Diagnostics.AddError(
