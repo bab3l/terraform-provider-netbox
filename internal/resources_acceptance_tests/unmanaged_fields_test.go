@@ -154,7 +154,7 @@ resource "netbox_device" "test" {
 			},
 		},
 		"platform parent": {
-			address: "netbox_platform.test", path: "dcim/platforms/", minor: 3,
+			address: "netbox_platform.test", path: "dcim/platforms/", minor: 4,
 			config: "resource \"netbox_platform\" \"test\" {\n  name = %[1]q\n  slug = %[1]q\n  description = %[2]q\n}\n",
 			set: func(t *testing.T, name string) map[string]any {
 				return map[string]any{"parent": createInNetBox(t, "dcim/platforms/", named(name+"-p"))}
