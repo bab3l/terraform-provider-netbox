@@ -137,6 +137,8 @@ docker compose -p nb47 down -v
 
 To see how a NetBox release changes the API the provider uses, see [`tools/apicompat`](tools/apicompat/README.md) and the [roadmap](docs/ROADMAP.md).
 
+CI also checks that the provider schema only gains things since the last release. Run that check with `tools/schemaguard/check.sh`; see [`tools/schemaguard`](tools/schemaguard/README.md).
+
 ## Debugging
 
 To debug the provider:
