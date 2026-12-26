@@ -49,10 +49,6 @@ output "site_facility" {
   value = data.netbox_site.by_id.facility
 }
 
-output "site_time_zone" {
-  value = data.netbox_site.by_name.time_zone
-}
-
 # Access all custom fields
 output "site_custom_fields" {
   value       = data.netbox_site.by_id.custom_fields
@@ -103,7 +99,7 @@ output "site_datacenter_tier" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.
 
 

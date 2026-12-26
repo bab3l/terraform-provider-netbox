@@ -139,7 +139,6 @@ func TestAccTagResource_full(t *testing.T) {
 }
 
 func TestAccTagResource_withObjectTypes(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 4, "B7: NetBox returns object_types in another order")
 	t.Parallel()
 
 	name := testutil.RandomName("tag")
@@ -324,7 +323,6 @@ func TestAccTagResource_externalDeletion(t *testing.T) {
 // TestAccTagResource_removeOptionalFieldsObjectTypes tests that the object_types field
 // can be successfully removed from the configuration without causing inconsistent state.
 func TestAccTagResource_removeOptionalFieldsObjectTypes(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 4, "B7: NetBox returns object_types in another order")
 	t.Parallel()
 
 	name := testutil.RandomName("tf-test-tag-rem")
@@ -407,6 +405,50 @@ resource "netbox_tag" "test" {
 				},
 				ExpectedError: testutil.ErrPatternRequired,
 			},
+		},
+	})
+}
+
+// NetBox returns object_types in an order of its own, whatever order they were
+// sent in, so neither order may cause an error or a diff.
+func TestAccTagResource_objectTypesOrder(t *testing.T) {
+	t.Parallel()
+
+	name := testutil.RandomName("tf-test-order")
+	slug := testutil.RandomSlug("tf-test-order")
+	config := func(objectTypes string) string {
+		return fmt.Sprintf(`
+resource "netbox_tag" "test" {
+  name         = %q
+  object_types = [%s]
+  slug         = %q
+}
+`, name, objectTypes, slug)
+	}
+	const forward = `"dcim.device", "dcim.site", "ipam.vlan"`
+	const backward = `"ipam.vlan", "dcim.site", "dcim.device"`
+
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterTagCleanup(slug)
+
+	step := func(objectTypes, first, last string) resource.TestStep {
+		return resource.TestStep{
+			Config: config(objectTypes),
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr("netbox_tag.test", "object_types.#", "3"),
+				resource.TestCheckResourceAttr("netbox_tag.test", "object_types.0", first),
+				resource.TestCheckResourceAttr("netbox_tag.test", "object_types.2", last),
+			),
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			step(backward, "ipam.vlan", "dcim.device"),
+			{Config: config(backward), PlanOnly: true},
+			step(forward, "dcim.device", "ipam.vlan"),
+			{Config: config(forward), PlanOnly: true},
 		},
 	})
 }

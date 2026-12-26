@@ -22,6 +22,32 @@ resource "netbox_config_context" "basic" {
   })
 }
 
+# Objects that the config contexts below are assigned to
+resource "netbox_site" "dc1" {
+  name = "DC1"
+  slug = "dc1"
+}
+
+resource "netbox_site" "dc2" {
+  name = "DC2"
+  slug = "dc2"
+}
+
+resource "netbox_device_role" "router" {
+  name = "Router"
+  slug = "router"
+}
+
+resource "netbox_device_role" "server" {
+  name = "Server"
+  slug = "server"
+}
+
+resource "netbox_tenant_group" "production" {
+  name = "Production"
+  slug = "production"
+}
+
 # Example: Config context with assignment criteria
 resource "netbox_config_context" "site_specific" {
   name        = "dc1-config"

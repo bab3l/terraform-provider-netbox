@@ -9,10 +9,12 @@ resource "netbox_circuit_type" "test" {
   custom_fields = [
     {
       name  = "default_speed_tier"
+      type  = "text"
       value = "1G"
     },
     {
       name  = "billing_model"
+      type  = "text"
       value = "95th-percentile"
     }
   ]
@@ -25,9 +27,9 @@ resource "netbox_circuit_type" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_circuit_type.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "default_speed_tier:text",
       "billing_model:text",

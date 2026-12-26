@@ -1,0 +1,36 @@
+{
+  "created": "2026-12-26T07:01:38.933120Z",
+  "display": "rec-3mbk5k (Primary)",
+  "display_url": "http://netbox.example/circuits/circuit-group-assignments/1/",
+  "group": {
+    "display": "rec-3mbk5k",
+    "id": 1,
+    "name": "rec-3mbk5k",
+    "url": "http://netbox.example/api/circuits/circuit-groups/1/"
+  },
+  "id": 1,
+  "last_updated": "2026-12-26T07:01:38.933135Z",
+  "member": {
+    "cid": "rec-3mbk5k-region",
+    "description": "",
+    "display": "rec-3mbk5k-region",
+    "id": 3,
+    "provider": {
+      "description": "",
+      "display": "rec-3mbk5k",
+      "id": 1,
+      "name": "rec-3mbk5k",
+      "slug": "rec-3mbk5k",
+      "url": "http://netbox.example/api/circuits/providers/1/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/3/"
+  },
+  "member_id": 3,
+  "member_type": "circuits.circuit",
+  "priority": {
+    "label": "Primary",
+    "value": "primary"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/circuits/circuit-group-assignments/1/"
+}

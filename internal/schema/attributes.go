@@ -574,7 +574,7 @@ func DSCustomFieldsAttribute() dsschema.SetNestedAttribute {
 					Computed:            true,
 				},
 				"type": dsschema.StringAttribute{
-					MarkdownDescription: "Type of the custom field.",
+					MarkdownDescription: "Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.",
 					Computed:            true,
 				},
 				"value": dsschema.StringAttribute{

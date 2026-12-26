@@ -31,11 +31,6 @@ output "power_port_template_type" {
   description = "The port type (e.g., IEC 60320 C14, C20)"
 }
 
-output "power_port_template_feed_leg" {
-  value       = data.netbox_power_port_template.by_device_type.feed_leg
-  description = "The feed leg (e.g., A, B, C) for this port"
-}
-
 output "power_port_template_device_type" {
   value       = data.netbox_power_port_template.by_device_type.device_type
   description = "The device type this template belongs to"

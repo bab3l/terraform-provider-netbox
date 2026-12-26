@@ -20,7 +20,7 @@ data "netbox_contact_assignment" "by_id" {
 
 # Use contact assignment data in other resources
 output "assignment_contact" {
-  value = data.netbox_contact_assignment.by_id.contact
+  value = data.netbox_contact_assignment.by_id.contact_name
 }
 
 output "assignment_object_type" {
@@ -32,7 +32,7 @@ output "assignment_object_id" {
 }
 
 output "assignment_role" {
-  value = data.netbox_contact_assignment.by_id.role
+  value = data.netbox_contact_assignment.by_id.role_name
 }
 
 output "assignment_priority" {
@@ -84,7 +84,7 @@ output "assignment_escalation_level" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.
 
 

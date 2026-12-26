@@ -277,7 +277,7 @@ resource "netbox_l2vpn" "test" {
 func TestAccConsistency_L2VPN_LiteralNames(t *testing.T) {
 	t.Parallel()
 
-	name := "test-l2vpn-lit"
+	name := testutil.RandomName("test-l2vpn-lit")
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterL2VPNCleanup(name)

@@ -41,14 +41,17 @@ resource "netbox_console_port" "test" {
   custom_fields = [
     {
       name  = "console_server"
+      type  = "text"
       value = "console-srv-01"
     },
     {
       name  = "port_number"
+      type  = "integer"
       value = "16"
     },
     {
       name  = "baud_rate"
+      type  = "integer"
       value = "9600"
     }
   ]
@@ -62,9 +65,9 @@ resource "netbox_console_port" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_console_port.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "console_server:text",
       "port_number:integer",

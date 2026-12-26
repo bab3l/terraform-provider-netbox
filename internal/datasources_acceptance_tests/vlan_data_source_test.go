@@ -13,7 +13,7 @@ func TestAccVLANDataSource_byID(t *testing.T) {
 	t.Parallel()
 
 	vlanName := testutil.RandomName("vlan")
-	vlanVID := int32(1000)
+	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterVLANCleanup(vlanVID)
@@ -40,7 +40,7 @@ func TestAccVLANDataSource_byVID(t *testing.T) {
 	t.Parallel()
 
 	vlanName := testutil.RandomName("vlan")
-	vlanVID := int32(1001)
+	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterVLANCleanup(vlanVID)
@@ -67,7 +67,7 @@ func TestAccVLANDataSource_byName(t *testing.T) {
 	t.Parallel()
 
 	vlanName := testutil.RandomName("vlan")
-	vlanVID := int32(1002)
+	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterVLANCleanup(vlanVID)
@@ -93,7 +93,7 @@ func TestAccVLANDataSource_IDPreservation(t *testing.T) {
 	t.Parallel()
 
 	vlanName := testutil.RandomName("vlan-id")
-	vlanVID := int32(2000)
+	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterVLANCleanup(vlanVID)

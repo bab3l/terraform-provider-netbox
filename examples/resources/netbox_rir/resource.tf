@@ -8,14 +8,17 @@ resource "netbox_rir" "test" {
   custom_fields = [
     {
       name  = "registry_region"
+      type  = "text"
       value = "North America"
     },
     {
       name  = "contact_email"
+      type  = "text"
       value = "admin@test-rir.org"
     },
     {
       name  = "whois_server"
+      type  = "text"
       value = "whois.test-rir.org"
     }
   ]
@@ -29,9 +32,9 @@ resource "netbox_rir" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rir.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "registry_region:text",
       "contact_email:text",
