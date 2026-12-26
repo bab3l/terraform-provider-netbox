@@ -262,7 +262,7 @@ resource "netbox_module" "test" {
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccModuleResource_CustomFieldsPreservation(t *testing.T) {
 	siteName := testutil.RandomName("site")
 	siteSlug := testutil.RandomSlug("site")

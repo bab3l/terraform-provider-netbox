@@ -206,7 +206,7 @@ resource "netbox_vlan" "test" {
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccVLANResource_CustomFieldsPreservation(t *testing.T) {
 	vlanName := testutil.RandomName("vlan")
 	vid := testutil.RandomVID()
@@ -259,7 +259,7 @@ func TestAccVLANResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccVLANResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccVLANResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccVLANResource_CustomFieldsFilterToOwned(t *testing.T) {
 	vlanName := testutil.RandomName("vlan")
 	vid := testutil.RandomVID()
@@ -312,7 +312,7 @@ func TestAccVLANResource_CustomFieldsFilterToOwned(t *testing.T) {
 	})
 }
 
-// Helper config functions for preservation tests
+// Helper config functions for preservation tests.
 func testAccVLANConfig_preservation_step1(name string, vid int, cfEnv, cfOwner string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field" "environment" {
@@ -404,7 +404,7 @@ resource "netbox_vlan" "test" {
 `, cfEnv, cfOwner, name, vid)
 }
 
-// Helper config functions for filter-to-owned tests
+// Helper config functions for filter-to-owned tests.
 func testAccVLANConfig_filter_step1(name string, vid int, cfEnv, cfOwner, cfCost string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field" "env" {

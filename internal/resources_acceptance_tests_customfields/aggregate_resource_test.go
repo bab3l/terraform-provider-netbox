@@ -94,7 +94,7 @@ func TestAccAggregateResource_importWithCustomFieldsAndTags(t *testing.T) {
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccAggregateResource_CustomFieldsPreservation(t *testing.T) {
 	prefix := testutil.RandomIPv4Prefix()
 	rirName := testutil.RandomName("tf-test-rir")
@@ -149,7 +149,7 @@ func TestAccAggregateResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccAggregateResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccAggregateResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccAggregateResource_CustomFieldsFilterToOwned(t *testing.T) {
 	prefix := testutil.RandomIPv4Prefix()
 	rirName := testutil.RandomName("tf-test-rir")

@@ -14,7 +14,7 @@ import (
 
 func TestAccVLANDataSource_customFields(t *testing.T) {
 	vlanName := testutil.RandomName("tf-test-vlan-ds-cf")
-	vid := int32(acctest.RandIntRange(100, 4000))
+	vid := testutil.RandomVID()
 	customFieldName := testutil.RandomCustomFieldName("tf_test_vlan_ds_cf")
 	customFieldValue := "test-value-" + acctest.RandString(8)
 
