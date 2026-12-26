@@ -1,5 +1,79 @@
 # Changelog
 
+## Unreleased (0.2.0)
+
+Supports NetBox 4.2 to 4.7. For NetBox 4.1, stay on 0.1.x, which gets security updates, dependency updates and serious bug fixes for three months after this release.
+
+### ⚠️ Upgrading from 0.1.x
+
+**Follow the [upgrade guide](docs/guides/upgrade-0.2.md).** In short: back up the state, upgrade NetBox to 4.2 or later first, then the provider, and pin `version = "~> 0.2.0"`. Read the first plan before you apply it.
+
+- **Breaking:** `mac_address` on `netbox_interface` and `netbox_vm_interface` is read-only. Use `netbox_mac_address` with `netbox_interface_primary_mac_address` or `netbox_vm_interface_primary_mac_address`; see the [MAC address guide](docs/guides/mac-addresses.md).
+- Attributes that NetBox replaced still work, with a deprecation warning, until 0.3. They are listed under Deprecated.
+- Provider 0.1 can't read a `netbox_custom_field` from a state that 0.2 has saved.
+
+### Added
+- **Scopes:** `scope_type` and `scope_id` on `netbox_prefix`, `netbox_cluster` and `netbox_wireless_lan` (resources and data sources), and as results and filters of `netbox_prefixes`.
+- **MAC addresses:** the `netbox_mac_address` resource and data source, the two resources that make a MAC address primary, and `primary_mac_address` on interfaces and VM interfaces. The objects in `netbox_interfaces` have `mac_address` and `primary_mac_address`.
+- **`netbox_circuit_termination`:** `termination_type` and `termination_id`, which also accept a region, site group or location.
+- **`netbox_circuit_group_assignment`:** `member_type` and `member_id`, which also accept a virtual circuit.
+- **`netbox_service`:** `parent_object_type` and `parent_object_id`, which also accept an FHRP group on NetBox 4.3 and later.
+- **`netbox_contact`:** `groups`. More than one group requires NetBox 4.3.
+- **`netbox_front_port` and `netbox_front_port_template`:** `rear_ports` and `positions`. Anything but one mapping of position 1 requires NetBox 4.5.
+- **v2 API tokens** (`nbt_...`, NetBox 4.5 and later).
+- **`custom_fields` and import type hints** accept the types `decimal` and `datetime`.
+- **`netbox_tunnel_termination`** accepts `dcim.interface` and `virtualization.vminterface` as `termination_type`.
+- Object IDs above 2147483647. A reference with such a number is still looked up as a slug or name where those are accepted, as in 0.1.x.
+
+### Deprecated
+To be removed in 0.3:
+
+| Resource or data source | Deprecated | Use |
+|---|---|---|
+| `netbox_prefix`, `netbox_cluster` | `site` (and `site_id` on the prefix data source) | `scope_type`, `scope_id` |
+| `netbox_circuit_termination` | `site`, `provider_network` (and `site_name` on the data source) | `termination_type`, `termination_id` |
+| `netbox_circuit_group_assignment` | `circuit_id` (and `circuit_cid` on the data source) | `member_type`, `member_id` |
+| `netbox_service` | `device`, `virtual_machine` | `parent_object_type`, `parent_object_id` |
+| `netbox_contact` | `group` | `groups` |
+| `netbox_front_port`, `netbox_front_port_template` | `rear_port`, `rear_port_position` (and `rear_port_id`, `rear_port_name` on the data sources) | `rear_ports` |
+
+### Changed
+- **`netbox_custom_field`:** `validation_minimum` and `validation_maximum` accept decimals on NetBox 4.4 and later. Existing state is upgraded automatically.
+- **`netbox_event_rule`:** removing `action_object_id` replaces the event rule on NetBox before 4.5. NetBox 4.5 and later require it, and a missing one is reported at plan time.
+- **Custom field values in data sources:** decimals are no longer rounded and have the type `decimal`. Lists that contain anything but text have the type `json`. On NetBox 4.7, selections have the type `select` or `multiselect`.
+- **`netbox_custom_field` data source:** `default` is valid JSON for `json`, `multiselect` and `multiobject` fields.
+- **`netbox_device_type` data source:** `subdevice_role`, `airflow` and `weight_unit` are null instead of `""` when they aren't set.
+- **`netbox_front_port_template`:** a `rear_port` name is looked up within the template's device type or module type.
+- A circuit termination without a target and a service without a parent are reported at validation.
+- The warning about an unsupported NetBox version is shorter, and a version the provider can't interpret has its own warning.
+- When a reference that is only digits matches no object, the error explains that such a value is read as an ID.
+
+### Fixed
+- **Updates no longer clear values that were set outside Terraform.** Updating a device removed it from its virtual chassis. In the same way, updates cleared fields of module bays, platforms, device roles, config contexts, cables, virtual machines, wireless LANs and journal entries that the resource has no attribute for. The provider can't restore what earlier updates cleared; NetBox's change log shows the old values.
+- **A slug or name that starts with digits,** such as `9200-switch`, is no longer read as the ID 9200. Import IDs, data source `id` values, and ID-only attributes such as `import_targets` of `netbox_l2vpn` with other characters after the number are errors instead of being cut off.
+- **Front ports and their templates** were created without their rear port mapping on NetBox 4.5 and later. The plan now shows a missing or different mapping, and applying it repairs it. Devices created from a template without a mapping have unmapped front ports as well; check those that Terraform doesn't manage.
+- **Component templates** are replaced when their `device_type` or `module_type` changes, instead of failing at apply.
+- **`netbox_device`:** `location` is computed from the rack when it isn't configured, instead of failing with "Provider produced inconsistent result after apply".
+- **`local_context_data`** of `netbox_device` and `netbox_virtual_machine` accepts JSON in any formatting. `netbox_config_context` no longer plans an update when only the formatting of `data` changes.
+- **`netbox_event_rule`:** `conditions` works. It was sent as text, which NetBox rejects.
+- **Custom fields:**
+  - Values of type `object` (an ID) and `multiobject` (a JSON list of IDs) can be managed.
+  - Integer values of 1000000 or more no longer cause an error.
+  - `default` works for every type, and a `json` default is stored as JSON. Existing `json` defaults show a one-time update.
+  - Removing `validation_minimum` or `validation_maximum` clears it in NetBox.
+  - Selections and URLs without a scheme are read correctly from NetBox 4.7.
+- **`netbox_tag` and `netbox_custom_link`:** the order of `object_types` no longer matters.
+- **`netbox_vlan`:** updating a Q-in-Q customer VLAN no longer fails.
+- **`netbox_ipsec_profile`:** an `ike_policy` or `ipsec_policy` that isn't an ID is an error. The documentation asked for a name, which never worked.
+- **`netbox_device_bay_template` data source:** a `device_type` given by slug is no longer ignored.
+- Many documentation examples that didn't pass `terraform validate`.
+
+### Development
+- go-netbox v0.7.0, generated from the NetBox 4.7 API.
+- Pull requests run the acceptance tests on NetBox 4.2, 4.4 and 4.7. All supported releases are tested every night, and the custom field tests run weekly.
+- CI checks that the provider schema only gains things within a release line (`tools/schemaguard`).
+- NetBox version checks are in one place (`internal/netboxversion`).
+
 ## v0.1.1 (2026-12-20)
 
 Supports NetBox 4.1, as before. No schema changes: existing configurations and state work as they are.
