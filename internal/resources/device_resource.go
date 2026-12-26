@@ -93,8 +93,12 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"serial":      nbschema.SerialAttribute(),
 			"asset_tag":   nbschema.AssetTagAttribute(),
 			"site":        nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this device is located. Required."),
-			"location":    nbschema.ReferenceAttributeWithDiffSuppress("location", "ID or slug of the location within the site where this device is installed."),
-			"rack":        nbschema.ReferenceAttributeWithDiffSuppress("rack", "ID or name of the rack where this device is mounted."),
+			"location": schema.StringAttribute{
+				MarkdownDescription: "ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.",
+				Optional:            true,
+				Computed:            true, // see ModifyPlan in device_location.go
+			},
+			"rack": nbschema.ReferenceAttributeWithDiffSuppress("rack", "ID or name of the rack where this device is mounted."),
 			"position": schema.Float64Attribute{
 				MarkdownDescription: "Position in the rack (in rack units from the bottom). Must be a positive number.",
 				Optional:            true,
@@ -589,7 +593,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetLocation(*location)
-	} else if plan.Location.IsNull() {
+	} else {
+		// Null, or unknown until NetBox takes it from the rack.
 		deviceRequest.SetLocationNil()
 	}
 
@@ -939,6 +944,10 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 
 	data.Site = utils.UpdateReferenceAttribute(data.Site, device.Site.GetName(), device.Site.GetSlug(), device.Site.GetId())
 
+	if data.Location.IsUnknown() {
+		// Taken from the rack: report the ID, as an import does.
+		data.Location = types.StringNull()
+	}
 	location := device.Location.Get()
 	data.Location = utils.UpdateOptionalReferenceAttribute(data.Location, location != nil, location.GetName(), location.GetSlug(), location.GetId())
 
