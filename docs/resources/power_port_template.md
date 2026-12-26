@@ -22,10 +22,10 @@ Manages a power port template in NetBox. Power port templates define the default
 
 - `allocated_draw` (Number) Allocated power draw (watts) for this power port.
 - `description` (String) Description of the power port template.
-- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified.
+- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `label` (String) Physical label of the power port template.
 - `maximum_draw` (Number) Maximum power draw (watts) for this power port.
-- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified.
+- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `type` (String) The type of power port (e.g., iec-60320-c6, iec-60320-c8, iec-60320-c14, nema-1-15p, nema-5-15p, nema-5-20p, etc.).
 
 ### Read-Only
