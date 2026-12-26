@@ -1,0 +1,32 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:06:36.856648Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-f8h521 (TCP/443)",
+  "display_url": "http://netbox.example/ipam/services/3/",
+  "id": 3,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:06:36.856680Z",
+  "name": "rec-f8h521",
+  "owner": null,
+  "parent": {
+    "description": "",
+    "display": "rec-f8h521 VRRPv2: 17338",
+    "group_id": 17338,
+    "id": 2,
+    "protocol": "vrrp2",
+    "url": "http://netbox.example/api/ipam/fhrp-groups/2/"
+  },
+  "parent_object_id": 2,
+  "parent_object_type": "ipam.fhrpgroup",
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/3/"
+}

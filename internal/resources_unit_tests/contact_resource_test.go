@@ -45,9 +45,11 @@ func TestContactResourceSchema(t *testing.T) {
 
 		Required: []string{"name"},
 
-		Optional: []string{"group", "description", "comments", "tags", "title", "phone", "email", "address", "link"},
+		Optional: []string{"description", "comments", "tags", "title", "phone", "email", "address", "link"},
 
 		Computed: []string{"id"},
+
+		OptionalComputed: []string{"group", "groups"},
 	})
 
 }
