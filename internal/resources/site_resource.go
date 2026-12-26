@@ -12,6 +12,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -79,8 +80,8 @@ func (r *SiteResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"name": nbschema.NameAttribute("site", 100),
 			"slug": nbschema.SlugAttribute("site"),
 			"status": nbschema.StatusAttribute(
-				[]string{"planned", "staging", "active", "decommissioning", "retired"},
-				"Operational status of the site.",
+				netbox.AllowedSiteStatusValueEnumValues,
+				"Operational status of the site. Valid values: "+choices.List(netbox.AllowedSiteStatusValueEnumValues)+". Defaults to `active`.",
 			),
 			"region": nbschema.ReferenceAttributeWithDiffSuppress("region", "ID or slug of the region where this site is located."),
 			"region_id": schema.StringAttribute{

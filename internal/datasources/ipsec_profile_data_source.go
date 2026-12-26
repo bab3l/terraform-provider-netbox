@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -74,7 +75,7 @@ func (d *IPSecProfileDataSource) Schema(ctx context.Context, req datasource.Sche
 				Computed:            true,
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The IPSec mode. Values: `esp` (Encapsulating Security Payload), `ah` (Authentication Header).",
+				MarkdownDescription: "The IPSec mode: Encapsulating Security Payload (ESP) or Authentication Header (AH). Values: " + choices.List(netbox.AllowedIPSecProfileModeValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"ike_policy": schema.StringAttribute{

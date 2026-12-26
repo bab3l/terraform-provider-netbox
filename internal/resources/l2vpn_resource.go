@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -68,24 +69,10 @@ func (r *L2VPNResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"name": nbschema.NameAttribute("L2VPN", 100),
 			"slug": nbschema.SlugAttribute("L2VPN"),
 			"type": schema.StringAttribute{
-				MarkdownDescription: "L2VPN type. Valid values: `vpws`, `vpls`, `vxlan`, `vxlan-evpn`, `mpls-evpn`, `pbb-evpn`, `evpn-vpws`, `epl`, `evpl`, `ep-lan`, `evp-lan`, `ep-tree`, `evp-tree`.",
+				MarkdownDescription: "L2VPN type. Valid values: " + choices.List(netbox.AllowedL2VPNTypeValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf(
-						"vpws",
-						"vpls",
-						"vxlan",
-						"vxlan-evpn",
-						"mpls-evpn",
-						"pbb-evpn",
-						"evpn-vpws",
-						"epl",
-						"evpl",
-						"ep-lan",
-						"evp-lan",
-						"ep-tree",
-						"evp-tree",
-					),
+					choices.OneOf(netbox.AllowedL2VPNTypeValueEnumValues),
 				},
 			},
 			"identifier": schema.Int64Attribute{

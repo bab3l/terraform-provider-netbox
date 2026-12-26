@@ -9,10 +9,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -80,22 +79,22 @@ func (r *IKEPolicyResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 			"description": nbschema.DescriptionAttribute("IKE policy"),
 			"version": schema.Int64Attribute{
-				MarkdownDescription: "The IKE version. Valid values: `1` (IKEv1), `2` (IKEv2). Defaults to 1.",
+				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Valid values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ". Defaults to 1.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{
-					int64validator.OneOf(1, 2),
+					choices.Int64OneOf(netbox.AllowedIKEPolicyVersionValueEnumValues),
 				},
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The IKE negotiation mode. Valid values: `aggressive`, `main`. Only applicable for IKEv1.",
+				MarkdownDescription: "The IKE negotiation mode. Valid values: " + choices.List(netbox.AllowedIKEPolicyModeValueEnumValues) + ". Only applicable for IKEv1.",
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 				Validators: []validator.String{
-					stringvalidator.OneOf("aggressive", "main"),
+					choices.OneOf(netbox.AllowedIKEPolicyModeValueEnumValues),
 				},
 			},
 			"proposals": schema.SetAttribute{

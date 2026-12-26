@@ -58,7 +58,7 @@ output "event_rule_actions" {
 - `action_object` (String) The name of the action object.
 - `action_object_id` (String) The ID of the action object.
 - `action_object_type` (String) The content type of the action object.
-- `action_type` (String) The type of action to execute (webhook, script, notification).
+- `action_type` (String) The type of action to execute (`webhook`, `script`, `notification`).
 - `conditions` (String) A JSON object defining conditions which determine whether the event will be generated.
 - `created` (String) The timestamp of when the event rule was created.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))

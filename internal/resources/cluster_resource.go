@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/scope"
@@ -87,7 +88,7 @@ func (r *ClusterResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Optional:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the cluster. Valid values are: `planned`, `staging`, `active`, `decommissioning`, `offline`. Defaults to `active`.",
+				MarkdownDescription: "The status of the cluster. Valid values are: " + choices.List(netbox.AllowedClusterStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

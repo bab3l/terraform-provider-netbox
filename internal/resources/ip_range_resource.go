@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -93,7 +94,7 @@ func (r *IPRangeResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Optional:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the IP range. Valid values are: `active`, `reserved`, `deprecated`. Defaults to `active`.",
+				MarkdownDescription: "The status of the IP range. Valid values are: " + choices.List(netbox.AllowedIPRangeStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

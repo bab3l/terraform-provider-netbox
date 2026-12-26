@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -59,7 +60,7 @@ func (d *ContactAssignmentDataSource) Schema(ctx context.Context, req datasource
 			"contact_name":  nbschema.DSComputedStringAttribute("Name of the contact."),
 			"role_id":       nbschema.DSComputedStringAttribute("ID of the contact role."),
 			"role_name":     nbschema.DSComputedStringAttribute("Name of the contact role."),
-			"priority":      nbschema.DSComputedStringAttribute("Priority value (primary, secondary, tertiary, inactive)."),
+			"priority":      nbschema.DSComputedStringAttribute("Priority value (" + choices.List(netbox.AllowedContactAssignmentPriorityValueEnumValues) + ")."),
 			"priority_name": nbschema.DSComputedStringAttribute("Display name for the priority."),
 			"tags":          nbschema.DSTagsAttribute(),
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the contact assignment."),

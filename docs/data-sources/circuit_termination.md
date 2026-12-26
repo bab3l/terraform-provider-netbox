@@ -62,7 +62,7 @@ output "termination_is_primary" {
 ### Optional
 
 - `id` (String) The unique numeric ID of the circuit termination. Use this to look up a termination by ID.
-- `term_side` (String) The termination side (A or Z).
+- `term_side` (String) The termination side (`A`, `Z`).
 
 ### Read-Only
 

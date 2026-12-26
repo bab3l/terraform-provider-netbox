@@ -33,7 +33,7 @@ import {
 
 - `authentication_method` (String) The authentication method for the IKE proposal. Required. Valid values: `preshared-keys`, `certificates`, `rsa-signatures`, `dsa-signatures`.
 - `encryption_algorithm` (String) The encryption algorithm for the IKE proposal. Required. Valid values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.
-- `group` (Number) The Diffie-Hellman group for the IKE proposal. Required. Valid values: 1, 2, 5, 14-34.
+- `group` (Number) The Diffie-Hellman group for the IKE proposal. Required. Valid values: `1`, `2`, `5`, `14` to `34`.
 - `name` (String) The name of the IKE proposal. Required.
 
 ### Optional

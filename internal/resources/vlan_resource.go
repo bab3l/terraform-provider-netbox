@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -77,7 +78,7 @@ func (r *VLANResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"group":  nbschema.ReferenceAttributeWithDiffSuppress("VLAN group", "ID or slug of the VLAN group this VLAN belongs to."),
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this VLAN belongs to."),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the VLAN. Valid values: `active`, `reserved`, `deprecated`. Defaults to `active`.",
+				MarkdownDescription: "Operational status of the VLAN. Valid values: " + choices.List(netbox.AllowedVLANStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

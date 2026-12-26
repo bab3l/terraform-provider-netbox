@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -84,7 +85,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"site":      nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this rack is located. Required."),
 			"location":  nbschema.ReferenceAttributeWithDiffSuppress("location", "ID or slug of the location within the site (e.g., building, floor, room)."),
 			"tenant":    nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant that owns this rack."),
-			"status":    nbschema.StatusAttribute([]string{"reserved", "available", "planned", "active", "deprecated"}, "Operational status of the rack. Defaults to `active`."),
+			"status":    nbschema.StatusAttribute(netbox.AllowedRackStatusValueEnumValues, "Operational status of the rack. Valid values: "+choices.List(netbox.AllowedRackStatusValueEnumValues)+". Defaults to `active`."),
 			"role":      nbschema.ReferenceAttributeWithDiffSuppress("rack role", "ID or slug of the functional role of the rack."),
 			"serial":    nbschema.SerialAttribute(),
 			"asset_tag": nbschema.AssetTagAttribute(),
@@ -97,19 +98,19 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			},
 			"rack_type": nbschema.ReferenceAttributeWithDiffSuppress("rack type", "ID or model of the rack type (model/form factor definition)."),
 			"form_factor": schema.StringAttribute{
-				MarkdownDescription: "Physical form factor of the rack. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`.",
+				MarkdownDescription: "Physical form factor of the rack. Valid values: " + choices.List(netbox.AllowedRackFormFactorValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("2-post-frame", "4-post-frame", "4-post-cabinet", "wall-frame", "wall-frame-vertical", "wall-cabinet", "wall-cabinet-vertical"),
+					choices.OneOf(netbox.AllowedRackFormFactorValueEnumValues),
 				},
 			},
 			"width": schema.StringAttribute{
-				MarkdownDescription: "Rail-to-rail width of the rack in inches. Valid values: `10`, `19`, `21`, `23`. Defaults to 19.",
+				MarkdownDescription: "Rail-to-rail width of the rack in inches. Valid values: " + choices.List(netbox.AllowedRackWidthValueEnumValues) + ". Defaults to 19.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("10", "19", "21", "23"),
+					choices.OneOf(netbox.AllowedRackWidthValueEnumValues),
 				},
 			},
 			"u_height": schema.StringAttribute{
@@ -149,11 +150,11 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"weight_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit of measurement for weight. Valid values: `kg`, `g`, `lb`, `oz`.",
+				MarkdownDescription: "Unit of measurement for weight. Valid values: " + choices.List(netbox.AllowedRackWeightUnitValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("kg", "g", "lb", "oz"),
+					choices.OneOf(netbox.AllowedRackWeightUnitValueEnumValues),
 				},
 			},
 			"desc_units": schema.BoolAttribute{
@@ -182,11 +183,11 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"outer_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit of measurement for outer dimensions. Valid values: `mm`, `in`.",
+				MarkdownDescription: "Unit of measurement for outer dimensions. Valid values: " + choices.List(netbox.AllowedRackOuterUnitValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("mm", "in"),
+					choices.OneOf(netbox.AllowedRackOuterUnitValueEnumValues),
 				},
 			},
 			"mounting_depth": schema.StringAttribute{
@@ -200,10 +201,12 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the rack. Valid values: `front-to-rear`, `rear-to-front`, `passive`, `mixed`.",
+				MarkdownDescription: "Direction of airflow through the rack. Valid values: " + choices.List(netbox.AllowedRackAirflowValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("front-to-rear", "rear-to-front", "passive", "mixed"),
+					// NetBox rejects "passive" and "mixed" unless an administrator added
+					// them with FIELD_CHOICES. Earlier provider releases accepted them.
+					choices.OneOf(netbox.AllowedRackAirflowValueEnumValues, "passive", "mixed"),
 				},
 			},
 		},

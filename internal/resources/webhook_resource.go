@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -74,12 +75,12 @@ func (r *WebhookResource) Schema(ctx context.Context, req resource.SchemaRequest
 				},
 			},
 			"http_method": schema.StringAttribute{
-				MarkdownDescription: "The HTTP method used when calling the webhook URL. Valid values: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`. Defaults to `POST`.",
+				MarkdownDescription: "The HTTP method used when calling the webhook URL. Valid values: " + choices.List(netbox.AllowedWebhookHttpMethodValueEnumValues) + ". Defaults to `POST`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("POST"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("GET", "POST", "PUT", "PATCH", "DELETE"),
+					choices.OneOf(netbox.AllowedWebhookHttpMethodValueEnumValues),
 				},
 			},
 			"http_content_type": schema.StringAttribute{

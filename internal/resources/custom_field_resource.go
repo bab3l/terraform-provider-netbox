@@ -10,11 +10,11 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -98,10 +98,10 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				ElementType:         types.StringType,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "The type of custom field. Valid values: `text`, `longtext`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `url`, `json`, `select`, `multiselect`, `object`, `multiobject`.",
+				MarkdownDescription: "The type of custom field. Valid values: " + choices.List(netbox.AllowedCustomFieldTypeValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "url", "json", "select", "multiselect", "object", "multiobject"),
+					choices.OneOf(netbox.AllowedCustomFieldTypeValueEnumValues),
 				},
 			},
 			"related_object_type": schema.StringAttribute{
@@ -133,30 +133,30 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				Default:             int64default.StaticInt64(1000),
 			},
 			"filter_logic": schema.StringAttribute{
-				MarkdownDescription: "Filter logic for the custom field. Valid values: `disabled`, `loose`, `exact`.",
+				MarkdownDescription: "Filter logic for the custom field. Valid values: " + choices.List(netbox.AllowedCustomFieldFilterLogicValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("loose"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("disabled", "loose", "exact"),
+					choices.OneOf(netbox.AllowedCustomFieldFilterLogicValueEnumValues),
 				},
 			},
 			"ui_visible": schema.StringAttribute{
-				MarkdownDescription: "UI visibility setting. Valid values: `always`, `if-set`, `hidden`.",
+				MarkdownDescription: "UI visibility setting. Valid values: " + choices.List(netbox.AllowedCustomFieldUiVisibleValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("always"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("always", "if-set", "hidden"),
+					choices.OneOf(netbox.AllowedCustomFieldUiVisibleValueEnumValues),
 				},
 			},
 			"ui_editable": schema.StringAttribute{
-				MarkdownDescription: "UI editability setting. Valid values: `yes`, `no`, `hidden`.",
+				MarkdownDescription: "UI editability setting. Valid values: " + choices.List(netbox.AllowedCustomFieldUiEditableValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("yes"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("yes", "no", "hidden"),
+					choices.OneOf(netbox.AllowedCustomFieldUiEditableValueEnumValues),
 				},
 			},
 			"is_cloneable": schema.BoolAttribute{

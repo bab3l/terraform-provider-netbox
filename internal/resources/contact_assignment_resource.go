@@ -8,9 +8,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -89,9 +89,9 @@ func (r *ContactAssignmentResource) Schema(ctx context.Context, req resource.Sch
 			},
 			"priority": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "The priority of this contact assignment. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.",
+				MarkdownDescription: "The priority of this contact assignment. Valid values are: " + choices.List(netbox.AllowedContactAssignmentPriorityValueEnumValues) + ".",
 				Validators: []validator.String{
-					stringvalidator.OneOf("primary", "secondary", "tertiary", "inactive", ""),
+					choices.OneOf(netbox.AllowedContactAssignmentPriorityValueEnumValues, ""),
 				},
 			},
 			"tags":          nbschema.TagsSlugAttribute(),

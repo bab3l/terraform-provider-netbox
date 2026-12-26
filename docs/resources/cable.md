@@ -186,7 +186,7 @@ resource "netbox_cable" "planned" {
 - `status` (String) Connection status. Valid values: `connected`, `planned`, `decommissioning`. Defaults to `connected`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID of the tenant that owns this cable.
-- `type` (String) Type of cable. Valid values: `cat3`, `cat5`, `cat5e`, `cat6`, `cat6a`, `cat7`, `cat7a`, `cat8`, `dac-active`, `dac-passive`, `mrj21-trunk`, `coaxial`, `mmf`, `mmf-om1`, `mmf-om2`, `mmf-om3`, `mmf-om4`, `mmf-om5`, `smf`, `smf-os1`, `smf-os2`, `aoc`, `usb`, `power`.
+- `type` (String) Type of cable. Valid values: `cat3`, `cat5`, `cat5e`, `cat6`, `cat6a`, `cat7`, `cat7a`, `cat8`, `mrj21-trunk`, `dac-active`, `dac-passive`, `coaxial`, `rg-6`, `rg-8`, `rg-11`, `rg-59`, `rg-62`, `rg-213`, `lmr-100`, `lmr-200`, `lmr-400`, `mmf`, `mmf-om1`, `mmf-om2`, `mmf-om3`, `mmf-om4`, `mmf-om5`, `smf`, `smf-os1`, `smf-os2`, `aoc`, `power`, `usb`.
 
 ### Read-Only
 

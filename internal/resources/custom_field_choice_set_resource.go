@@ -7,9 +7,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -72,10 +72,10 @@ func (r *CustomFieldChoiceSetResource) Schema(ctx context.Context, req resource.
 				Required:            true,
 			},
 			"base_choices": schema.StringAttribute{
-				MarkdownDescription: "Base choice set to inherit from. Valid values: `IATA` (Airport codes), `ISO_3166` (Country codes), `UN_LOCODE` (Location codes).",
+				MarkdownDescription: "Base choice set to inherit from: airport (IATA), country (ISO 3166) or location (UN/LOCODE) codes. Valid values: " + choices.List(netbox.AllowedCustomFieldChoiceSetBaseChoicesValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("IATA", "ISO_3166", "UN_LOCODE"),
+					choices.OneOf(netbox.AllowedCustomFieldChoiceSetBaseChoicesValueEnumValues),
 				},
 			},
 			"extra_choices": schema.ListNestedAttribute{

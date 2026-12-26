@@ -53,9 +53,9 @@ import {
 - `label` (String) Physical label of the interface template.
 - `mgmt_only` (Boolean) Whether the interface is for management only.
 - `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
-- `poe_mode` (String) PoE mode (pd or pse).
-- `poe_type` (String) PoE type (type1-ieee802.3af, type2-ieee802.3at, type3-ieee802.3bt, type4-ieee802.3bt, passive-24v-2pair, passive-24v-4pair, passive-48v-2pair, passive-48v-4pair).
-- `rf_role` (String) Wireless role (ap or station).
+- `poe_mode` (String) PoE mode (`pd`, `pse`).
+- `poe_type` (String) PoE type (`type1-ieee802.3af`, `type2-ieee802.3at`, `type3-ieee802.3bt`, `type4-ieee802.3bt`, `passive-24v-2pair`, `passive-24v-4pair`, `passive-48v-2pair`, `passive-48v-4pair`).
+- `rf_role` (String) Wireless role (`ap`, `station`).
 
 ### Read-Only
 

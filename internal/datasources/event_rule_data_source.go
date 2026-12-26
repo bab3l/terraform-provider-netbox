@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -90,7 +91,7 @@ func (d *EventRuleDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			},
 			"action_type": schema.StringAttribute{
-				MarkdownDescription: "The type of action to execute (webhook, script, notification).",
+				MarkdownDescription: "The type of action to execute (" + choices.List(netbox.AllowedEventRuleActionTypeValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"action_object_type": schema.StringAttribute{

@@ -66,7 +66,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the VM interface.
 - `enabled` (Boolean) Whether the interface is enabled. Defaults to true.
-- `mode` (String) The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`.
+- `mode` (String) The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`, `q-in-q`.
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
 - `parent` (String) Name or ID of the parent interface (for sub-interfaces).
 - `tagged_vlans` (Set of String) Set of VLAN names or IDs to tag on this interface. Can only be set when mode is `tagged` or `tagged-all`.

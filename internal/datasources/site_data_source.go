@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -63,7 +64,7 @@ func (d *SiteDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"id":        nbschema.DSIDAttribute("site"),
 			"name":      nbschema.DSNameAttribute("site"),
 			"slug":      nbschema.DSSlugAttribute("site"),
-			"status":    nbschema.DSComputedStringAttribute("Operational status of the site (e.g., `planned`, `staging`, `active`, `decommissioning`, `retired`)."),
+			"status":    nbschema.DSComputedStringAttribute("Operational status of the site (" + choices.List(netbox.AllowedSiteStatusValueEnumValues) + ")."),
 			"region":    nbschema.DSComputedStringAttribute("Name of the region where this site is located."),
 			"region_id": nbschema.DSComputedStringAttribute("ID of the region where this site is located."),
 			"group":     nbschema.DSComputedStringAttribute("Name of the site group."),

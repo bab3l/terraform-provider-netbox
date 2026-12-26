@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -92,7 +93,7 @@ func (r *PowerOutletTemplateResource) Schema(ctx context.Context, req resource.S
 				Optional:            true,
 			},
 			"feed_leg": schema.StringAttribute{
-				MarkdownDescription: "Feed leg for three-phase power (A, B, or C).",
+				MarkdownDescription: "Feed leg for three-phase power (" + choices.List(netbox.AllowedPowerOutletTemplateFeedLegValueEnumValues) + ").",
 				Optional:            true,
 			},
 		},

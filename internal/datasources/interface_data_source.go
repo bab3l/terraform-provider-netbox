@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -83,12 +84,12 @@ func (d *InterfaceDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"mtu":            nbschema.DSComputedInt64Attribute("Maximum transmission unit (MTU) size."),
 			"mac_address":    nbschema.DSComputedStringAttribute("The address of the interface's primary MAC address."),
 			"speed":          nbschema.DSComputedInt64Attribute("Interface speed in Kbps."),
-			"duplex":         nbschema.DSComputedStringAttribute("Duplex mode (half, full, auto)."),
+			"duplex":         nbschema.DSComputedStringAttribute("Duplex mode (" + choices.List(netbox.AllowedInterfaceDuplexValueEnumValues) + ")."),
 			"wwn":            nbschema.DSComputedStringAttribute("World Wide Name for Fibre Channel interfaces."),
 			"mgmt_only":      nbschema.DSComputedBoolAttribute("Interface is used only for out-of-band management."),
 			"description":    nbschema.DSComputedStringAttribute("Brief description of the interface."),
 			"display_name":   nbschema.DSComputedStringAttribute("The display name of the interface."),
-			"mode":           nbschema.DSComputedStringAttribute("802.1Q mode (access, tagged, tagged-all)."),
+			"mode":           nbschema.DSComputedStringAttribute("802.1Q mode (" + choices.List(netbox.AllowedInterfaceModeValueEnumValues) + ")."),
 			"mark_connected": nbschema.DSComputedBoolAttribute("Treat as if a cable is connected."),
 			"tags":           nbschema.DSTagsAttribute(),
 			"custom_fields":  nbschema.DSCustomFieldsAttribute(),

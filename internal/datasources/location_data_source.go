@@ -12,6 +12,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -67,7 +68,7 @@ func (d *LocationDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"site_id":       nbschema.DSComputedStringAttribute("ID of the site where this location resides."),
 			"parent":        nbschema.DSComputedStringAttribute("Name of the parent location."),
 			"parent_id":     nbschema.DSComputedStringAttribute("ID of the parent location."),
-			"status":        nbschema.DSComputedStringAttribute("Operational status of the location (e.g., `planned`, `staging`, `active`, `decommissioning`, `retired`)."),
+			"status":        nbschema.DSComputedStringAttribute("Operational status of the location (" + choices.List(netbox.AllowedLocationStatusValueEnumValues) + ")."),
 			"tenant":        nbschema.DSComputedStringAttribute("Name of the tenant that owns this location."),
 			"tenant_id":     nbschema.DSComputedStringAttribute("ID of the tenant that owns this location."),
 			"facility":      nbschema.DSComputedStringAttribute("Local facility identifier or description."),

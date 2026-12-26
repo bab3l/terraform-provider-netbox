@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
@@ -105,9 +106,9 @@ func (r *CircuitGroupAssignmentResource) Schema(ctx context.Context, req resourc
 			},
 			"priority": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "The priority of this member within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.",
+				MarkdownDescription: "The priority of this member within the group. Valid values are: " + choices.List(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues) + ".",
 				Validators: []validator.String{
-					stringvalidator.OneOf("primary", "secondary", "tertiary", "inactive", ""),
+					choices.OneOf(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues, ""),
 				},
 			},
 		},

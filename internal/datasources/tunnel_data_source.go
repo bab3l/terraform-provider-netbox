@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -61,7 +62,7 @@ func (d *TunnelDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 		Attributes: map[string]schema.Attribute{
 			"id":               nbschema.DSIDAttribute("tunnel"),
 			"name":             nbschema.DSNameAttribute("tunnel"),
-			"status":           nbschema.DSComputedStringAttribute("Operational status of the tunnel (planned, active, disabled)."),
+			"status":           nbschema.DSComputedStringAttribute("Operational status of the tunnel (" + choices.List(netbox.AllowedTunnelStatusValueEnumValues) + ")."),
 			"group":            nbschema.DSComputedStringAttribute("Name of the tunnel group."),
 			"group_id":         nbschema.DSComputedStringAttribute("ID of the tunnel group."),
 			"encapsulation":    nbschema.DSComputedStringAttribute("Encapsulation protocol for the tunnel."),

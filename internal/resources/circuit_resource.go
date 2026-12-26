@@ -10,6 +10,7 @@ import (
 	"regexp"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -100,11 +101,11 @@ func (r *CircuitResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The operational status of the circuit. Valid values are: `planned`, `provisioning`, `active`, `offline`, `deprovisioning`, `decommissioned`. Defaults to `active`.",
+				MarkdownDescription: "The operational status of the circuit. Valid values are: " + choices.List(netbox.AllowedCircuitStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("planned", "provisioning", "active", "offline", "deprovisioning", "decommissioned"),
+					choices.OneOf(netbox.AllowedCircuitStatusValueEnumValues),
 				},
 			},
 			"tenant": schema.StringAttribute{

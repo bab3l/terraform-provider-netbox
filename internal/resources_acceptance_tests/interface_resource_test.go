@@ -128,6 +128,7 @@ func TestAccInterfaceResource_full(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_interface.test", "mtu", "1500"),
 					resource.TestCheckResourceAttr("netbox_interface.test", "mgmt_only", "true"),
 					resource.TestCheckResourceAttr("netbox_interface.test", "description", "Test interface with full options"),
+					resource.TestCheckResourceAttr("netbox_interface.test", "mode", "q-in-q"),
 				),
 			},
 		},
@@ -514,6 +515,7 @@ resource "netbox_interface" "test" {
   mtu          = 1500
   mgmt_only    = true
   description  = "Test interface with full options"
+  mode         = "q-in-q"
 }
 `, testAccInterfaceResourcePrereqs(name), name)
 

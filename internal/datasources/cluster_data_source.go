@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -62,7 +63,7 @@ func (d *ClusterDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"name":   nbschema.DSNameAttribute("cluster"),
 			"type":   nbschema.DSComputedStringAttribute("The cluster type (e.g., 'VMware vSphere', 'Proxmox')."),
 			"group":  nbschema.DSComputedStringAttribute("The cluster group this cluster belongs to."),
-			"status": nbschema.DSComputedStringAttribute("The status of the cluster (planned, staging, active, decommissioning, offline)."),
+			"status": nbschema.DSComputedStringAttribute("The status of the cluster (" + choices.List(netbox.AllowedClusterStatusValueEnumValues) + ")."),
 			"tenant": nbschema.DSComputedStringAttribute("The tenant this cluster is assigned to."),
 			"site": schema.StringAttribute{
 				MarkdownDescription: "The name of the site this cluster is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.",

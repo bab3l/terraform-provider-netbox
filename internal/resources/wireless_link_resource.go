@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
@@ -95,11 +96,11 @@ func (r *WirelessLinkResource) Schema(ctx context.Context, req resource.SchemaRe
 				},
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Connection status. Valid values: `connected`, `planned`, `decommissioning`.",
+				MarkdownDescription: "Connection status. Valid values: " + choices.List(netbox.AllowedWirelessLinkStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("connected", "planned", "decommissioning"),
+					choices.OneOf(netbox.AllowedWirelessLinkStatusValueEnumValues),
 				},
 			},
 			"tenant": schema.StringAttribute{
@@ -107,17 +108,17 @@ func (r *WirelessLinkResource) Schema(ctx context.Context, req resource.SchemaRe
 				Optional:            true,
 			},
 			"auth_type": schema.StringAttribute{
-				MarkdownDescription: "Authentication type. Valid values: `open`, `wep`, `wpa-personal`, `wpa-enterprise`.",
+				MarkdownDescription: "Authentication type. Valid values: " + choices.List(netbox.AllowedWirelessLinkAuthTypeValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("open", "wep", "wpa-personal", "wpa-enterprise", ""),
+					choices.OneOf(netbox.AllowedWirelessLinkAuthTypeValueEnumValues, ""),
 				},
 			},
 			"auth_cipher": schema.StringAttribute{
-				MarkdownDescription: "Authentication cipher. Valid values: `auto`, `tkip`, `aes`.",
+				MarkdownDescription: "Authentication cipher. Valid values: " + choices.List(netbox.AllowedWirelessLinkAuthCipherValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("auto", "tkip", "aes", ""),
+					choices.OneOf(netbox.AllowedWirelessLinkAuthCipherValueEnumValues, ""),
 				},
 			},
 			"auth_psk": schema.StringAttribute{
@@ -133,10 +134,10 @@ func (r *WirelessLinkResource) Schema(ctx context.Context, req resource.SchemaRe
 				},
 			},
 			"distance_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for distance. Valid values: `km`, `m`, `mi`, `ft`.",
+				MarkdownDescription: "Unit for distance. Valid values: " + choices.List(netbox.AllowedWirelessLinkDistanceUnitValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("km", "m", "mi", "ft", ""),
+					choices.OneOf(netbox.AllowedWirelessLinkDistanceUnitValueEnumValues, ""),
 				},
 			},
 		},

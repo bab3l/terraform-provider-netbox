@@ -9,9 +9,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -80,18 +80,18 @@ func (r *IPSecProposalResource) Schema(ctx context.Context, req resource.SchemaR
 			},
 			"description": nbschema.DescriptionAttribute("IPSec proposal"),
 			"encryption_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The encryption algorithm for the IPSec proposal. Optional. Valid values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.",
+				MarkdownDescription: "The encryption algorithm for the IPSec proposal. Optional. Valid values: " + choices.List(netbox.AllowedIPSecProposalEncryptionAlgorithmValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("aes-128-cbc", "aes-128-gcm", "aes-192-cbc", "aes-192-gcm", "aes-256-cbc", "aes-256-gcm", "3des-cbc", "des-cbc"),
+					choices.OneOf(netbox.AllowedIPSecProposalEncryptionAlgorithmValueEnumValues),
 				},
 			},
 
 			"authentication_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The authentication algorithm (hash) for the IPSec proposal. Optional. Valid values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`.",
+				MarkdownDescription: "The authentication algorithm (hash) for the IPSec proposal. Optional. Valid values: " + choices.List(netbox.AllowedIPSecProposalAuthenticationAlgorithmValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("hmac-sha1", "hmac-sha256", "hmac-sha384", "hmac-sha512", "hmac-md5"),
+					choices.OneOf(netbox.AllowedIPSecProposalAuthenticationAlgorithmValueEnumValues),
 				},
 			},
 			"sa_lifetime_seconds": schema.Int64Attribute{

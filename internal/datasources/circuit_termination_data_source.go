@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -78,7 +79,7 @@ func (d *CircuitTerminationDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"term_side": schema.StringAttribute{
-				MarkdownDescription: "The termination side (A or Z).",
+				MarkdownDescription: "The termination side (" + choices.List(netbox.AllowedCircuitTerminationTermSideValueEnumValues) + ").",
 				Optional:            true,
 				Computed:            true,
 			},

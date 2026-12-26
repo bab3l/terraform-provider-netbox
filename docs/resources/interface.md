@@ -154,7 +154,7 @@ resource "netbox_interface" "mgmt" {
 - `lag` (String) ID of the LAG (Link Aggregation Group) this interface is a member of.
 - `mark_connected` (Boolean) Treat as if a cable is connected, even if no cable is attached.
 - `mgmt_only` (Boolean) This interface is used only for out-of-band management.
-- `mode` (String) 802.1Q mode. Valid values: `access`, `tagged`, `tagged-all`.
+- `mode` (String) 802.1Q mode. Valid values: `access`, `tagged`, `tagged-all`, `q-in-q`.
 - `mtu` (Number) Maximum transmission unit (MTU) size. Common values: 1500 (Ethernet), 9000 (Jumbo frames).
 - `parent` (String) ID of the parent interface (for sub-interfaces).
 - `speed` (Number) Interface speed in Kbps (e.g., 1000000 for 1Gbps, 10000000 for 10Gbps).

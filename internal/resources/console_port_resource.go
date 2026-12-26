@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -82,11 +83,11 @@ func (r *ConsolePortResource) Schema(ctx context.Context, req resource.SchemaReq
 				Optional:            true,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Console port type. Valid values: `de-9`, `db-25`, `rj-11`, `rj-12`, `rj-45`, `mini-din-8`, `usb-a`, `usb-b`, `usb-c`, `usb-mini-a`, `usb-mini-b`, `usb-micro-a`, `usb-micro-b`, `usb-micro-ab`, `other`.",
+				MarkdownDescription: "Console port type. Valid values: " + choices.List(netbox.AllowedConsolePortTypeValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"speed": schema.Int32Attribute{
-				MarkdownDescription: "Console port speed in bps. Valid values: `1200`, `2400`, `4800`, `9600`, `19200`, `38400`, `57600`, `115200`.",
+				MarkdownDescription: "Console port speed in bps. Valid values: " + choices.List(netbox.AllowedConsolePortSpeedValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"mark_connected": schema.BoolAttribute{

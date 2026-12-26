@@ -81,7 +81,7 @@ output "device_warranty_expiry" {
 - `description` (String) Brief description of the device.
 - `device_type` (String) The device type. Returns the device type slug.
 - `display_name` (String) The display name of the device.
-- `face` (String) Which face of the rack the device is mounted on (front or rear).
+- `face` (String) Which face of the rack the device is mounted on (`front`, `rear`).
 - `latitude` (Number) GPS latitude coordinate in decimal format.
 - `location` (String) The location within the site. Returns the location slug.
 - `longitude` (Number) GPS longitude coordinate in decimal format.

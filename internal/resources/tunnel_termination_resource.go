@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -64,14 +65,11 @@ func (r *TunnelTerminationResource) Schema(ctx context.Context, req resource.Sch
 				Required:            true,
 			},
 			"role": schema.StringAttribute{
-				MarkdownDescription: "Role of this tunnel termination. Valid values: `peer`, `hub`.",
+				MarkdownDescription: "Role of this tunnel termination. Valid values: " + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf(
-						"peer",
-						"hub",
-					),
+					choices.OneOf(netbox.AllowedTunnelTerminationRoleValueEnumValues),
 				},
 			},
 			"termination_type": schema.StringAttribute{

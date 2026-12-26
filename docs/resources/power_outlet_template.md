@@ -22,7 +22,7 @@ Manages a power outlet template in NetBox. Power outlet templates define the def
 
 - `description` (String) Description of the power outlet template.
 - `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.
-- `feed_leg` (String) Feed leg for three-phase power (A, B, or C).
+- `feed_leg` (String) Feed leg for three-phase power (`A`, `B`, `C`).
 - `label` (String) Physical label of the power outlet template.
 - `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `power_port` (Number) The power port template that feeds this power outlet.

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -91,22 +92,22 @@ func (d *RackDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"rack_type":    nbschema.DSComputedStringAttribute("Model/name of the rack type."),
 			"rack_type_id": nbschema.DSComputedStringAttribute("ID of the rack type."),
 			// Status and physical attributes
-			"status":         nbschema.DSComputedStringAttribute("Operational status of the rack (`reserved`, `available`, `planned`, `active`, `deprecated`)."),
+			"status":         nbschema.DSComputedStringAttribute("Operational status of the rack (" + choices.List(netbox.AllowedRackStatusValueEnumValues) + ")."),
 			"serial":         nbschema.DSComputedStringAttribute("Serial number of the rack."),
 			"asset_tag":      nbschema.DSComputedStringAttribute("Unique asset tag for the rack."),
-			"form_factor":    nbschema.DSComputedStringAttribute("Physical form factor of the rack (`2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`)."),
-			"width":          nbschema.DSComputedStringAttribute("Rail-to-rail width of the rack in inches (`10`, `19`, `21`, `23`)."),
+			"form_factor":    nbschema.DSComputedStringAttribute("Physical form factor of the rack (" + choices.List(netbox.AllowedRackFormFactorValueEnumValues) + ")."),
+			"width":          nbschema.DSComputedStringAttribute("Rail-to-rail width of the rack in inches (" + choices.List(netbox.AllowedRackWidthValueEnumValues) + ")."),
 			"u_height":       nbschema.DSComputedStringAttribute("Height of the rack in rack units."),
 			"starting_unit":  nbschema.DSComputedStringAttribute("Starting unit number for the rack (bottom)."),
 			"weight":         nbschema.DSComputedStringAttribute("Weight of the rack itself."),
 			"max_weight":     nbschema.DSComputedStringAttribute("Maximum weight capacity of the rack."),
-			"weight_unit":    nbschema.DSComputedStringAttribute("Unit of measurement for weight (`kg`, `g`, `lb`, `oz`)."),
+			"weight_unit":    nbschema.DSComputedStringAttribute("Unit of measurement for weight (" + choices.List(netbox.AllowedRackWeightUnitValueEnumValues) + ")."),
 			"desc_units":     nbschema.DSComputedBoolAttribute("If true, rack units are numbered in descending order (top to bottom)."),
 			"outer_width":    nbschema.DSComputedStringAttribute("Outer width of the rack."),
 			"outer_depth":    nbschema.DSComputedStringAttribute("Outer depth of the rack."),
-			"outer_unit":     nbschema.DSComputedStringAttribute("Unit of measurement for outer dimensions (`mm`, `in`)."),
+			"outer_unit":     nbschema.DSComputedStringAttribute("Unit of measurement for outer dimensions (" + choices.List(netbox.AllowedRackOuterUnitValueEnumValues) + ")."),
 			"mounting_depth": nbschema.DSComputedStringAttribute("Maximum depth of equipment that can be installed (in mm)."),
-			"airflow":        nbschema.DSComputedStringAttribute("Direction of airflow through the rack (`front-to-rear`, `rear-to-front`, `passive`, `mixed`)."),
+			"airflow":        nbschema.DSComputedStringAttribute("Direction of airflow through the rack (" + choices.List(netbox.AllowedRackAirflowValueEnumValues) + ")."),
 			// Text fields
 			"description": nbschema.DSComputedStringAttribute("Description of the rack."),
 			"comments":    nbschema.DSComputedStringAttribute("Additional comments or notes about the rack."),

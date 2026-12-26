@@ -9,10 +9,10 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -101,10 +101,10 @@ func (r *VirtualDeviceContextResource) Schema(ctx context.Context, req resource.
 				Optional:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the VDC. Valid values: `active`, `planned`, `offline`.",
+				MarkdownDescription: "Operational status of the VDC. Valid values: " + choices.List(netbox.AllowedVirtualDeviceContextStatusValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("active", "planned", "offline"),
+					choices.OneOf(netbox.AllowedVirtualDeviceContextStatusValueEnumValues),
 				},
 			},
 		},
