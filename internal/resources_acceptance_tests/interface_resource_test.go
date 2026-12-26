@@ -896,6 +896,7 @@ resource "netbox_interface" "test" {
 }
 
 func TestAccInterfaceResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	interfaceName := testutil.RandomName("tf-test-iface-optional")

@@ -537,6 +537,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		parentID := utils.ParseIDFromString(data.Parent.ValueString())
 		if parentID != 0 {
 			interfaceReq.Parent = *netbox.NewNullableInt64(&parentID)
+		} else {
+			diags.AddError("Invalid Parent ID", fmt.Sprintf("Parent must be an interface ID, got: %q", data.Parent.ValueString()))
 		}
 	}
 
@@ -545,6 +547,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		bridgeID := utils.ParseIDFromString(data.Bridge.ValueString())
 		if bridgeID != 0 {
 			interfaceReq.Bridge = *netbox.NewNullableInt64(&bridgeID)
+		} else {
+			diags.AddError("Invalid Bridge ID", fmt.Sprintf("Bridge must be an interface ID, got: %q", data.Bridge.ValueString()))
 		}
 	}
 
@@ -553,6 +557,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		lagID := utils.ParseIDFromString(data.Lag.ValueString())
 		if lagID != 0 {
 			interfaceReq.Lag = *netbox.NewNullableInt64(&lagID)
+		} else {
+			diags.AddError("Invalid LAG ID", fmt.Sprintf("LAG must be an interface ID, got: %q", data.Lag.ValueString()))
 		}
 	}
 

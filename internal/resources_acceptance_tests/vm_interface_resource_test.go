@@ -55,6 +55,7 @@ func TestAccVMInterfaceResource_basic(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_full(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-full")
@@ -173,6 +174,7 @@ func TestAccConsistency_VMInterface_LiteralNames(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_update(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-update")
@@ -449,6 +451,7 @@ func TestAccVMInterfaceResource_externalDeletion(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_import(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := "test-cluster-type-" + testutil.GenerateSlug("ct")
@@ -790,6 +793,7 @@ resource "netbox_vm_interface" "test" {
 }
 
 func TestAccConsistency_VMInterface(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	vmName := testutil.RandomName("vm")
@@ -1045,6 +1049,7 @@ resource "netbox_vm_interface" "test" {
 // TestAccVMInterface_UntaggedVLANNameNotID verifies that untagged_vlan uses IDs consistently
 // and remains stable after refresh.
 func TestAccVMInterface_UntaggedVLANNameNotID(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-uvlan")
@@ -1136,6 +1141,7 @@ resource "netbox_vm_interface" "test" {
 // TestAccVMInterface_UntaggedVLANByID_StoresID verifies that when untagged_vlan is specified
 // by ID (via resource reference), the ID is preserved consistently.
 func TestAccVMInterface_UntaggedVLANByID_StoresID(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-uvid")
@@ -1229,6 +1235,7 @@ resource "netbox_vm_interface" "test" {
 // This simulates the real-world scenario where netbox_vlan.test.id is unknown
 // during planning and only becomes known during apply.
 func TestAccVMInterface_UnknownValueResolution(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-unk")
@@ -1281,6 +1288,7 @@ func TestAccVMInterface_UnknownValueResolution(t *testing.T) {
 // TestAccVMInterface_SwitchFromIDToName tests that when the config is changed
 // from using an ID to using a name, the state updates correctly without drift.
 func TestAccVMInterface_SwitchFromIDToName(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-switch")
@@ -1333,6 +1341,7 @@ func TestAccVMInterface_SwitchFromIDToName(t *testing.T) {
 // TestAccVMInterface_ImportThenUseByName tests that after importing a resource,
 // if the config uses names, the state correctly updates to use names.
 func TestAccVMInterface_ImportThenUseByName(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-import")
@@ -1391,6 +1400,7 @@ func TestAccVMInterface_ImportThenUseByName(t *testing.T) {
 // but the interface has a mode in Netbox (e.g., from VLAN assignment), there is no drift.
 // This tests the bug where Terraform would show: mode = "access" -> null.
 func TestAccVMInterface_ModeNotInConfig(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-mode")
@@ -1516,6 +1526,7 @@ resource "netbox_vm_interface" "test" {
 // can be successfully removed from the configuration without causing inconsistent state.
 // This verifies the bugfix for: "Provider produced inconsistent result after apply".
 func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-remove")
