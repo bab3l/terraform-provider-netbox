@@ -39,7 +39,7 @@ import {
 
 - `choice_set` (String) The choice set name for select and multiselect custom fields.
 - `comments` (String) Additional comments or notes about the custom field. Supports Markdown formatting.
-- `default` (String) Default value for the field (must be a JSON value). Encapsulate strings with double quotes.
+- `default` (String) Default value for the field, written as a string according to `type`. Text, dates, URLs and `select` choices are written as they are, without extra quotes. `integer`, `decimal` and `boolean`: the value, such as `"42"` or `"true"`. `multiselect`: a JSON list, such as `jsonencode(["a", "b"])`, or choices separated by commas. `object`: the ID of the object. `multiobject`: a JSON list of IDs. `json`: the JSON text, such as `jsonencode({ key = "value" })`.
 - `description` (String) Description of the custom field.
 - `filter_logic` (String) Filter logic for the custom field. Valid values: `disabled`, `loose`, `exact`.
 - `group_name` (String) Custom fields within the same group will be displayed together.

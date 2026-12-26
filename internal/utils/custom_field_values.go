@@ -123,9 +123,12 @@ func parseObjectIDs(value string) ([]int64, bool) {
 	return ids, true
 }
 
-// nestedObjectID returns the ID in the representation of a related object, e.g.
-// {"id": 5, "url": ..., "display": ...}.
+// nestedObjectID returns the ID of a related object, given as {"id": 5, "url":
+// ..., "display": ...} in a field's value or as the bare ID in its default.
 func nestedObjectID(value interface{}) (int64, bool) {
+	if id, ok := value.(float64); ok {
+		return int64(id), true
+	}
 	object, ok := value.(map[string]interface{})
 	if !ok {
 		return 0, false

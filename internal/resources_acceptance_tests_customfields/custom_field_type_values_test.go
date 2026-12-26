@@ -110,3 +110,8 @@ func TestAccCustomFieldDatetimeValue(t *testing.T) {
 		`"2026-01-02 03:04:05"`, `"2026-01-02T03:04:05+00:00"`, `"2026-01-02T03:04:05.5"`, `"2026-01-02T03:04"`, `"2026-01-02T03:04:05"`,
 	)
 }
+
+// An integer above 999999 must not be read back as 1e+06.
+func TestAccCustomFieldIntegerValue(t *testing.T) {
+	testAccCustomFieldValues(t, "integer", `"999999"`, `"1000000"`, `4200000001`)
+}

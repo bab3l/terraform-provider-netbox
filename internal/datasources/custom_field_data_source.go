@@ -127,7 +127,7 @@ func (d *CustomFieldDataSource) Schema(ctx context.Context, req datasource.Schem
 				Computed:            true,
 			},
 			"default": schema.StringAttribute{
-				MarkdownDescription: "Default value for the field (JSON string).",
+				MarkdownDescription: "Default value for the field: JSON for `json`, `multiselect` and `multiobject` fields, the ID for `object` fields, and the plain value otherwise.",
 				Computed:            true,
 			},
 			"weight": schema.Int64Attribute{
@@ -345,17 +345,8 @@ func (d *CustomFieldDataSource) mapResponseToModel(ctx context.Context, customFi
 		data.IsCloneable = types.BoolValue(false)
 	}
 
-	// Map default - convert to string representation
-	if defaultVal := customField.GetDefault(); defaultVal != nil {
-		switch v := defaultVal.(type) {
-		case string:
-			data.Default = types.StringValue(v)
-		default:
-			data.Default = types.StringValue(fmt.Sprintf("%v", v))
-		}
-	} else {
-		data.Default = types.StringNull()
-	}
+	// Map default
+	data.Default = utils.CustomFieldDefaultFromAPI(data.Type.ValueString(), customField.GetDefault(), types.StringNull())
 
 	// Map weight
 	if weight, ok := customField.GetWeightOk(); ok && weight != nil {
