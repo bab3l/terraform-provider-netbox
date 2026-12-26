@@ -64,7 +64,7 @@ output "custom_field_note" {
 - `choice_set` (String) The choice set name for select and multiselect custom fields.
 - `comments` (String) Comments or notes about the custom field.
 - `data_type` (String) The data type of the custom field.
-- `default` (String) Default value for the field (JSON string).
+- `default` (String) Default value for the field: JSON for `json`, `multiselect` and `multiobject` fields, the ID for `object` fields, and the plain value otherwise.
 - `description` (String) A description of the custom field.
 - `display_name` (String) The display name of the custom field.
 - `filter_logic` (String) Filter logic for the custom field.
