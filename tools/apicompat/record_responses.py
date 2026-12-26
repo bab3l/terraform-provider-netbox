@@ -58,6 +58,30 @@ def series_of(version):
     return ".".join(version.split("-")[0].split(".")[:2])
 
 
+def scope_fixtures(create, name, octet, site_id):
+    """Prefixes and clusters with each kind of scope (NetBox 4.2 and later)."""
+    region = create("/api/dcim/regions/", {"name": f"{name}-scope", "slug": f"{name}-scope"})
+    ctype = create("/api/virtualization/cluster-types/", {"name": f"{name}-scope", "slug": f"{name}-scope"})
+    fixtures = {}
+    for label, scope in (("site", ("dcim.site", site_id)), ("region", ("dcim.region", region["id"]))):
+        fields = {"scope_type": scope[0], "scope_id": scope[1]}
+        block = 1 if label == "site" else 2
+        prefix = create("/api/ipam/prefixes/", {"prefix": f"10.251.{octet}.{block * 64}/26", **fields})
+        cluster = create("/api/virtualization/clusters/", {"name": f"{name}-{label}", "type": ctype["id"], **fields})
+        fixtures[f"prefix_scope_{label}"] = f"/api/ipam/prefixes/{prefix['id']}/"
+        fixtures[f"cluster_scope_{label}"] = f"/api/virtualization/clusters/{cluster['id']}/"
+    return fixtures
+
+
+def write_fixtures(nb, target, fixtures):
+    os.makedirs(target, exist_ok=True)
+    for fixture, path in fixtures.items():
+        text = json.dumps(nb.call("GET", path), indent=2, sort_keys=True) + "\n"
+        text = text.replace(nb.url, PLACEHOLDER_HOST)
+        with open(os.path.join(target, fixture + ".json"), "w") as f:
+            f.write(text)
+
+
 def record(nb, out_dir, only=""):
     version = nb.call("GET", "/api/status/")["netbox-version"]
     series = series_of(version)
@@ -190,14 +214,12 @@ def record(nb, out_dir, only=""):
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
             **circuit_fixtures,
         }
+        # NetBox 4.2 replaced the site of prefixes and clusters with a scope.
+        if (major, minor) >= (4, 2):
+            fixtures.update(scope_fixtures(create, name, octet, site["id"]))
         fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(tuple(only.split(",")))}
         target = os.path.join(out_dir, series)
-        os.makedirs(target, exist_ok=True)
-        for fixture, path in fixtures.items():
-            text = json.dumps(nb.call("GET", path), indent=2, sort_keys=True) + "\n"
-            text = text.replace(nb.url, PLACEHOLDER_HOST)
-            with open(os.path.join(target, fixture + ".json"), "w") as f:
-                f.write(text)
+        write_fixtures(nb, target, fixtures)
         if not only:
             with open(os.path.join(target, "VERSION"), "w") as f:
                 f.write(version + "\n")

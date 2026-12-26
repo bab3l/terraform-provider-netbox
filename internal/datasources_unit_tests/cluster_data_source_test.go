@@ -22,7 +22,7 @@ func TestClusterDataSourceSchema(t *testing.T) {
 
 	testutil.ValidateDataSourceSchema(t, resp.Schema.Attributes, testutil.DataSourceValidation{
 		LookupAttrs:   []string{},
-		ComputedAttrs: []string{},
+		ComputedAttrs: []string{"site", "scope_type", "scope_id"},
 	})
 }
 
