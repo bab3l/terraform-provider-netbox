@@ -2,12 +2,12 @@
 page_title: "netbox_tunnel_termination Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically devices or virtual machines.
+  Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically device or virtual machine interfaces.
 ---
 
 # netbox_tunnel_termination (Resource)
 
-Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically devices or virtual machines.
+Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically device or virtual machine interfaces.
 
 ## Example Usage
 
@@ -101,7 +101,7 @@ import {
 
 ### Required
 
-- `termination_type` (String) Content type of the termination object. Valid values: `dcim.device`, `virtualization.virtualmachine`.
+- `termination_type` (String) Content type of the termination object. Valid values: `dcim.interface`, `virtualization.vminterface`, `dcim.device`, `virtualization.virtualmachine`. NetBox's own UI uses the two interface types.
 - `tunnel` (String) ID of the tunnel this termination belongs to.
 
 ### Optional
@@ -110,7 +110,7 @@ import {
 - `outside_ip` (String) ID of the outside IP address for this tunnel termination.
 - `role` (String) Role of this tunnel termination. Valid values: `peer`, `hub`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
-- `termination_id` (Number) ID of the termination object (device or virtual machine).
+- `termination_id` (Number) ID of the termination object (interface, VM interface, device or virtual machine).
 
 ### Read-Only
 
