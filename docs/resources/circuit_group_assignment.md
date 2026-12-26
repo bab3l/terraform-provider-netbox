@@ -43,8 +43,8 @@ resource "netbox_circuit_group_assignment" "test" {
   # Note: circuit_group_assignment is tags-only (no custom_fields support)
   # Tags use replace-all semantics (not merge like custom fields)
   tags = [
-    "circuit-assignment",
-    "primary-link"
+    { name = "Circuit Assignment", slug = "circuit-assignment" },
+    { name = "Primary Link", slug = "primary-link" }
   ]
 }
 

@@ -12,6 +12,35 @@ Manages an interface on a device in Netbox. Interfaces represent physical or vir
 ## Example Usage
 
 ```terraform
+# The device the interfaces belong to
+resource "netbox_site" "example" {
+  name = "Example Site"
+  slug = "example-site"
+}
+
+resource "netbox_manufacturer" "example" {
+  name = "Example Manufacturer"
+  slug = "example-manufacturer"
+}
+
+resource "netbox_device_type" "example" {
+  manufacturer = netbox_manufacturer.example.id
+  model        = "Example Model"
+  slug         = "example-model"
+}
+
+resource "netbox_device_role" "example" {
+  name = "Example Role"
+  slug = "example-role"
+}
+
+resource "netbox_device" "example" {
+  name        = "example-device"
+  device_type = netbox_device_type.example.id
+  role        = netbox_device_role.example.id
+  site        = netbox_site.example.id
+}
+
 # Basic interface
 resource "netbox_interface" "example" {
   device      = netbox_device.example.id
@@ -24,10 +53,12 @@ resource "netbox_interface" "example" {
   custom_fields = [
     {
       name  = "circuit_id"
+      type  = "text"
       value = "CKT-001"
     },
     {
       name  = "vlan_purpose"
+      type  = "text"
       value = "management"
     }
   ]
@@ -40,9 +71,8 @@ resource "netbox_interface" "example" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_interface.example
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "circuit_id:text",
       "vlan_purpose:text",
@@ -69,14 +99,17 @@ resource "netbox_interface" "complete" {
   custom_fields = [
     {
       name  = "transceiver_type"
+      type  = "text"
       value = "SFP-10G-SR"
     },
     {
       name  = "uplink_provider"
+      type  = "text"
       value = "internal"
     },
     {
       name  = "monitoring_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -90,9 +123,8 @@ resource "netbox_interface" "complete" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_interface.complete
-  id = "124"
-
   identity = {
+    id = "124"
     custom_fields = [
       "transceiver_type:text",
       "uplink_provider:text",

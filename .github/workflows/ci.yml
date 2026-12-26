@@ -81,9 +81,10 @@ jobs:
           SKIP: terraform-docs
 
   tools:
-    # Unit tests for the repository's Python tooling, and the schema guard:
-    # the provider schema may only gain things since the last release of this
-    # provider line (see tools/schemaguard/README.md).
+    # Unit tests for the repository's Python tooling, and two checks of the
+    # built provider: the schema guard (the provider schema may only gain things
+    # since the last release of this provider line, see
+    # tools/schemaguard/README.md), and `terraform validate` on the examples.
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -116,6 +117,9 @@ jobs:
       - name: Test tools/acceptance
         run: python -m pytest -v tools/acceptance
 
+      - name: Test tools/examples
+        run: python -m pytest -v tools/examples
+
       - name: Find the release to compare with
         id: baseline
         run: echo "tag=$(tools/schemaguard/check.sh baseline)" >> "$GITHUB_OUTPUT"
@@ -132,3 +136,6 @@ jobs:
         run: tools/schemaguard/check.sh
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Validate the examples and the code in the guides
+        run: python tools/examples/validate.py

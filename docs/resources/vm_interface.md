@@ -30,6 +30,21 @@ resource "netbox_virtual_machine" "test" {
 resource "netbox_vm_interface" "test" {
   name            = "eth0"
   virtual_machine = netbox_virtual_machine.test.id
+
+  # Partial custom fields management
+  # Only specified custom fields are managed, others preserved
+  custom_fields = [
+    {
+      name  = "interface_role"
+      type  = "text"
+      value = "frontend"
+    },
+    {
+      name  = "mtu_override"
+      type  = "integer"
+      value = "9000"
+    }
+  ]
 }
 
 # VM interface linked using VM ID
@@ -41,9 +56,8 @@ resource "netbox_vm_interface" "test_by_id" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_vm_interface.test
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "interface_role:text",
       "mtu_override:integer",

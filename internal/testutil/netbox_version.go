@@ -24,6 +24,9 @@ var (
 // NetBox change next to each call.
 func NetBoxAtLeast(t *testing.T, major, minor int) bool {
 	t.Helper()
+	if !acceptanceEnabled() {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
 	serverVersionOnce.Do(func() {
 		client, err := GetSharedClient()
 		if err != nil {

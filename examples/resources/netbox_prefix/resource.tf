@@ -25,18 +25,22 @@ resource "netbox_prefix" "test" {
   custom_fields = [
     {
       name  = "subnet_purpose"
+      type  = "text"
       value = "servers"
     },
     {
       name  = "vlan_id"
+      type  = "integer"
       value = "100"
     },
     {
       name  = "dhcp_enabled"
+      type  = "boolean"
       value = "false"
     },
     {
       name  = "gateway_ip"
+      type  = "text"
       value = "10.0.0.1"
     }
   ]
@@ -50,9 +54,8 @@ resource "netbox_prefix" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_prefix.test
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "subnet_purpose:text",
       "vlan_id:integer",

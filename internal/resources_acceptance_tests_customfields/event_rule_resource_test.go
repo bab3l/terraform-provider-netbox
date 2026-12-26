@@ -104,6 +104,11 @@ resource "netbox_custom_field" "integer" {
   type         = "integer"
 }
 
+resource "netbox_webhook" "test" {
+  name        = %[1]q
+  payload_url = "https://example.com/webhook"
+}
+
 resource "netbox_event_rule" "test" {
   name           = %[1]q
   object_types   = ["dcim.device"]
@@ -111,6 +116,7 @@ resource "netbox_event_rule" "test" {
   enabled        = true
   action_type    = "webhook"
   action_object_type = "extras.webhook"
+  action_object_id   = netbox_webhook.test.id
 
   custom_fields = [
     {
@@ -145,6 +151,11 @@ resource "netbox_custom_field" "integer" {
   type         = "integer"
 }
 
+resource "netbox_webhook" "test" {
+  name        = %[1]q
+  payload_url = "https://example.com/webhook"
+}
+
 resource "netbox_event_rule" "test" {
   name           = %[1]q
   object_types   = ["dcim.device"]
@@ -152,6 +163,7 @@ resource "netbox_event_rule" "test" {
   enabled        = false  # Changed this field
   action_type    = "webhook"
   action_object_type = "extras.webhook"
+  action_object_id   = netbox_webhook.test.id
 
   # custom_fields intentionally omitted
 }

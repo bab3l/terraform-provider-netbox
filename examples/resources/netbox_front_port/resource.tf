@@ -56,10 +56,12 @@ resource "netbox_front_port" "test" {
   custom_fields = [
     {
       name  = "patch_label"
+      type  = "text"
       value = "PP-001-P1"
     },
     {
       name  = "port_assignment"
+      type  = "text"
       value = "server-vlan-100"
     }
   ]
@@ -93,9 +95,8 @@ resource "netbox_front_port" "duplex" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_front_port.test
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "patch_label:text",
       "port_assignment:text",

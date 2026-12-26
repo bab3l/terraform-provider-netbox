@@ -48,10 +48,12 @@ resource "netbox_circuit_termination" "test_a" {
   custom_fields = [
     {
       name  = "demarcation_point"
+      type  = "text"
       value = "DC-A-MMR-RACK-42"
     },
     {
       name  = "cross_connect_id"
+      type  = "text"
       value = "XC-2024-001"
     }
   ]
@@ -78,9 +80,8 @@ resource "netbox_circuit_termination" "test_z" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_circuit_termination.test_a
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "demarcation_point:text",
       "cross_connect_id:text",

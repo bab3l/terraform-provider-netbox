@@ -42,18 +42,22 @@ resource "netbox_service" "test" {
   custom_fields = [
     {
       name  = "service_owner"
+      type  = "text"
       value = "infrastructure-team"
     },
     {
       name  = "monitoring_enabled"
+      type  = "boolean"
       value = "true"
     },
     {
       name  = "access_level"
+      type  = "text"
       value = "restricted"
     },
     {
       name  = "backup_service"
+      type  = "boolean"
       value = "false"
     }
   ]
@@ -82,9 +86,8 @@ resource "netbox_service" "fhrp" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_service.test
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "service_owner:text",
       "monitoring_enabled:boolean",
