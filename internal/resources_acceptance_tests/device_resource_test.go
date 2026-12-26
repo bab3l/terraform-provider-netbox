@@ -1064,37 +1064,38 @@ resource "netbox_device" "test" {
 			},
 			"invalid_status": {
 				Config: func() string {
-					return `
+					// NetBox rejects the value, so the other objects are created first.
+					return fmt.Sprintf(`
 resource "netbox_site" "test" {
-  name = "Test Site"
-  slug = "test-site"
+  name = %q
+  slug = %q
 }
 
 resource "netbox_manufacturer" "test" {
-  name = "Test Manufacturer"
-  slug = "test-mfg"
+  name = %q
+  slug = %q
 }
 
 resource "netbox_device_type" "test" {
-  model        = "Test Model"
-  slug         = "test-model"
+  model        = %q
+  slug         = %q
   manufacturer = netbox_manufacturer.test.id
 }
 
 resource "netbox_device_role" "test" {
-  name  = "Test Role"
-  slug  = "test-role"
+  name  = %q
+  slug  = %q
   color = "ff0000"
 }
 
 resource "netbox_device" "test" {
-  name        = "Test Device"
+  name        = %q
   site        = netbox_site.test.id
   device_type = netbox_device_type.test.id
   role        = netbox_device_role.test.id
   status      = "invalid_status"
 }
-`
+`, testutil.RandomName("tf-test-invalid-site"), testutil.RandomSlug("tf-test-invalid-site"), testutil.RandomName("tf-test-invalid-mfr"), testutil.RandomSlug("tf-test-invalid-mfr"), testutil.RandomName("tf-test-invalid-model"), testutil.RandomSlug("tf-test-invalid-model"), testutil.RandomName("tf-test-invalid-role"), testutil.RandomSlug("tf-test-invalid-role"), testutil.RandomName("tf-test-invalid-device"))
 				},
 				ExpectedError: testutil.ErrPatternInvalidEnum,
 			},

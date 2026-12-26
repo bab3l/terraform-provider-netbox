@@ -70,7 +70,7 @@ import {
 
 - `device` (String) The device this VDC belongs to (ID or name).
 - `name` (String) The name of the virtual device context.
-- `status` (String) Operational status of the VDC. Valid values: `active`, `planned`, `offline`.
+- `status` (String) Operational status of the VDC. Valid values: `active`, `planned`, `offline`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 
 ### Optional
 

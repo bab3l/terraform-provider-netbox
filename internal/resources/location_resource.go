@@ -66,7 +66,7 @@ func (r *LocationResource) Schema(ctx context.Context, req resource.SchemaReques
 			"slug":     nbschema.SlugAttribute("location"),
 			"site":     nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site this location belongs to. Required."),
 			"parent":   nbschema.ReferenceAttributeWithDiffSuppress("parent location", "ID or slug of the parent location. Leave empty for top-level locations within the site."),
-			"status":   nbschema.StatusAttribute(netbox.AllowedLocationStatusValueEnumValues, "Operational status of the location. Valid values: "+choices.List(netbox.AllowedLocationStatusValueEnumValues)+". Defaults to `active`."),
+			"status":   nbschema.StatusAttribute("Operational status of the location. Valid values: " + choices.ExtensibleList(netbox.AllowedLocationStatusValueEnumValues) + ". Defaults to `active`."),
 			"tenant":   nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant that owns this location."),
 			"facility": nbschema.FacilityAttribute(),
 		},

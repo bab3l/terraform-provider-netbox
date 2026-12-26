@@ -82,7 +82,7 @@ import {
 
 - `comments` (String) Additional comments or notes about the journal entry. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
-- `kind` (String) The kind/severity of the journal entry. Valid values: `info`, `success`, `warning`, `danger`. Defaults to `info`.
+- `kind` (String) The kind/severity of the journal entry. Valid values: `info`, `success`, `warning`, `danger`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `info`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only
