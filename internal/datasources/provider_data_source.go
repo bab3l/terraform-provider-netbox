@@ -98,8 +98,8 @@ func (d *ProviderDataSource) Read(ctx context.Context, req datasource.ReadReques
 		tflog.Debug(ctx, "Reading circuit provider by ID", map[string]interface{}{
 			"id": providerID,
 		})
-		var providerIDInt int64
-		if _, parseErr := fmt.Sscanf(providerID, "%d", &providerIDInt); parseErr != nil {
+		providerIDInt, parseErr := utils.ParseID(providerID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Provider ID",
 				fmt.Sprintf("Provider ID must be a number, got: %s", providerID),

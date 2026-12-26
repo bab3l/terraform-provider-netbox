@@ -144,8 +144,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Check if we're looking up by ID or name
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int64
-		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
+		idInt, err := utils.ParseID(data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID",
@@ -184,8 +183,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		listReq = listReq.Name([]string{data.Name.ValueString()})
 
 		// Try to parse virtual_machine as ID first
-		var vmID int64
-		if _, err := fmt.Sscanf(data.VirtualMachine.ValueString(), "%d", &vmID); err == nil {
+		if vmID, err := utils.ParseID(data.VirtualMachine.ValueString()); err == nil {
 			listReq = listReq.VirtualMachineId([]int64{vmID})
 		} else {
 			// Otherwise, use as name

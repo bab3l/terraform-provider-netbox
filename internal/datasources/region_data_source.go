@@ -92,8 +92,8 @@ func (d *RegionDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		regionID := data.ID.ValueString()
 		tflog.Debug(ctx, "Reading region by ID", map[string]interface{}{"id": regionID})
-		var regionIDInt int64
-		if _, parseErr := fmt.Sscanf(regionID, "%d", &regionIDInt); parseErr != nil {
+		regionIDInt, parseErr := utils.ParseID(regionID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Region ID", fmt.Sprintf("Region ID must be a number, got: %s", regionID))
 			return
 		}

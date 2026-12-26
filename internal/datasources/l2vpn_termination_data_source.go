@@ -97,8 +97,8 @@ func (d *L2VPNTerminationDataSource) Read(ctx context.Context, req datasource.Re
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN termination ID '%s': %s", data.ID.ValueString(), err.Error()),
