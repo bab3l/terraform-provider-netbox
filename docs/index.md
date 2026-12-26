@@ -54,7 +54,7 @@ An object whose slug or name is a smaller number, such as a rack named `42`, mus
 Each API request times out after `request_timeout` seconds. Requests that NetBox did not process are retried up to `max_retries` times, waiting 1, 2, 4, ... seconds (at most 30) between attempts, or as long as a `Retry-After` header asks:
 
 - `429 Too Many Requests` is retried for every request.
-- `502`, `503` and `504` responses and connection errors are retried for reads, updates (`PUT`) and deletes. Creates (`POST`) and partial updates (`PATCH`) are not retried, because the first attempt may already have been applied.
+- `502`, `503` and `504` responses and connection errors are retried for reads, updates and deletes. Creates are not retried, because the first attempt may already have been applied.
 
 ## Example Usage
 
