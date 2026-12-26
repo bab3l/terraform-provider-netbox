@@ -122,6 +122,7 @@ func TestAccDeviceTypeResource_update(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_device_type.test", "slug", slug),
 					resource.TestCheckResourceAttr("netbox_device_type.test", "description", "Updated description"),
 					resource.TestCheckResourceAttr("netbox_device_type.test", "u_height", "4"),
+					resource.TestCheckResourceAttr("netbox_device_type.test", "airflow", "bottom-to-top"),
 				),
 			},
 		},
@@ -177,6 +178,7 @@ resource "netbox_device_type" "test" {
   slug         = %q
   u_height     = 4
   description  = "Updated description"
+  airflow      = "bottom-to-top"
 }
 `, manufacturerName, manufacturerSlug, model, slug)
 }

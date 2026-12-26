@@ -218,6 +218,12 @@ func TestAccTunnelTerminationResource_update(t *testing.T) {
 				Config:   testAccTunnelTerminationResourceConfig_withRole(tunnelName, "hub"),
 				PlanOnly: true,
 			},
+			{
+				Config: testAccTunnelTerminationResourceConfig_withRole(tunnelName, "spoke"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "role", "spoke"),
+				),
+			},
 		},
 	})
 }
