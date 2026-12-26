@@ -132,7 +132,7 @@ func (d *VRFDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	// Look up by ID or name
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
-		var id int32
+		var id int64
 		if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id); err != nil {
 			resp.Diagnostics.AddError("Invalid VRF ID", fmt.Sprintf("VRF ID must be a number, got: %s", data.ID.ValueString()))
 			return
@@ -232,7 +232,7 @@ func (d *VRFDataSource) mapVRFToState(ctx context.Context, vrf *netbox.VRF, data
 	if len(vrf.GetImportTargets()) > 0 {
 		importIDs := make([]int64, len(vrf.GetImportTargets()))
 		for i, target := range vrf.GetImportTargets() {
-			importIDs[i] = int64(target.GetId())
+			importIDs[i] = target.GetId()
 		}
 		importValue, importDiags := types.ListValueFrom(ctx, types.Int64Type, importIDs)
 		diags.Append(importDiags...)
@@ -248,7 +248,7 @@ func (d *VRFDataSource) mapVRFToState(ctx context.Context, vrf *netbox.VRF, data
 	if len(vrf.GetExportTargets()) > 0 {
 		exportIDs := make([]int64, len(vrf.GetExportTargets()))
 		for i, target := range vrf.GetExportTargets() {
-			exportIDs[i] = int64(target.GetId())
+			exportIDs[i] = target.GetId()
 		}
 		exportValue, exportDiags := types.ListValueFrom(ctx, types.Int64Type, exportIDs)
 		diags.Append(exportDiags...)

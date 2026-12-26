@@ -161,7 +161,7 @@ func (d *IPAddressDataSource) Read(ctx context.Context, req datasource.ReadReque
 	// Check if we're looking up by ID
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -173,12 +173,7 @@ func (d *IPAddressDataSource) Read(ctx context.Context, req datasource.ReadReque
 		tflog.Debug(ctx, "Reading IP address by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamIpAddressesRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamIpAddressesRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -255,7 +250,7 @@ func (d *IPAddressDataSource) mapIPAddressToState(ctx context.Context, ipAddress
 	// VRF
 	if ipAddress.Vrf.IsSet() && ipAddress.Vrf.Get() != nil {
 		data.VRF = types.StringValue(ipAddress.Vrf.Get().Name)
-		data.VRFID = types.Int64Value(int64(ipAddress.Vrf.Get().Id))
+		data.VRFID = types.Int64Value(ipAddress.Vrf.Get().Id)
 	} else {
 		data.VRF = types.StringNull()
 		data.VRFID = types.Int64Null()
@@ -264,7 +259,7 @@ func (d *IPAddressDataSource) mapIPAddressToState(ctx context.Context, ipAddress
 	// Tenant
 	if ipAddress.Tenant.IsSet() && ipAddress.Tenant.Get() != nil {
 		data.Tenant = types.StringValue(ipAddress.Tenant.Get().Name)
-		data.TenantID = types.Int64Value(int64(ipAddress.Tenant.Get().Id))
+		data.TenantID = types.Int64Value(ipAddress.Tenant.Get().Id)
 	} else {
 		data.Tenant = types.StringNull()
 		data.TenantID = types.Int64Null()

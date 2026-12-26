@@ -104,7 +104,7 @@ func (d *CableTerminationDataSource) Read(ctx context.Context, req datasource.Re
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(

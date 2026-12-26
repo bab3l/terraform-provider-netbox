@@ -176,7 +176,7 @@ func (d *PrefixDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	// Check if we're looking up by ID
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -188,12 +188,7 @@ func (d *PrefixDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		tflog.Debug(ctx, "Reading prefix by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamPrefixesRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamPrefixesRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -261,10 +256,10 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	data.ID = types.StringValue(fmt.Sprintf("%d", prefix.Id))
 	data.Prefix = types.StringValue(prefix.Prefix)
 
-	// Site
-	if prefix.Site.IsSet() && prefix.Site.Get() != nil {
-		data.Site = types.StringValue(prefix.Site.Get().Name)
-		data.SiteID = types.Int64Value(int64(prefix.Site.Get().Id))
+	// Site (NetBox 4.2 replaced it with a scope)
+	if site := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); site != nil {
+		data.Site = types.StringValue(site.GetName())
+		data.SiteID = types.Int64Value(site.GetId())
 	} else {
 		data.Site = types.StringNull()
 		data.SiteID = types.Int64Null()
@@ -273,7 +268,7 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	// VRF
 	if prefix.Vrf.IsSet() && prefix.Vrf.Get() != nil {
 		data.VRF = types.StringValue(prefix.Vrf.Get().Name)
-		data.VRFID = types.Int64Value(int64(prefix.Vrf.Get().Id))
+		data.VRFID = types.Int64Value(prefix.Vrf.Get().Id)
 	} else {
 		data.VRF = types.StringNull()
 		data.VRFID = types.Int64Null()
@@ -282,7 +277,7 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	// Tenant
 	if prefix.Tenant.IsSet() && prefix.Tenant.Get() != nil {
 		data.Tenant = types.StringValue(prefix.Tenant.Get().Name)
-		data.TenantID = types.Int64Value(int64(prefix.Tenant.Get().Id))
+		data.TenantID = types.Int64Value(prefix.Tenant.Get().Id)
 	} else {
 		data.Tenant = types.StringNull()
 		data.TenantID = types.Int64Null()
@@ -291,7 +286,7 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	// VLAN
 	if prefix.Vlan.IsSet() && prefix.Vlan.Get() != nil {
 		data.VLAN = types.StringValue(prefix.Vlan.Get().Display)
-		data.VLANID = types.Int64Value(int64(prefix.Vlan.Get().Id))
+		data.VLANID = types.Int64Value(prefix.Vlan.Get().Id)
 	} else {
 		data.VLAN = types.StringNull()
 		data.VLANID = types.Int64Null()
@@ -307,7 +302,7 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	// Role
 	if prefix.Role.IsSet() && prefix.Role.Get() != nil {
 		data.Role = types.StringValue(prefix.Role.Get().Name)
-		data.RoleID = types.Int64Value(int64(prefix.Role.Get().Id))
+		data.RoleID = types.Int64Value(prefix.Role.Get().Id)
 	} else {
 		data.Role = types.StringNull()
 		data.RoleID = types.Int64Null()

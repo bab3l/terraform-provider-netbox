@@ -146,7 +146,7 @@ func (d *ScriptDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 func (d *ScriptDataSource) mapResponseToState(script *netbox.Script, data *ScriptDataSourceModel) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", script.GetId()))
 	data.Name = types.StringValue(script.GetName())
-	data.Module = types.Int64Value(int64(script.GetModule()))
+	data.Module = types.Int64Value(script.GetModule())
 	data.Display = types.StringValue(script.GetDisplay())
 	data.IsExecutable = types.BoolValue(script.GetIsExecutable())
 

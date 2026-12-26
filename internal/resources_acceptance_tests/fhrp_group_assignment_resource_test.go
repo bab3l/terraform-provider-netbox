@@ -365,7 +365,7 @@ func TestAccFHRPGroupAssignmentResource_externalDeletion(t *testing.T) {
 					}
 
 					// Find the assignment for this test's group ID to avoid cross-test deletion
-					var assignmentID int32
+					var assignmentID int64
 					found := false
 					for _, assignment := range items.Results {
 						if assignment.Priority == 100 && assignment.Group.GetGroupId() == groupID {

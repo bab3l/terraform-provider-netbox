@@ -66,11 +66,11 @@ func (d *TunnelTerminationDataSource) Schema(ctx context.Context, req datasource
 			},
 			"role": nbschema.DSComputedStringAttribute("Role of the tunnel termination (peer, hub)."),
 			"termination_type": schema.StringAttribute{
-				MarkdownDescription: "Content type of the termination object.",
+				MarkdownDescription: "Content type of the termination object, such as `dcim.interface` or `virtualization.vminterface`.",
 				Computed:            true,
 			},
 			"termination_id": schema.Int64Attribute{
-				MarkdownDescription: "ID of the termination object (device or virtual machine).",
+				MarkdownDescription: "ID of the termination object (interface, VM interface, device or virtual machine).",
 				Computed:            true,
 			},
 			"outside_ip":    nbschema.DSComputedStringAttribute("ID of the outside IP address."),
@@ -104,7 +104,7 @@ func (d *TunnelTerminationDataSource) Read(ctx context.Context, req datasource.R
 	}
 	var tunnelTermination *netbox.TunnelTermination
 	var err error
-	var tunnelID int32
+	var tunnelID int64
 	lookupByTunnel := false
 
 	// Look up by ID or tunnel reference
@@ -174,7 +174,7 @@ func (d *TunnelTerminationDataSource) Read(ctx context.Context, req datasource.R
 		})
 
 		// List tunnel terminations for this tunnel
-		list, httpResp, listErr := d.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int32{tunnelID}).Execute()
+		list, httpResp, listErr := d.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int64{tunnelID}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if listErr != nil {
 			resp.Diagnostics.AddError(
@@ -208,7 +208,7 @@ func (d *TunnelTerminationDataSource) Read(ctx context.Context, req datasource.R
 		})
 
 		// List tunnel terminations for this tunnel
-		list, httpResp, listErr := d.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int32{tunnelID}).Execute()
+		list, httpResp, listErr := d.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int64{tunnelID}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if listErr != nil {
 			resp.Diagnostics.AddError(

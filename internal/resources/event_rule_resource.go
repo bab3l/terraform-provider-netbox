@@ -173,9 +173,9 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	// Convert event type strings to the proper type
-	eventTypes := make([]netbox.EventRuleEventTypesInner, len(eventTypeStrings))
+	eventTypes := make([]netbox.EventRuleEventTypesValue, len(eventTypeStrings))
 	for i, et := range eventTypeStrings {
-		eventTypes[i] = netbox.EventRuleEventTypesInner(et)
+		eventTypes[i] = netbox.EventRuleEventTypesValue(et)
 	}
 
 	// Build the request
@@ -183,8 +183,9 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 		objectTypes,
 		data.Name.ValueString(),
 		eventTypes,
-		data.ActionObjectType.ValueString(),
+		netbox.EventRuleActionTypeValue(data.ActionType.ValueString()),
 	)
+	request.SetActionObjectType(data.ActionObjectType.ValueString())
 
 	// Set optional fields
 	if !data.Enabled.IsNull() && !data.Enabled.IsUnknown() {
@@ -200,13 +201,8 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 		}
 	}
 
-	if !data.ActionType.IsNull() && !data.ActionType.IsUnknown() {
-		actionType := netbox.EventRuleActionTypeValue(data.ActionType.ValueString())
-		request.ActionType = &actionType
-	}
-
 	if utils.IsSet(data.ActionObjectID) {
-		actionObjectID, err := utils.ParseID64(data.ActionObjectID.ValueString())
+		actionObjectID, err := utils.ParseID(data.ActionObjectID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError("Invalid Action Object ID", fmt.Sprintf("Action Object ID must be a number, got: %s", data.ActionObjectID.ValueString()))
 			return
@@ -350,9 +346,9 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	// Convert event type strings to the proper type
-	eventTypes := make([]netbox.EventRuleEventTypesInner, len(eventTypeStrings))
+	eventTypes := make([]netbox.EventRuleEventTypesValue, len(eventTypeStrings))
 	for i, et := range eventTypeStrings {
-		eventTypes[i] = netbox.EventRuleEventTypesInner(et)
+		eventTypes[i] = netbox.EventRuleEventTypesValue(et)
 	}
 
 	// Build the request
@@ -360,8 +356,9 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 		objectTypes,
 		plan.Name.ValueString(),
 		eventTypes,
-		plan.ActionObjectType.ValueString(),
+		netbox.EventRuleActionTypeValue(plan.ActionType.ValueString()),
 	)
+	request.SetActionObjectType(plan.ActionObjectType.ValueString())
 
 	// Set optional fields (same as Create)
 	if !plan.Enabled.IsNull() && !plan.Enabled.IsUnknown() {
@@ -381,13 +378,8 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 		request.AdditionalProperties["conditions"] = nil // go-netbox omits a nil Conditions; send an explicit null
 	}
 
-	if !plan.ActionType.IsNull() && !plan.ActionType.IsUnknown() {
-		actionType := netbox.EventRuleActionTypeValue(plan.ActionType.ValueString())
-		request.ActionType = &actionType
-	}
-
 	if utils.IsSet(plan.ActionObjectID) {
-		actionObjectID, err := utils.ParseID64(plan.ActionObjectID.ValueString())
+		actionObjectID, err := utils.ParseID(plan.ActionObjectID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError("Invalid Action Object ID", fmt.Sprintf("Action Object ID must be a number, got: %s", plan.ActionObjectID.ValueString()))
 			return

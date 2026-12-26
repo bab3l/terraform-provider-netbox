@@ -199,27 +199,27 @@ func (r *SiteResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	// Set status if provided
 	if utils.IsSet(data.Status) {
-		statusValue := netbox.LocationStatusValue(data.Status.ValueString())
+		statusValue := netbox.SiteStatusValue(data.Status.ValueString())
 		siteRequest.Status = &statusValue
 	}
 
 	// Handle tenant relationship
 	if tenantRef := utils.ResolveOptionalReference(ctx, r.client, data.Tenant, netboxlookup.LookupTenant, &resp.Diagnostics); tenantRef != nil {
-		siteRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		siteRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		siteRequest.SetTenantNil()
 	}
 
 	// Handle region relationship
 	if regionRef := utils.ResolveOptionalReference(ctx, r.client, data.Region, netboxlookup.LookupRegion, &resp.Diagnostics); regionRef != nil {
-		siteRequest.Region = *netbox.NewNullableBriefRegionRequest(regionRef)
+		siteRequest.Region = *netbox.NewNullableInt64(regionRef)
 	} else if data.Region.IsNull() {
 		siteRequest.SetRegionNil()
 	}
 
 	// Handle group relationship
 	if groupRef := utils.ResolveOptionalReference(ctx, r.client, data.Group, netboxlookup.LookupSiteGroup, &resp.Diagnostics); groupRef != nil {
-		siteRequest.Group = *netbox.NewNullableBriefSiteGroupRequest(groupRef)
+		siteRequest.Group = *netbox.NewNullableInt64(groupRef)
 	} else if data.Group.IsNull() {
 		siteRequest.SetGroupNil()
 	}
@@ -300,7 +300,7 @@ func (r *SiteResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	}
 
 	siteID := data.ID.ValueString()
-	var siteIDInt int32
+	var siteIDInt int64
 	siteIDInt, err := utils.ParseID(siteID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Site ID", fmt.Sprintf("Site ID must be a number, got: %s", siteID))
@@ -346,7 +346,7 @@ func (r *SiteResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	siteID := plan.ID.ValueString()
-	var siteIDInt int32
+	var siteIDInt int64
 	siteIDInt, err := utils.ParseID(siteID)
 
 	if err != nil {
@@ -401,27 +401,27 @@ func (r *SiteResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	// Set status if provided
 	if utils.IsSet(plan.Status) {
-		statusValue := netbox.LocationStatusValue(plan.Status.ValueString())
+		statusValue := netbox.SiteStatusValue(plan.Status.ValueString())
 		siteRequest.Status = &statusValue
 	}
 
 	// Handle tenant relationship
 	if tenantRef := utils.ResolveOptionalReference(ctx, r.client, plan.Tenant, netboxlookup.LookupTenant, &resp.Diagnostics); tenantRef != nil {
-		siteRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		siteRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if plan.Tenant.IsNull() {
 		siteRequest.SetTenantNil()
 	}
 
 	// Handle region relationship
 	if regionRef := utils.ResolveOptionalReference(ctx, r.client, plan.Region, netboxlookup.LookupRegion, &resp.Diagnostics); regionRef != nil {
-		siteRequest.Region = *netbox.NewNullableBriefRegionRequest(regionRef)
+		siteRequest.Region = *netbox.NewNullableInt64(regionRef)
 	} else if plan.Region.IsNull() {
 		siteRequest.SetRegionNil()
 	}
 
 	// Handle group relationship
 	if groupRef := utils.ResolveOptionalReference(ctx, r.client, plan.Group, netboxlookup.LookupSiteGroup, &resp.Diagnostics); groupRef != nil {
-		siteRequest.Group = *netbox.NewNullableBriefSiteGroupRequest(groupRef)
+		siteRequest.Group = *netbox.NewNullableInt64(groupRef)
 	} else if plan.Group.IsNull() {
 		siteRequest.SetGroupNil()
 	}
@@ -480,7 +480,7 @@ func (r *SiteResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	}
 
 	siteID := data.ID.ValueString()
-	var siteIDInt int32
+	var siteIDInt int64
 	siteIDInt, err := utils.ParseID(siteID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Site ID", fmt.Sprintf("Site ID must be a number, got: %s", siteID))

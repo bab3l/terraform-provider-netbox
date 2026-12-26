@@ -97,7 +97,7 @@ func (d *L2VPNTerminationDataSource) Read(ctx context.Context, req datasource.Re
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",

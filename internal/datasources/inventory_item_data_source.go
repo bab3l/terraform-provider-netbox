@@ -227,12 +227,7 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 			listReq = listReq.Name([]string{data.Name.ValueString()})
 		}
 		if !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() {
-			deviceID32, err := utils.SafeInt32FromValue(data.DeviceID)
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid Device ID", fmt.Sprintf("Device ID value overflow: %s", err))
-				return
-			}
-			listReq = listReq.DeviceId([]int32{deviceID32})
+			listReq = listReq.DeviceId([]int64{data.DeviceID.ValueInt64()})
 		}
 		response, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -263,7 +258,7 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 
 	// Map device
 	device := item.GetDevice()
-	data.DeviceID = types.Int64Value(int64(device.GetId()))
+	data.DeviceID = types.Int64Value(device.GetId())
 	data.DeviceName = types.StringValue(device.GetName())
 
 	// Map label
@@ -275,7 +270,7 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 
 	// Map parent
 	if item.Parent.IsSet() && item.Parent.Get() != nil {
-		data.ParentID = types.Int64Value(int64(*item.Parent.Get()))
+		data.ParentID = types.Int64Value(*item.Parent.Get())
 	} else {
 		data.ParentID = types.Int64Null()
 	}
@@ -283,7 +278,7 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 	// Map role
 	if item.Role.IsSet() && item.Role.Get() != nil {
 		role := item.Role.Get()
-		data.RoleID = types.Int64Value(int64(role.GetId()))
+		data.RoleID = types.Int64Value(role.GetId())
 		data.RoleName = types.StringValue(role.GetName())
 	} else {
 		data.RoleID = types.Int64Null()
@@ -293,7 +288,7 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 	// Map manufacturer
 	if item.Manufacturer.IsSet() && item.Manufacturer.Get() != nil {
 		mfr := item.Manufacturer.Get()
-		data.ManufacturerID = types.Int64Value(int64(mfr.GetId()))
+		data.ManufacturerID = types.Int64Value(mfr.GetId())
 		data.ManufacturerName = types.StringValue(mfr.GetName())
 	} else {
 		data.ManufacturerID = types.Int64Null()

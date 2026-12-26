@@ -265,12 +265,12 @@ func TestAccDevicePrimaryIPResource_externalDeletion(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			patch := netbox.NewPatchedWritableDeviceWithConfigContextRequest()
+			patch := netbox.NewPatchedWritableDeviceRequest()
 			patch.SetPrimaryIp4Nil()
 			patch.SetPrimaryIp6Nil()
 			patch.SetOobIpNil()
-			_, _, err = client.DcimAPI.DcimDevicesPartialUpdate(ctx, int32(deviceID64)).
-				PatchedWritableDeviceWithConfigContextRequest(*patch).
+			_, _, err = client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceID64).
+				PatchedWritableDeviceRequest(*patch).
 				Execute()
 			return err
 		},

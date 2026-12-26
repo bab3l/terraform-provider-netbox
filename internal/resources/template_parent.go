@@ -48,7 +48,7 @@ var (
 	}
 )
 
-func sameObject[TFull interface{ GetId() int32 }, TBrief any](ctx context.Context, state, plan string, config netboxlookup.LookupConfig[TFull, TBrief]) (bool, diag.Diagnostics) {
+func sameObject[TFull interface{ GetId() int64 }](ctx context.Context, state, plan string, config netboxlookup.LookupConfig[TFull]) (bool, diag.Diagnostics) {
 	planID, found, diags := netboxlookup.ResolveID(ctx, plan, config)
 	// Not found: the same apply creates or renames the parent.
 	if diags.HasError() || !found {

@@ -157,7 +157,7 @@ func (d *IPRangeDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	// Check if we're looking up by ID
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -169,12 +169,7 @@ func (d *IPRangeDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		tflog.Debug(ctx, "Reading IP range by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamIpRangesRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamIpRangesRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -259,7 +254,7 @@ func (d *IPRangeDataSource) mapIPRangeToDataSourceModel(ctx context.Context, ipR
 	if ipRange.Vrf.IsSet() && ipRange.Vrf.Get() != nil {
 		vrfObj := ipRange.Vrf.Get()
 		data.VRF = types.StringValue(vrfObj.Name)
-		data.VRFID = types.Int64Value(int64(vrfObj.Id))
+		data.VRFID = types.Int64Value(vrfObj.Id)
 	} else {
 		data.VRF = types.StringNull()
 		data.VRFID = types.Int64Null()
@@ -269,7 +264,7 @@ func (d *IPRangeDataSource) mapIPRangeToDataSourceModel(ctx context.Context, ipR
 	if ipRange.Tenant.IsSet() && ipRange.Tenant.Get() != nil {
 		tenantObj := ipRange.Tenant.Get()
 		data.Tenant = types.StringValue(tenantObj.Name)
-		data.TenantID = types.Int64Value(int64(tenantObj.Id))
+		data.TenantID = types.Int64Value(tenantObj.Id)
 	} else {
 		data.Tenant = types.StringNull()
 		data.TenantID = types.Int64Null()
@@ -286,7 +281,7 @@ func (d *IPRangeDataSource) mapIPRangeToDataSourceModel(ctx context.Context, ipR
 	if ipRange.Role.IsSet() && ipRange.Role.Get() != nil {
 		roleObj := ipRange.Role.Get()
 		data.Role = types.StringValue(roleObj.Name)
-		data.RoleID = types.Int64Value(int64(roleObj.Id))
+		data.RoleID = types.Int64Value(roleObj.Id)
 	} else {
 		data.Role = types.StringNull()
 		data.RoleID = types.Int64Null()

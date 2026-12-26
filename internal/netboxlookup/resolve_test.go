@@ -7,16 +7,16 @@ import (
 	"testing"
 )
 
-type fakeObject int32
+type fakeObject int64
 
-func (o fakeObject) GetId() int32 { return int32(o) }
+func (o fakeObject) GetId() int64 { return int64(o) }
 
 // fakeConfig knows objects 1 ("one"), and 2 and 3, which share the name "dup".
 // ID 500 and the name "broken" fail the way an unavailable server does.
-func fakeConfig() LookupConfig[fakeObject, struct{}] {
-	return LookupConfig[fakeObject, struct{}]{
+func fakeConfig() LookupConfig[fakeObject] {
+	return LookupConfig[fakeObject]{
 		ResourceName: "Thing",
-		RetrieveByID: func(_ context.Context, id int32) (fakeObject, *http.Response, error) {
+		RetrieveByID: func(_ context.Context, id int64) (fakeObject, *http.Response, error) {
 			switch {
 			case id >= 1 && id <= 3:
 				return fakeObject(id), &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
@@ -44,7 +44,7 @@ func fakeConfig() LookupConfig[fakeObject, struct{}] {
 
 func TestResolveID(t *testing.T) {
 	for value, want := range map[string]struct {
-		id      int32
+		id      int64
 		found   bool
 		wantErr bool
 	}{
@@ -66,7 +66,7 @@ func TestResolveID(t *testing.T) {
 func TestNamesID(t *testing.T) {
 	for _, tc := range []struct {
 		value   string
-		id      int32
+		id      int64
 		want    bool
 		wantErr bool
 	}{

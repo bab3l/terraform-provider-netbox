@@ -154,7 +154,7 @@ func (r *RearPortResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableRearPortRequest(*device, data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()))
+	apiReq := netbox.NewWritableRearPortRequest(*device, data.Name.ValueString(), netbox.RearPortTypeValue(data.Type.ValueString()))
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
@@ -288,7 +288,7 @@ func (r *RearPortResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableRearPortRequest(*device, plan.Name.ValueString(), netbox.FrontPortTypeValue(plan.Type.ValueString()))
+	apiReq := netbox.NewWritableRearPortRequest(*device, plan.Name.ValueString(), netbox.RearPortTypeValue(plan.Type.ValueString()))
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, plan.Label)

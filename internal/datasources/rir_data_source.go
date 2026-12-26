@@ -120,7 +120,7 @@ func (d *RIRDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	// Check if we're looking up by ID, name, or slug
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -132,12 +132,7 @@ func (d *RIRDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		tflog.Debug(ctx, "Reading RIR by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamRirsRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamRirsRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(

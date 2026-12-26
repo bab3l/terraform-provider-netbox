@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -38,7 +38,7 @@ type ConsolePortTemplateResource struct {
 
 // ConsolePortTemplateResourceModel describes the resource data model.
 type ConsolePortTemplateResourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	DeviceType  types.String `tfsdk:"device_type"`
 	ModuleType  types.String `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
@@ -57,11 +57,11 @@ func (r *ConsolePortTemplateResource) Schema(ctx context.Context, req resource.S
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a console port template in NetBox. Console port templates define the default console ports that will be created on new devices of a specific device type or modules of a module type.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the console port template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
@@ -141,10 +141,10 @@ func (r *ConsolePortTemplateResource) Create(ctx context.Context, req resource.C
 	utils.ApplyLabel(apiReq, data.Label)
 
 	if utils.IsSet(data.Type) {
-		apiReq.SetType(netbox.ConsolePortTypeValue(data.Type.ValueString()))
+		apiReq.SetType(netbox.ConsolePortTemplateTypeValue(data.Type.ValueString()))
 	} else if data.Type.IsNull() {
 		// NetBox expects an empty enum value to clear the field.
-		apiReq.SetType(netbox.CONSOLEPORTTYPEVALUE_EMPTY)
+		apiReq.SetType(netbox.CONSOLEPORTTEMPLATETYPEVALUE_EMPTY)
 	}
 
 	// Apply description
@@ -169,7 +169,7 @@ func (r *ConsolePortTemplateResource) Create(ctx context.Context, req resource.C
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created console port template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -181,7 +181,7 @@ func (r *ConsolePortTemplateResource) Read(ctx context.Context, req resource.Rea
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading console port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -218,7 +218,7 @@ func (r *ConsolePortTemplateResource) Update(ctx context.Context, req resource.U
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewWritableConsolePortTemplateRequest(data.Name.ValueString())
@@ -250,10 +250,10 @@ func (r *ConsolePortTemplateResource) Update(ctx context.Context, req resource.U
 	utils.ApplyLabel(apiReq, data.Label)
 
 	if utils.IsSet(data.Type) {
-		apiReq.SetType(netbox.ConsolePortTypeValue(data.Type.ValueString()))
+		apiReq.SetType(netbox.ConsolePortTemplateTypeValue(data.Type.ValueString()))
 	} else if data.Type.IsNull() {
 		// NetBox expects an empty enum value to clear the field.
-		apiReq.SetType(netbox.CONSOLEPORTTYPEVALUE_EMPTY)
+		apiReq.SetType(netbox.CONSOLEPORTTEMPLATETYPEVALUE_EMPTY)
 	}
 
 	// Apply description
@@ -287,7 +287,7 @@ func (r *ConsolePortTemplateResource) Delete(ctx context.Context, req resource.D
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting console port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -312,7 +312,7 @@ func (r *ConsolePortTemplateResource) Delete(ctx context.Context, req resource.D
 // ImportState imports the resource state from Terraform.
 func (r *ConsolePortTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -327,7 +327,7 @@ func (r *ConsolePortTemplateResource) ImportState(ctx context.Context, req resou
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *ConsolePortTemplateResource) mapResponseToModel(template *netbox.ConsolePortTemplate, data *ConsolePortTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type - preserve user's input format

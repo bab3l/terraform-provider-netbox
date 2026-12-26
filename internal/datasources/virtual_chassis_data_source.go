@@ -234,7 +234,7 @@ func (d *VirtualChassisDataSource) mapResponseToModel(ctx context.Context, vc *n
 	}
 
 	// Map member_count
-	data.MemberCount = types.Int64Value(int64(vc.GetMemberCount()))
+	data.MemberCount = types.Int64Value(vc.GetMemberCount())
 
 	// Handle tags (slug list)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, vc.HasTags(), vc.GetTags(), diags)

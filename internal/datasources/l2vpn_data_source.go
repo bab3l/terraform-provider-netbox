@@ -109,7 +109,7 @@ func (d *L2VPNDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	// Lookup by ID
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
-		var idInt int32
+		var idInt int64
 		if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID format",
@@ -216,9 +216,8 @@ func (d *L2VPNDataSource) mapResponseToState(ctx context.Context, l2vpn *netbox.
 	data.Slug = types.StringValue(l2vpn.GetSlug())
 
 	// Type
-	if l2vpn.HasType() {
-		typeObj := l2vpn.GetType()
-		data.Type = types.StringValue(string(typeObj.GetValue()))
+	if l2vpnType := l2vpn.Type.GetValue(); l2vpnType != "" {
+		data.Type = types.StringValue(string(l2vpnType))
 	} else {
 		data.Type = types.StringNull()
 	}

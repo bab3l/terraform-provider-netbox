@@ -135,16 +135,14 @@ func (r *ContactResource) Create(ctx context.Context, req resource.CreateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		contactRequest.SetGroup(*group)
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", *group)
 	}
 
 	// Set optional fields with explicit null clearing
 	if utils.IsSet(data.Title) {
-		title := data.Title.ValueString()
-		contactRequest.Title = &title
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", data.Title.ValueString()) // missing from go-netbox v0.7.0
 	} else if data.Title.IsNull() {
-		empty := ""
-		contactRequest.Title = &empty
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", "")
 	}
 
 	if utils.IsSet(data.Phone) {
@@ -271,18 +269,16 @@ func (r *ContactResource) Update(ctx context.Context, req resource.UpdateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		contactRequest.SetGroup(*group)
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", *group)
 	} else if plan.Group.IsNull() {
-		contactRequest.SetGroupNil()
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "group", nil)
 	}
 
 	// Set optional fields with explicit null clearing
 	if utils.IsSet(plan.Title) {
-		title := plan.Title.ValueString()
-		contactRequest.Title = &title
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", plan.Title.ValueString()) // missing from go-netbox v0.7.0
 	} else if plan.Title.IsNull() {
-		empty := ""
-		contactRequest.Title = &empty
+		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", "")
 	}
 
 	if utils.IsSet(plan.Phone) {
@@ -390,15 +386,15 @@ func (r *ContactResource) mapContactToState(contact *netbox.Contact, data *Conta
 	data.Name = types.StringValue(contact.GetName())
 
 	// Handle optional group - preserve user's input format
-	if contact.HasGroup() && contact.GetGroup().Id != 0 {
-		group := contact.GetGroup()
-		data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), group.GetSlug(), group.Id)
+	// (NetBox 4.3 replaced it with groups)
+	if group := utils.GetLegacyObject(contact.AdditionalProperties, "group"); group != nil && group.GetId() != 0 {
+		data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), group.GetSlug(), group.GetId())
 	} else {
 		data.Group = types.StringNull()
 	}
 
 	// Map optional string fields
-	if title := contact.GetTitle(); title != "" {
+	if title, _ := utils.GetLegacyString(contact.AdditionalProperties, "title"); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()

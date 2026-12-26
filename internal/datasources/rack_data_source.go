@@ -152,7 +152,7 @@ func (d *RackDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		tflog.Debug(ctx, "Reading rack by ID", map[string]interface{}{
 			"id": rackID,
 		})
-		var rackIDInt int32
+		var rackIDInt int64
 		if _, parseErr := fmt.Sscanf(rackID, "%d", &rackIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Rack ID",

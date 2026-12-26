@@ -169,7 +169,7 @@ func (r *IKEProposalResource) Create(ctx context.Context, req resource.CreateReq
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Group value overflow: %s", err))
 		return
 	}
-	group := netbox.PatchedWritableIKEProposalRequestGroup(groupVal)
+	group := netbox.IKEProposalGroupValue(groupVal)
 	ikeRequest := netbox.NewWritableIKEProposalRequest(
 		data.Name.ValueString(),
 		authMethod,
@@ -323,7 +323,7 @@ func (r *IKEProposalResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Group value overflow: %s", err))
 		return
 	}
-	group := netbox.PatchedWritableIKEProposalRequestGroup(groupVal)
+	group := netbox.IKEProposalGroupValue(groupVal)
 	ikeRequest := netbox.NewWritableIKEProposalRequest(
 		plan.Name.ValueString(),
 		authMethod,
@@ -505,8 +505,8 @@ func (r *IKEProposalResource) setOptionalFields(ctx context.Context, ikeRequest 
 
 	// Authentication Algorithm
 	if utils.IsSet(plan.AuthenticationAlgorithm) {
-		authAlg := netbox.PatchedWritableIKEProposalRequestAuthenticationAlgorithm(plan.AuthenticationAlgorithm.ValueString())
-		ikeRequest.AuthenticationAlgorithm = &authAlg
+		authAlg := netbox.IKEProposalAuthenticationAlgorithmValue(plan.AuthenticationAlgorithm.ValueString())
+		ikeRequest.AuthenticationAlgorithm = *netbox.NewNullableIKEProposalAuthenticationAlgorithmValue(&authAlg)
 	}
 
 	// SA Lifetime

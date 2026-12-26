@@ -116,8 +116,8 @@ func (r *L2VPNTerminationResource) Create(ctx context.Context, req resource.Crea
 		return
 	}
 
-	// Look up L2VPN to get name and slug for BriefL2VPNRequest
-	var l2vpnID int32
+	// Parse L2VPN ID
+	var l2vpnID int64
 	if _, err := fmt.Sscanf(data.L2VPN.ValueString(), "%d", &l2vpnID); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid L2VPN ID format",
@@ -125,23 +125,10 @@ func (r *L2VPNTerminationResource) Create(ctx context.Context, req resource.Crea
 		)
 		return
 	}
-	l2vpn, httpResp, err := r.client.VpnAPI.VpnL2vpnsRetrieve(ctx, l2vpnID).Execute()
-	defer utils.CloseResponseBody(httpResp)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error looking up L2VPN",
-			utils.FormatAPIError("lookup L2VPN", err, httpResp),
-		)
-		return
-	}
-	if !utils.ValidateStatusCode(&resp.Diagnostics, "lookup L2VPN", httpResp, http.StatusOK) {
-		return
-	}
 
 	// Build the API request
-	l2vpnRef := netbox.NewBriefL2VPNRequest(l2vpn.GetName(), l2vpn.GetSlug())
 	terminationRequest := netbox.NewL2VPNTerminationRequest(
-		*l2vpnRef,
+		l2vpnID,
 		data.AssignedObjectType.ValueString(),
 		data.AssignedObjectID.ValueInt64(),
 	)
@@ -198,7 +185,7 @@ func (r *L2VPNTerminationResource) Read(ctx context.Context, req resource.ReadRe
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -246,7 +233,7 @@ func (r *L2VPNTerminationResource) Update(ctx context.Context, req resource.Upda
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -255,8 +242,8 @@ func (r *L2VPNTerminationResource) Update(ctx context.Context, req resource.Upda
 		return
 	}
 
-	// Look up L2VPN to get name and slug for BriefL2VPNRequest
-	var l2vpnID int32
+	// Parse L2VPN ID
+	var l2vpnID int64
 	if _, err := fmt.Sscanf(data.L2VPN.ValueString(), "%d", &l2vpnID); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid L2VPN ID format",
@@ -264,23 +251,10 @@ func (r *L2VPNTerminationResource) Update(ctx context.Context, req resource.Upda
 		)
 		return
 	}
-	l2vpn, httpResp, err := r.client.VpnAPI.VpnL2vpnsRetrieve(ctx, l2vpnID).Execute()
-	defer utils.CloseResponseBody(httpResp)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error looking up L2VPN",
-			utils.FormatAPIError("lookup L2VPN", err, httpResp),
-		)
-		return
-	}
-	if !utils.ValidateStatusCode(&resp.Diagnostics, "lookup L2VPN", httpResp, http.StatusOK) {
-		return
-	}
 
 	// Build the API request
-	l2vpnRef := netbox.NewBriefL2VPNRequest(l2vpn.GetName(), l2vpn.GetSlug())
 	terminationRequest := netbox.NewL2VPNTerminationRequest(
-		*l2vpnRef,
+		l2vpnID,
 		data.AssignedObjectType.ValueString(),
 		data.AssignedObjectID.ValueInt64(),
 	)
@@ -335,7 +309,7 @@ func (r *L2VPNTerminationResource) Delete(ctx context.Context, req resource.Dele
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",

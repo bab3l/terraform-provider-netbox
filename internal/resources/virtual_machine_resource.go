@@ -157,7 +157,7 @@ func (r *VirtualMachineResource) Configure(ctx context.Context, req resource.Con
 }
 
 // mapVirtualMachineToState maps a VirtualMachine from the API to the Terraform state model.
-func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMachineWithConfigContext, data *VirtualMachineResourceModel, diags *diag.Diagnostics) {
+func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMachine, data *VirtualMachineResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", vm.GetId()))
 	data.Name = types.StringValue(vm.GetName())
 
@@ -288,15 +288,15 @@ func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMach
 	// Tags and custom fields are now handled in Create/Read/Update with filter-to-owned pattern
 }
 
-// buildVirtualMachineRequest builds a WritableVirtualMachineWithConfigContextRequest from the resource model.
-func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context, data *VirtualMachineResourceModel, diags *diag.Diagnostics) *netbox.WritableVirtualMachineWithConfigContextRequest {
-	vmRequest := &netbox.WritableVirtualMachineWithConfigContextRequest{
+// buildVirtualMachineRequest builds a WritableVirtualMachineRequest from the resource model.
+func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context, data *VirtualMachineResourceModel, diags *diag.Diagnostics) *netbox.WritableVirtualMachineRequest {
+	vmRequest := &netbox.WritableVirtualMachineRequest{
 		Name: data.Name.ValueString(),
 	}
 
 	// Status
 	if utils.IsSet(data.Status) {
-		status := netbox.ModuleStatusValue(data.Status.ValueString())
+		status := netbox.VirtualMachineStatusValue(data.Status.ValueString())
 		vmRequest.Status = &status
 	}
 
@@ -307,7 +307,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		vmRequest.Site = *netbox.NewNullableInt64(site)
 	}
 
 	// Cluster
@@ -317,7 +317,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Cluster = *netbox.NewNullableBriefClusterRequest(cluster)
+		vmRequest.Cluster = *netbox.NewNullableInt64(cluster)
 	}
 
 	// Role
@@ -327,7 +327,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Role = *netbox.NewNullableBriefDeviceRoleRequest(role)
+		vmRequest.Role = *netbox.NewNullableInt64(role)
 	}
 
 	// Tenant
@@ -337,7 +337,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		vmRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	}
 
 	// Platform
@@ -347,7 +347,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Platform = *netbox.NewNullableBriefPlatformRequest(platform)
+		vmRequest.Platform = *netbox.NewNullableInt64(platform)
 	}
 
 	// Device
@@ -357,7 +357,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Device = *netbox.NewNullableBriefDeviceRequest(device)
+		vmRequest.Device = *netbox.NewNullableInt64(device)
 	}
 
 	// Serial
@@ -399,7 +399,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.ConfigTemplate = *netbox.NewNullableBriefConfigTemplateRequest(configTemplate)
+		vmRequest.ConfigTemplate = *netbox.NewNullableInt64(configTemplate)
 	}
 
 	// Local context data
@@ -423,19 +423,19 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 	return vmRequest
 }
 
-// buildVirtualMachineRequestWithState builds a WritableVirtualMachineWithConfigContextRequest with merge-aware custom fields.
-func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context.Context, plan *VirtualMachineResourceModel, state *VirtualMachineResourceModel, diags *diag.Diagnostics) *netbox.WritableVirtualMachineWithConfigContextRequest {
-	vmRequest := &netbox.WritableVirtualMachineWithConfigContextRequest{
+// buildVirtualMachineRequestWithState builds a WritableVirtualMachineRequest with merge-aware custom fields.
+func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context.Context, plan *VirtualMachineResourceModel, state *VirtualMachineResourceModel, diags *diag.Diagnostics) *netbox.WritableVirtualMachineRequest {
+	vmRequest := &netbox.WritableVirtualMachineRequest{
 		Name: plan.Name.ValueString(),
 	}
 
 	// Status
 	if utils.IsSet(plan.Status) {
-		status := netbox.ModuleStatusValue(plan.Status.ValueString())
+		status := netbox.VirtualMachineStatusValue(plan.Status.ValueString())
 		vmRequest.Status = &status
 	} else {
 		// Clear status when removed (will revert to default "active")
-		status := netbox.ModuleStatusValue("")
+		status := netbox.VirtualMachineStatusValue("")
 		vmRequest.Status = &status
 	}
 
@@ -446,7 +446,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		vmRequest.Site = *netbox.NewNullableInt64(site)
 	} else if plan.Site.IsNull() {
 		vmRequest.SetSiteNil()
 	}
@@ -458,7 +458,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Cluster = *netbox.NewNullableBriefClusterRequest(cluster)
+		vmRequest.Cluster = *netbox.NewNullableInt64(cluster)
 	} else if plan.Cluster.IsNull() {
 		vmRequest.SetClusterNil()
 	}
@@ -470,7 +470,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Role = *netbox.NewNullableBriefDeviceRoleRequest(role)
+		vmRequest.Role = *netbox.NewNullableInt64(role)
 	} else if plan.Role.IsNull() {
 		vmRequest.SetRoleNil()
 	}
@@ -482,7 +482,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		vmRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if plan.Tenant.IsNull() {
 		vmRequest.SetTenantNil()
 	}
@@ -494,7 +494,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Platform = *netbox.NewNullableBriefPlatformRequest(platform)
+		vmRequest.Platform = *netbox.NewNullableInt64(platform)
 	} else if plan.Platform.IsNull() {
 		vmRequest.SetPlatformNil()
 	}
@@ -506,7 +506,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.Device = *netbox.NewNullableBriefDeviceRequest(device)
+		vmRequest.Device = *netbox.NewNullableInt64(device)
 	} else if plan.Device.IsNull() {
 		vmRequest.SetDeviceNil()
 	}
@@ -559,7 +559,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		if diags.HasError() {
 			return nil
 		}
-		vmRequest.ConfigTemplate = *netbox.NewNullableBriefConfigTemplateRequest(configTemplate)
+		vmRequest.ConfigTemplate = *netbox.NewNullableInt64(configTemplate)
 	} else if plan.ConfigTemplate.IsNull() {
 		vmRequest.SetConfigTemplateNil()
 	}
@@ -613,7 +613,7 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 	}
 
 	// Call the API
-	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesCreate(ctx).WritableVirtualMachineWithConfigContextRequest(*vmRequest).Execute()
+	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesCreate(ctx).WritableVirtualMachineRequest(*vmRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -663,7 +663,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 
 	// Parse the ID
 	vmID := data.ID.ValueString()
-	var vmIDInt int32
+	var vmIDInt int64
 	vmIDInt, err := utils.ParseID(vmID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -737,7 +737,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 
 	// Parse the ID
 	vmID := plan.ID.ValueString()
-	var vmIDInt int32
+	var vmIDInt int64
 	vmIDInt, err := utils.ParseID(vmID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -758,7 +758,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	}
 
 	// Call the API
-	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesUpdate(ctx, vmIDInt).WritableVirtualMachineWithConfigContextRequest(*vmRequest).Execute()
+	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesUpdate(ctx, vmIDInt).WritableVirtualMachineRequest(*vmRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -808,7 +808,7 @@ func (r *VirtualMachineResource) Delete(ctx context.Context, req resource.Delete
 
 	// Parse the ID
 	vmID := data.ID.ValueString()
-	var vmIDInt int32
+	var vmIDInt int64
 	vmIDInt, err := utils.ParseID(vmID)
 	if err != nil {
 		resp.Diagnostics.AddError(

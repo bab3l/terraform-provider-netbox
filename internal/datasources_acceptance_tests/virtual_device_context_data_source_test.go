@@ -22,7 +22,7 @@ func TestAccVirtualDeviceContextDataSource_IDPreservation(t *testing.T) {
 	roleSlug := testutil.RandomSlug("device-role-id")
 	deviceName := testutil.RandomName("device-id")
 	vdcName := testutil.RandomName("vdc-id")
-	vdcID := int32(1)
+	vdcID := int64(1)
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterManufacturerCleanup(mfgSlug)
@@ -66,7 +66,7 @@ func TestAccVirtualDeviceContextDataSource_byID(t *testing.T) {
 	roleSlug := testutil.RandomSlug("device-role")
 	deviceName := testutil.RandomName("device")
 	vdcName := testutil.RandomName("vdc")
-	vdcID := int32(1) // VDC ID will be auto-assigned
+	vdcID := int64(1) // VDC ID will be auto-assigned
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterManufacturerCleanup(mfgSlug)

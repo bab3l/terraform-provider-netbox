@@ -93,8 +93,12 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"serial":      nbschema.SerialAttribute(),
 			"asset_tag":   nbschema.AssetTagAttribute(),
 			"site":        nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this device is located. Required."),
-			"location":    nbschema.ReferenceAttributeWithDiffSuppress("location", "ID or slug of the location within the site where this device is installed."),
-			"rack":        nbschema.ReferenceAttributeWithDiffSuppress("rack", "ID or name of the rack where this device is mounted."),
+			"location": schema.StringAttribute{
+				MarkdownDescription: "ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.",
+				Optional:            true,
+				Computed:            true, // see ModifyPlan in device_location.go
+			},
+			"rack": nbschema.ReferenceAttributeWithDiffSuppress("rack", "ID or name of the rack where this device is mounted."),
 			"position": schema.Float64Attribute{
 				MarkdownDescription: "Position in the rack (in rack units from the bottom). Must be a positive number.",
 				Optional:            true,
@@ -223,7 +227,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Build the device request with required fields
-	deviceRequest := netbox.WritableDeviceWithConfigContextRequest{
+	deviceRequest := netbox.WritableDeviceRequest{
 		DeviceType: *deviceType,
 		Role:       *role,
 		Site:       *site,
@@ -294,8 +298,8 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	if !data.Face.IsNull() && !data.Face.IsUnknown() && data.Face.ValueString() != "" {
-		face := netbox.RackFace1(data.Face.ValueString())
-		deviceRequest.Face = &face
+		face := netbox.DeviceFaceValue(data.Face.ValueString())
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(&face)
 	}
 
 	if !data.Latitude.IsNull() && !data.Latitude.IsUnknown() {
@@ -315,7 +319,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	if !data.Airflow.IsNull() && !data.Airflow.IsUnknown() && data.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(data.Airflow.ValueString())
-		deviceRequest.Airflow = &airflow
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	}
 
 	if !data.ConfigTemplate.IsNull() && !data.ConfigTemplate.IsUnknown() {
@@ -370,7 +374,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Call the API
-	device, httpResp, err := r.client.DcimAPI.DcimDevicesCreate(ctx).WritableDeviceWithConfigContextRequest(deviceRequest).Execute()
+	device, httpResp, err := r.client.DcimAPI.DcimDevicesCreate(ctx).WritableDeviceRequest(deviceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -417,7 +421,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 
 	// Parse the ID
 	deviceID := data.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -491,7 +495,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Parse the ID
 	deviceID := plan.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -523,7 +527,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Build the device request with required fields
-	deviceRequest := netbox.WritableDeviceWithConfigContextRequest{
+	deviceRequest := netbox.WritableDeviceRequest{
 		DeviceType: *deviceType,
 		Role:       *role,
 		Site:       *site,
@@ -589,7 +593,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.SetLocation(*location)
-	} else if plan.Location.IsNull() {
+	} else {
+		// Null, or unknown until NetBox takes it from the rack.
 		deviceRequest.SetLocationNil()
 	}
 
@@ -612,10 +617,10 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	if !plan.Face.IsNull() && !plan.Face.IsUnknown() && plan.Face.ValueString() != "" {
-		face := netbox.RackFace1(plan.Face.ValueString())
-		deviceRequest.Face = &face
+		face := netbox.DeviceFaceValue(plan.Face.ValueString())
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(&face)
 	} else if plan.Face.IsNull() || plan.Face.ValueString() == "" {
-		deviceRequest.Face = netbox.RACKFACE1_EMPTY.Ptr()
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(netbox.DEVICEFACEVALUE_EMPTY.Ptr())
 	}
 
 	if !plan.Latitude.IsNull() && !plan.Latitude.IsUnknown() {
@@ -639,9 +644,9 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	if !plan.Airflow.IsNull() && !plan.Airflow.IsUnknown() && plan.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(plan.Airflow.ValueString())
-		deviceRequest.Airflow = &airflow
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	} else if plan.Airflow.IsNull() || plan.Airflow.ValueString() == "" {
-		deviceRequest.Airflow = netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr()
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
 	if !plan.ConfigTemplate.IsNull() && !plan.ConfigTemplate.IsUnknown() {
@@ -705,7 +710,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Call the API
-	device, httpResp, err := r.client.DcimAPI.DcimDevicesUpdate(ctx, deviceIDInt).WritableDeviceWithConfigContextRequest(deviceRequest).Execute()
+	device, httpResp, err := r.client.DcimAPI.DcimDevicesUpdate(ctx, deviceIDInt).WritableDeviceRequest(deviceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -754,7 +759,7 @@ func (r *DeviceResource) Delete(ctx context.Context, req resource.DeleteRequest,
 
 	// Parse the ID
 	deviceID := data.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -939,6 +944,10 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 
 	data.Site = utils.UpdateReferenceAttribute(data.Site, device.Site.GetName(), device.Site.GetSlug(), device.Site.GetId())
 
+	if data.Location.IsUnknown() {
+		// Taken from the rack: report the ID, as an import does.
+		data.Location = types.StringNull()
+	}
 	location := device.Location.Get()
 	data.Location = utils.UpdateOptionalReferenceAttribute(data.Location, location != nil, location.GetName(), location.GetSlug(), location.GetId())
 

@@ -198,7 +198,7 @@ func (r *ModuleBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -242,7 +242,7 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -340,7 +340,7 @@ func (r *ModuleBayTemplateResource) Delete(ctx context.Context, req resource.Del
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
