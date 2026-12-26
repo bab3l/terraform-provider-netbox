@@ -1,8 +1,12 @@
 package utils
 
 import (
+	"errors"
+	"fmt"
 	"math/big"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -33,4 +37,30 @@ func NumberFromAPI(value *float64, current types.Number) types.Number {
 		return types.NumberValue(big.NewFloat(*value))
 	}
 	return types.NumberValue(number)
+}
+
+// Several attributes are quantities that are written as strings. These read
+// them completely or not at all: fmt.Sscanf reads "100GB" as 100. The errors
+// continue a sentence that starts with the name of the attribute.
+
+// ParseWholeNumber reads a string of digits as a number from minimum to maximum.
+func ParseWholeNumber(s string, minimum, maximum int64) (int64, error) {
+	// ParseInt alone would accept a sign.
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || strings.Trim(s, "0123456789") != "" || n < minimum || n > maximum {
+		return 0, fmt.Errorf("must be a whole number from %d to %d, without a unit", minimum, maximum)
+	}
+	return n, nil
+}
+
+// ParseFloat alone would also accept hexadecimal numbers, NaN and infinity.
+var decimalPattern = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+
+// ParseDecimal reads a decimal number.
+func ParseDecimal(s string) (float64, error) {
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || !decimalPattern.MatchString(s) {
+		return 0, errors.New("must be a decimal number, without a unit")
+	}
+	return f, nil
 }

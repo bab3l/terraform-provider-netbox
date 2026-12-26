@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
@@ -141,19 +142,9 @@ func (r *ASNRangeResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	// Parse start and end to int64
-	var start, end int64
-	if _, err := fmt.Sscanf(data.Start.ValueString(), "%d", &start); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Start",
-			fmt.Sprintf("Unable to parse start %q: %s", data.Start.ValueString(), err.Error()),
-		)
-		return
-	}
-	if _, err := fmt.Sscanf(data.End.ValueString(), "%d", &end); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid End",
-			fmt.Sprintf("Unable to parse end %q: %s", data.End.ValueString(), err.Error()),
-		)
+	start := wholeNumberAttribute("start", data.Start, 1, math.MaxUint32, &resp.Diagnostics)
+	end := wholeNumberAttribute("end", data.End, 1, math.MaxUint32, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -162,8 +153,8 @@ func (r *ASNRangeResource) Create(ctx context.Context, req resource.CreateReques
 		data.Name.ValueString(),
 		data.Slug.ValueString(),
 		*rirRef,
-		start,
-		end,
+		*start,
+		*end,
 	)
 
 	// Set optional fields (pass nil for state since this is Create)
@@ -174,8 +165,8 @@ func (r *ASNRangeResource) Create(ctx context.Context, req resource.CreateReques
 
 	tflog.Debug(ctx, "Creating ASNRange", map[string]interface{}{
 		"name":  data.Name.ValueString(),
-		"start": start,
-		"end":   end,
+		"start": *start,
+		"end":   *end,
 	})
 
 	// Create the ASNRange
@@ -295,19 +286,9 @@ func (r *ASNRangeResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 
 	// Parse start and end to int64
-	var start, end int64
-	if _, err := fmt.Sscanf(data.Start.ValueString(), "%d", &start); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Start",
-			fmt.Sprintf("Unable to parse start %q: %s", data.Start.ValueString(), err.Error()),
-		)
-		return
-	}
-	if _, err := fmt.Sscanf(data.End.ValueString(), "%d", &end); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid End",
-			fmt.Sprintf("Unable to parse end %q: %s", data.End.ValueString(), err.Error()),
-		)
+	start := wholeNumberAttribute("start", data.Start, 1, math.MaxUint32, &resp.Diagnostics)
+	end := wholeNumberAttribute("end", data.End, 1, math.MaxUint32, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -316,8 +297,8 @@ func (r *ASNRangeResource) Update(ctx context.Context, req resource.UpdateReques
 		data.Name.ValueString(),
 		data.Slug.ValueString(),
 		*rirRef,
-		start,
-		end,
+		*start,
+		*end,
 	)
 
 	// Set optional fields (pass state for merge-aware custom fields handling)
