@@ -420,10 +420,14 @@ func MapToCustomFieldModels(customFields map[string]interface{}, stateCustomFiel
 				}
 
 			default:
-				if s, ok := value.(string); ok {
-					cf.Value = types.StringValue(strings.TrimSpace(s))
-				} else {
-					cf.Value = types.StringValue(fmt.Sprintf("%v", value))
+				switch v := value.(type) {
+				case string:
+					cf.Value = types.StringValue(strings.TrimSpace(v))
+				case float64:
+					// Not %v, which gives 1e+06 for a million.
+					cf.Value = types.StringValue(strconv.FormatFloat(v, 'f', -1, 64))
+				default:
+					cf.Value = types.StringValue(fmt.Sprintf("%v", v))
 				}
 			}
 		} else {
