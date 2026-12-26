@@ -965,10 +965,9 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
-// It also decides whether a reference written as an ID, slug or name is an ID:
-// only a value made up entirely of digits, and greater than zero, is one.
-// "9200-switch" is a slug, not ID 9200 (fmt.Sscanf with %d would read it so).
-// An object whose slug or name is all digits must be referenced by its ID.
+// Only a value made up entirely of digits, and greater than zero, is an ID:
+// "9200-switch" is not (fmt.Sscanf with %d would read it as 9200). For a value
+// that may also be a slug or name, use ParseReferenceID.
 //
 // Example:
 //
@@ -993,6 +992,24 @@ func ParseID(idString string) (int64, error) {
 	}
 
 	return parsed, nil
+}
+
+// ParseReferenceID parses a user-supplied reference that may be an ID, slug or
+// name. ok is false if the value is a slug or name.
+//
+// It is ParseID, except that a number above the int32 range is a slug or name.
+// Provider 0.1.x had 32-bit IDs, so there a reference such as the circuit CID
+// "9876543210" was looked up by CID, and configurations rely on that. NetBox's
+// real IDs don't get near that range. Smaller numbers are always IDs: an object
+// whose slug or name is such a number must be referenced by its ID.
+//
+// Don't use it for values that can only be IDs: ParseID accepts all of int64.
+func ParseReferenceID(value string) (id int64, ok bool) {
+	id, err := ParseID(value)
+	if err != nil || id > math.MaxInt32 {
+		return 0, false
+	}
+	return id, true
 }
 
 // MustParseID parses a string ID, panicking if parsing fails.

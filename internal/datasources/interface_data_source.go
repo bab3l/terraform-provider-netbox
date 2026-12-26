@@ -153,8 +153,8 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 		// Try to resolve device identifier to ID
 		deviceValue := data.Device.ValueString()
-		deviceID, parseErr := utils.ParseID(deviceValue)
-		if parseErr != nil {
+		deviceID, ok := utils.ParseReferenceID(deviceValue)
+		if !ok {
 			// Not a number, try to look up by name
 			deviceList, deviceResp, deviceErr := d.client.DcimAPI.DcimDevicesList(ctx).Name([]string{deviceValue}).Execute()
 			defer utils.CloseResponseBody(deviceResp)

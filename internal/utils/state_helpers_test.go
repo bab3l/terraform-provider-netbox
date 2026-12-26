@@ -157,6 +157,25 @@ func TestParseID(t *testing.T) {
 	}
 }
 
+func TestParseReferenceID(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]int64{ // 0 means a slug or name
+		"1":           1,
+		"2147483647":  2147483647, // max int32
+		"2147483648":  0,
+		"9876543210":  0,
+		"9200-switch": 0,
+		"+5":          0,
+		"0":           0,
+		"":            0,
+	} {
+		if id, ok := ParseReferenceID(value); id != want || ok != (want != 0) {
+			t.Errorf("ParseReferenceID(%q) = %d, %t; want %d", value, id, ok, want)
+		}
+	}
+}
+
 func TestMustParseID(t *testing.T) {
 	t.Parallel()
 

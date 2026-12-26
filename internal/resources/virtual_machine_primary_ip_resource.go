@@ -303,7 +303,7 @@ func applyVirtualMachinePrimaryIPPatch(ctx context.Context, client *netbox.APICl
 }
 
 func resolveVirtualMachineID(ctx context.Context, client *netbox.APIClient, value string) (int64, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		return id, nil
 	}
 	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.VirtualMachineLookupConfig(client), func(vm *netbox.VirtualMachine) int64 {

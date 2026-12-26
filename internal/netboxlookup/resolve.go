@@ -27,7 +27,7 @@ func ResolveID[TFull interface{ GetId() int64 }](
 	}
 
 	// Parsed the way GenericLookup does, so plan and apply agree.
-	if valueID, err := utils.ParseID(value); err == nil {
+	if valueID, ok := utils.ParseReferenceID(value); ok {
 		object, resp, err := config.RetrieveByID(ctx, valueID)
 		defer utils.CloseResponseBody(resp)
 		if resp != nil && resp.StatusCode == http.StatusNotFound {
@@ -63,7 +63,7 @@ func NamesID[TFull interface{ GetId() int64 }](
 	id int64,
 	config LookupConfig[TFull],
 ) (bool, diag.Diagnostics) {
-	if valueID, err := utils.ParseID(value); err == nil {
+	if valueID, ok := utils.ParseReferenceID(value); ok {
 		return valueID == id, nil
 	}
 
