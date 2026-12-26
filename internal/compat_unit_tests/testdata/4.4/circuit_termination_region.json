@@ -1,0 +1,49 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "circuit": {
+    "cid": "rec-uu835d-region",
+    "description": "",
+    "display": "rec-uu835d-region",
+    "id": 3,
+    "provider": {
+      "description": "",
+      "display": "rec-uu835d",
+      "id": 1,
+      "name": "rec-uu835d",
+      "slug": "rec-uu835d",
+      "url": "http://netbox.example/api/circuits/providers/1/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/3/"
+  },
+  "created": "2026-12-26T07:01:28.521005Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-uu835d-region: Termination A",
+  "display_url": "http://netbox.example/circuits/circuit-terminations/3/",
+  "id": 3,
+  "last_updated": "2026-12-26T07:01:28.521032Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "port_speed": null,
+  "pp_info": "",
+  "tags": [],
+  "term_side": "A",
+  "termination": {
+    "_depth": 0,
+    "description": "",
+    "display": "rec-uu835d",
+    "id": 3,
+    "name": "rec-uu835d",
+    "site_count": 0,
+    "slug": "rec-uu835d",
+    "url": "http://netbox.example/api/dcim/regions/3/"
+  },
+  "termination_id": 3,
+  "termination_type": "dcim.region",
+  "upstream_speed": null,
+  "url": "http://netbox.example/api/circuits/circuit-terminations/3/",
+  "xconnect_id": ""
+}

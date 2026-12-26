@@ -1,0 +1,49 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "circuit": {
+    "cid": "rec-y1t63l-region",
+    "description": "",
+    "display": "rec-y1t63l-region",
+    "id": 42,
+    "provider": {
+      "description": "",
+      "display": "rec-y1t63l",
+      "id": 78,
+      "name": "rec-y1t63l",
+      "slug": "rec-y1t63l",
+      "url": "http://netbox.example/api/circuits/providers/78/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/42/"
+  },
+  "created": "2026-12-26T07:01:45.859586Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-y1t63l-region: Termination A",
+  "display_url": "http://netbox.example/circuits/circuit-terminations/3/",
+  "id": 3,
+  "last_updated": "2026-12-26T07:01:45.859601Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "port_speed": null,
+  "pp_info": "",
+  "tags": [],
+  "term_side": "A",
+  "termination": {
+    "_depth": 0,
+    "description": "",
+    "display": "rec-y1t63l",
+    "id": 24,
+    "name": "rec-y1t63l",
+    "site_count": 0,
+    "slug": "rec-y1t63l",
+    "url": "http://netbox.example/api/dcim/regions/24/"
+  },
+  "termination_id": 24,
+  "termination_type": "dcim.region",
+  "upstream_speed": null,
+  "url": "http://netbox.example/api/circuits/circuit-terminations/3/",
+  "xconnect_id": ""
+}

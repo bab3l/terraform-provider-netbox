@@ -29,12 +29,13 @@ output "termination_term_side" {
   value = data.netbox_circuit_termination.test.term_side
 }
 
-output "termination_site" {
-  value = data.netbox_circuit_termination.test.site
+# The object the termination attaches to, for example a dcim.site
+output "termination_target_type" {
+  value = data.netbox_circuit_termination.test.termination_type
 }
 
-output "termination_provider_network" {
-  value = data.netbox_circuit_termination.test.provider_network
+output "termination_target_id" {
+  value = data.netbox_circuit_termination.test.termination_id
 }
 
 # Access all custom fields
@@ -73,10 +74,12 @@ output "termination_is_primary" {
 - `mark_connected` (Boolean) Whether the termination is treated as if a cable is connected.
 - `port_speed` (Number) The physical circuit speed in Kbps.
 - `pp_info` (String) Patch panel ID and port number(s).
-- `provider_network` (String) The ID of the provider network for this termination.
-- `site` (String) The ID of the site where this termination is located.
-- `site_name` (String) The name of the site where this termination is located.
+- `provider_network` (String, Deprecated) The ID of the provider network for this termination; null if it attaches to another type of object. **Deprecated:** use `termination_type` and `termination_id` instead.
+- `site` (String, Deprecated) The ID of the site where this termination is located; null if it attaches to another type of object. **Deprecated:** use `termination_type` and `termination_id` instead.
+- `site_name` (String, Deprecated) The name of the site where this termination is located; null if it attaches to another type of object. **Deprecated:** look the site up by `termination_id` with the `netbox_site` data source instead.
 - `tags` (List of String) Tags assigned to this circuit termination.
+- `termination_id` (Number) The ID of the object this termination attaches to. Requires NetBox 4.2 or later.
+- `termination_type` (String) The type of object this termination attaches to, for example `dcim.site` or `circuits.providernetwork`. Requires NetBox 4.2 or later.
 - `upstream_speed` (Number) The upstream speed in Kbps, if different from port speed.
 - `xconnect_id` (String) The ID of the local cross-connect.
 

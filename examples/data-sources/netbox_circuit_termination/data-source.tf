@@ -14,12 +14,13 @@ output "termination_term_side" {
   value = data.netbox_circuit_termination.test.term_side
 }
 
-output "termination_site" {
-  value = data.netbox_circuit_termination.test.site
+# The object the termination attaches to, for example a dcim.site
+output "termination_target_type" {
+  value = data.netbox_circuit_termination.test.termination_type
 }
 
-output "termination_provider_network" {
-  value = data.netbox_circuit_termination.test.provider_network
+output "termination_target_id" {
+  value = data.netbox_circuit_termination.test.termination_id
 }
 
 # Access all custom fields
