@@ -1164,6 +1164,10 @@ resource "netbox_cable" "test" {
 	default: // "none"
 		return baseConfig + `
 resource "netbox_cable" "test" {
+  # Nothing references the tags here, so without this Terraform would delete
+  # them while it deletes the cable, and NetBox can answer that with a 500.
+  depends_on = [netbox_tag.tag1, netbox_tag.tag2, netbox_tag.tag3]
+
   a_terminations = [
     {
       object_type = "dcim.interface"
