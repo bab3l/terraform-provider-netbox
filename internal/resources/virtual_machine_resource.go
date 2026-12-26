@@ -87,7 +87,7 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 			},
 			"name": nbschema.NameAttribute("virtual machine", 64),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the virtual machine. Valid values are: " + choices.List(netbox.AllowedVirtualMachineStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The status of the virtual machine. Valid values are: " + choices.ExtensibleList(netbox.AllowedVirtualMachineStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
@@ -514,6 +514,8 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 	if utils.IsSet(plan.Serial) {
 		serial := plan.Serial.ValueString()
 		vmRequest.Serial = &serial
+	} else if plan.Serial.IsNull() {
+		vmRequest.SetSerial("")
 	}
 
 	// Vcpus

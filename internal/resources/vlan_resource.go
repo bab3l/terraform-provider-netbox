@@ -78,7 +78,7 @@ func (r *VLANResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"group":  nbschema.ReferenceAttributeWithDiffSuppress("VLAN group", "ID or slug of the VLAN group this VLAN belongs to."),
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this VLAN belongs to."),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the VLAN. Valid values: " + choices.List(netbox.AllowedVLANStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "Operational status of the VLAN. Valid values: " + choices.ExtensibleList(netbox.AllowedVLANStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
@@ -511,8 +511,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 	}
 
 	// Set common fields (description, comments, tags)
-	vlanRequest.Description = utils.StringPtr(data.Description)
-	vlanRequest.Comments = utils.StringPtr(data.Comments)
+	utils.ApplyDescriptiveFields(vlanRequest, data.Description, data.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, vlanRequest, data.Tags, diags)
 	if diags.HasError() {
 		return

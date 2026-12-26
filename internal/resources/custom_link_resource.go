@@ -72,7 +72,7 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 				ElementType:         types.StringType,
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: "Whether the custom link is enabled. Defaults to true.",
+				MarkdownDescription: "Whether the custom link is enabled. Defaults to true. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -85,7 +85,7 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Required:            true,
 			},
 			"weight": schema.Int64Attribute{
-				MarkdownDescription: "Weight for ordering. Lower values appear first. Defaults to 100.",
+				MarkdownDescription: "Weight for ordering. Lower values appear first. Defaults to 100. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{
@@ -105,7 +105,7 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 				},
 			},
 			"new_window": schema.BoolAttribute{
-				MarkdownDescription: "Whether to open the link in a new window. Defaults to false.",
+				MarkdownDescription: "Whether to open the link in a new window. Defaults to false. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 			},

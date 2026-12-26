@@ -106,7 +106,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"width": schema.StringAttribute{
-				MarkdownDescription: "Rail-to-rail width of the rack in inches. Valid values: " + choices.List(netbox.AllowedRackWidthValueEnumValues) + ". Defaults to 19.",
+				MarkdownDescription: "Rail-to-rail width of the rack in inches. Valid values: " + choices.List(netbox.AllowedRackWidthValueEnumValues) + ". Defaults to 19. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
@@ -114,7 +114,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"u_height": schema.StringAttribute{
-				MarkdownDescription: "Height of the rack in rack units. Defaults to 42.",
+				MarkdownDescription: "Height of the rack in rack units. Defaults to 42. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
@@ -125,7 +125,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"starting_unit": schema.StringAttribute{
-				MarkdownDescription: "Starting unit number for the rack (bottom). Defaults to 1.",
+				MarkdownDescription: "Starting unit number for the rack (bottom). Defaults to 1. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{

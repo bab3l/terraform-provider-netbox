@@ -393,6 +393,8 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	if !data.LengthUnit.IsNull() && !data.LengthUnit.IsUnknown() && data.LengthUnit.ValueString() != "" {
 		lengthUnit := netbox.CableLengthUnitValue(data.LengthUnit.ValueString())
 		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(&lengthUnit)
+	} else {
+		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(nil)
 	}
 
 	// Set common fields (description, comments, tags, custom_fields) with merge-aware custom fields

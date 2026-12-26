@@ -138,10 +138,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 					stringvalidator.LengthAtLeast(1),
 				},
 			},
-			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceAirflowValueEnumValues) + ".",
-				Optional:            true,
-			},
+			"airflow": deviceAirflowAttribute(),
 			"vc_position": schema.Int64Attribute{
 				MarkdownDescription: "Position within a virtual chassis (0-255).",
 				Optional:            true,
@@ -392,9 +389,15 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	})
 
 	// Map response to state
+	planAirflow := data.Airflow
 	r.mapDeviceToState(ctx, device, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	if !planAirflow.IsNull() && planAirflow.ValueString() == "" && !planAirflow.IsUnknown() {
+		// The device type's airflow replaces an empty one. The next plan shows that.
+		data.Airflow = planAirflow
 	}
 
 	// Apply filter-to-owned pattern for tags
@@ -409,6 +412,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	recordAirflow(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -459,6 +463,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	// Map response to state
 	// Preserve the custom_fields value from before mapping (for unmanaged/cleared fields)
 	originalTags := data.Tags
+	originalAirflow := data.Airflow
 	originalCustomFields := data.CustomFields
 
 	r.mapDeviceToState(ctx, device, &data, &resp.Diagnostics)
@@ -481,6 +486,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	updateAirflowRecord(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -645,7 +651,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if !plan.Airflow.IsNull() && !plan.Airflow.IsUnknown() && plan.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(plan.Airflow.ValueString())
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
-	} else if plan.Airflow.IsNull() || plan.Airflow.ValueString() == "" {
+	} else if !plan.Airflow.IsUnknown() && !state.Airflow.IsNull() {
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
@@ -757,6 +763,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	recordAirflow(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -877,6 +884,7 @@ func (r *DeviceResource) ImportState(ctx context.Context, req resource.ImportSta
 		if resp.Diagnostics.HasError() {
 			return
 		}
+		data.Airflow = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, device.HasTags(), device.GetTags(), data.Tags)
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, device.GetCustomFields(), &resp.Diagnostics)
@@ -1000,15 +1008,7 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 		data.Status = types.StringValue("active")
 	}
 
-	// Handle airflow - only update if user hasn't configured it (Unknown during creation)
-	if data.Airflow.IsUnknown() {
-		if device.HasAirflow() && device.Airflow != nil {
-			data.Airflow = types.StringValue(string(device.Airflow.GetValue()))
-		} else {
-			data.Airflow = types.StringNull()
-		}
-	}
-	// Otherwise preserve user's configured value (null or explicit value)
+	data.Airflow = airflowFromAPI(device, data.Airflow)
 
 	// Handle vc_position
 	if device.HasVcPosition() && device.VcPosition.Get() != nil {

@@ -436,6 +436,10 @@ func (r *FHRPGroupResource) setOptionalFields(ctx context.Context, fhrpGroupRequ
 	if !plan.AuthKey.IsNull() && !plan.AuthKey.IsUnknown() {
 		authKey := plan.AuthKey.ValueString()
 		fhrpGroupRequest.AuthKey = &authKey
+	} else if plan.AuthKey.IsNull() && state != nil && !state.AuthKey.IsNull() {
+		// The state only has a key that was configured. One that was set outside
+		// Terraform isn't shown, so an update must not clear it.
+		fhrpGroupRequest.SetAuthKey("")
 	}
 
 	// Set common fields with merge-aware custom fields

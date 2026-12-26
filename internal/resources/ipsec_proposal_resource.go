@@ -463,15 +463,19 @@ func (r *IPSecProposalResource) setOptionalFields(ctx context.Context, ipsecRequ
 	if utils.IsSet(plan.EncryptionAlgorithm) {
 		encAlg := netbox.IPSecProposalEncryptionAlgorithmValue(plan.EncryptionAlgorithm.ValueString())
 		ipsecRequest.EncryptionAlgorithm = *netbox.NewNullableIPSecProposalEncryptionAlgorithmValue(&encAlg)
+	} else if plan.EncryptionAlgorithm.IsNull() && state != nil && !state.EncryptionAlgorithm.IsNull() {
+		// NetBox can't clear it so far (up to 4.7), and says so.
+		ipsecRequest.SetEncryptionAlgorithmNil()
 	}
-	// Note: encryption_algorithm cannot be cleared once set in NetBox (sticky field)
 
 	// Authentication Algorithm
 	if utils.IsSet(plan.AuthenticationAlgorithm) {
 		authAlg := netbox.IPSecProposalAuthenticationAlgorithmValue(plan.AuthenticationAlgorithm.ValueString())
 		ipsecRequest.AuthenticationAlgorithm = *netbox.NewNullableIPSecProposalAuthenticationAlgorithmValue(&authAlg)
+	} else if plan.AuthenticationAlgorithm.IsNull() && state != nil && !state.AuthenticationAlgorithm.IsNull() {
+		// NetBox can't clear it so far (up to 4.7), and says so.
+		ipsecRequest.SetAuthenticationAlgorithmNil()
 	}
-	// Note: authentication_algorithm cannot be cleared once set in NetBox (sticky field)
 
 	// SA Lifetime Seconds
 	if utils.IsSet(plan.SALifetimeSeconds) {

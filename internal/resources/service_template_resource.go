@@ -76,7 +76,7 @@ func (r *ServiceTemplateResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified.",
+				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{

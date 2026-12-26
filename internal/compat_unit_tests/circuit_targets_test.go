@@ -157,7 +157,7 @@ func loadReference(t *testing.T, c referenceCase, version string) *referenceTest
 		r.base = attributes{"group_id": idOf(group), "priority": "primary"}
 	}
 	r.fake = newFakeNetBox(t, version+".0", objects)
-	r.tf = newTerraform(t, c.resource, r.fake)
+	r.tf = newTerraform(t, c.resource, r.fake.server.URL)
 	return r
 }
 

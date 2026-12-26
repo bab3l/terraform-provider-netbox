@@ -79,7 +79,7 @@ func (r *IKEPolicyResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 			"description": nbschema.DescriptionAttribute("IKE policy"),
 			"version": schema.Int64Attribute{
-				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Valid values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ". Defaults to 1.",
+				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Valid values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ". Defaults to 1. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{
@@ -513,6 +513,10 @@ func (r *IKEPolicyResource) setOptionalFields(ctx context.Context, ikeRequest *n
 	if utils.IsSet(plan.PresharedKey) {
 		key := plan.PresharedKey.ValueString()
 		ikeRequest.PresharedKey = &key
+	} else if plan.PresharedKey.IsNull() && state != nil && !state.PresharedKey.IsNull() {
+		// The state only has a key that was configured. One that was set outside
+		// Terraform isn't shown, so an update must not clear it.
+		ikeRequest.SetPresharedKey("")
 	}
 
 	// Set comments, tags, and custom fields with merge-aware helpers

@@ -93,7 +93,7 @@ func (r *WirelessLANResource) Schema(ctx context.Context, req resource.SchemaReq
 				"The wireless LAN group this network belongs to (ID or slug).",
 			),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Status of the wireless LAN. Valid values: " + choices.List(netbox.AllowedWirelessLANStatusValueEnumValues) + ". Default: `active`.",
+				MarkdownDescription: "Status of the wireless LAN. Valid values: " + choices.ExtensibleList(netbox.AllowedWirelessLANStatusValueEnumValues) + ". Default: `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

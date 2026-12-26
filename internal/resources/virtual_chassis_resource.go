@@ -389,6 +389,8 @@ func (r *VirtualChassisResource) buildRequest(ctx context.Context, plan *Virtual
 			return nil, diags
 		}
 		vcRequest.SetMaster(masterID)
+	} else if plan.Master.IsNull() {
+		vcRequest.SetMasterNil()
 	}
 
 	// Set common fields with merge-aware helpers

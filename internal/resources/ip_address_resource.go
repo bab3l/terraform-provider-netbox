@@ -83,7 +83,7 @@ func (r *IPAddressResource) Schema(ctx context.Context, req resource.SchemaReque
 			"vrf":     nbschema.ReferenceAttributeWithDiffSuppress("VRF", "ID or name of the VRF this IP address is assigned to."),
 			"tenant":  nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this IP address is assigned to."),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the IP address. Valid values are: " + choices.List(netbox.AllowedIPAddressStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The status of the IP address. Valid values are: " + choices.ExtensibleList(netbox.AllowedIPAddressStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
