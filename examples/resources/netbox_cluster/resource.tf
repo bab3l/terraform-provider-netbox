@@ -3,9 +3,16 @@ resource "netbox_cluster_type" "test" {
   slug = "test-cluster-type"
 }
 
+resource "netbox_region" "test" {
+  name = "Test Region"
+  slug = "test-region"
+}
+
 resource "netbox_cluster" "test" {
   name        = "Test Cluster"
   type        = netbox_cluster_type.test.id
+  scope_type  = "dcim.region" # or dcim.sitegroup, dcim.site, dcim.location
+  scope_id    = netbox_region.test.id
   description = "Production virtualization cluster"
   comments    = "Primary VMware cluster"
 

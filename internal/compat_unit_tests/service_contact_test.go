@@ -47,7 +47,7 @@ func (f *scriptedNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return attrs{"id": id, "url": "http://netbox.example/", "display": name, "name": name, "slug": name}
 	}
 	switch {
-	case r.URL.Path == "/api/status/":
+	case r.URL.Path == statusPath:
 		reply(attrs{"netbox-version": f.version})
 	case strings.HasPrefix(r.URL.Path, "/api/ipam/services/"), strings.HasPrefix(r.URL.Path, "/api/tenancy/contacts/"):
 		if r.Method == http.MethodPost || r.Method == http.MethodPut {

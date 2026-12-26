@@ -54,6 +54,8 @@ func TestClusterResourceSchema(t *testing.T) {
 		Computed: []string{"id"},
 
 		Optional: []string{"status", "group", "description", "comments", "tags", "custom_fields"},
+
+		OptionalComputed: []string{"site", "scope_type", "scope_id"},
 	})
 
 }

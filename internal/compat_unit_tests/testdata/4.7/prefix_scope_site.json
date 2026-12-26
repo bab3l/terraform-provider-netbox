@@ -1,0 +1,40 @@
+{
+  "_depth": 0,
+  "children": 0,
+  "comments": "",
+  "created": "2026-12-26T07:01:06.115672Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.251.205.64/26",
+  "display_url": "http://netbox.example/ipam/prefixes/24/",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 24,
+  "is_pool": false,
+  "last_updated": "2026-12-26T07:01:06.115700Z",
+  "mark_utilized": false,
+  "owner": null,
+  "prefix": "10.251.205.64/26",
+  "role": null,
+  "scope": {
+    "description": "",
+    "display": "rec-vjemve",
+    "id": 398,
+    "name": "rec-vjemve",
+    "slug": "rec-vjemve",
+    "url": "http://netbox.example/api/dcim/sites/398/"
+  },
+  "scope_id": 398,
+  "scope_type": "dcim.site",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/prefixes/24/",
+  "vlan": null,
+  "vrf": null
+}
