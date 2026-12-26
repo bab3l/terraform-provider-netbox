@@ -168,8 +168,8 @@ func (r *CircuitGroupResource) Read(ctx context.Context, req resource.ReadReques
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse circuit group ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -213,8 +213,8 @@ func (r *CircuitGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse circuit group ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -295,8 +295,8 @@ func (r *CircuitGroupResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse circuit group ID '%s': %s", data.ID.ValueString(), err.Error()),
