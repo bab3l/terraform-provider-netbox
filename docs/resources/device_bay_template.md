@@ -110,7 +110,7 @@ resource "netbox_manufacturer" "example" {
 
 ### Required
 
-- `device_type` (String) The ID or slug of the device type this template belongs to.
+- `device_type` (String) The ID or slug of the device type this template belongs to. Changing it to another object replaces the template.
 - `name` (String) The name of the device bay template. Use {module} as a substitution for the module bay position when attached to a module type.
 
 ### Optional
