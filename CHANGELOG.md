@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Supports NetBox 4.1, as before. No schema changes.
+
+### Security
+- **go-netbox v0.1.8:** the API client's debug logging no longer includes the API token. The provider never turns that logging on, so 0.1.x users were not exposed; this keeps the dependency free of the flaw.
+
 ## v0.1.1 (2026-12-20)
 
 Supports NetBox 4.1, as before. No schema changes: existing configurations and state work as they are.
