@@ -12,7 +12,6 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
-	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
@@ -22,9 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -158,16 +155,8 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 					int64validator.Between(0, 255),
 				},
 			},
-			"config_template": nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this device."),
-			"local_context_data": schema.StringAttribute{
-				MarkdownDescription: "Local config context data for this device, serialized as JSON.",
-				Optional:            true,
-				Computed:            true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-					planmodifiers.IgnoreJSONFormatting(),
-				},
-			},
+			"config_template":    nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this device."),
+			"local_context_data": localContextDataAttribute("device"),
 		},
 	}
 
@@ -411,6 +400,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -483,6 +473,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	forgetClearedLocalContextData(ctx, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -669,8 +660,6 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 			return
 		}
 		deviceRequest.LocalContextData = localContext
-	} else if plan.LocalContextData.IsNull() && !state.LocalContextData.IsNull() && !state.LocalContextData.IsUnknown() {
-		deviceRequest.LocalContextData = map[string]interface{}{}
 	}
 
 	if !plan.VcPosition.IsNull() && !plan.VcPosition.IsUnknown() {
@@ -722,6 +711,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	clearLocalContextData(patch.AdditionalProperties, plan.LocalContextData, state.LocalContextData)
 	device, httpResp, err := r.client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceIDInt).PatchedWritableDeviceRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -759,6 +749,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -1051,7 +1042,7 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 			diags.AddError("Failed to serialize local_context_data", fmt.Sprintf("Unable to serialize local_context_data to JSON: %s", err))
 			return
 		}
-		// An empty object is what clearing leaves behind.
+		// An empty object that isn't configured is the same as no data.
 		if localContext.ValueString() != "{}" || !data.LocalContextData.IsNull() {
 			data.LocalContextData = localContext
 		}

@@ -125,7 +125,7 @@ import {
 - `description` (String) Description of the device.
 - `face` (String) Which face of the rack the device is mounted on. Valid values: `front`, `rear`.
 - `latitude` (Number) GPS latitude coordinate in decimal format (xx.yyyyyy).
-- `local_context_data` (String) Local config context data for this device, serialized as JSON.
+- `local_context_data` (String) Local config context data for this device, serialized as JSON. Removing the attribute clears the data in NetBox if Terraform set it, and keeps data that was set outside Terraform. Data that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the device with the attribute configured. To clear the data in any case, apply `jsonencode({})` before removing the attribute.
 - `location` (String) ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.
 - `longitude` (Number) GPS longitude coordinate in decimal format (xx.yyyyyy).
 - `name` (String) Name of the device.
