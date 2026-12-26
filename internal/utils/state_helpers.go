@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
@@ -690,6 +691,42 @@ func PopulateCustomFieldsFromAPI(ctx context.Context, hasCustomFields bool, cust
 		return types.SetValueMust(GetCustomFieldsAttributeType().ElemType, []attr.Value{})
 	}
 	return types.SetNull(GetCustomFieldsAttributeType().ElemType)
+}
+
+// UnorderedStringListFromAPI maps a list whose order has no meaning in NetBox,
+// such as object_types. NetBox returns these in an order of its own (it changed
+// in 4.2), so when current holds the same values as the API, current is
+// returned and the order from the configuration stays in the state. Otherwise
+// it returns the API's values, or null when there are none.
+func UnorderedStringListFromAPI(ctx context.Context, apiValues []string, current types.List) types.List {
+	if IsSet(current) {
+		var values []string
+		if d := current.ElementsAs(ctx, &values, false); !d.HasError() && sameStrings(values, apiValues) {
+			return current
+		}
+	}
+	if len(apiValues) == 0 {
+		return types.ListNull(types.StringType)
+	}
+	elements := make([]attr.Value, len(apiValues))
+	for i, v := range apiValues {
+		elements[i] = types.StringValue(v)
+	}
+	return types.ListValueMust(types.StringType, elements)
+}
+
+// sameStrings reports whether a and b hold the same values, regardless of
+// order and repetition.
+func sameStrings(a, b []string) bool {
+	inA := make(map[string]bool, len(a))
+	for _, v := range a {
+		inA[v] = true
+	}
+	inB := make(map[string]bool, len(b))
+	for _, v := range b {
+		inB[v] = true
+	}
+	return maps.Equal(inA, inB)
 }
 
 // SetToStringSlice converts a Terraform string set into a []string.
