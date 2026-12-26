@@ -10,8 +10,8 @@ acceptance suite against each of them. The tools behind that analysis are in
 
 | Provider | NetBox | go-netbox | Support |
 |---|---|---|---|
-| 0.1.x | 4.1 | v0.1.x | Ends **3 months after 0.2.0 ships**. Until then: security updates, dependency updates and serious bug fixes only, on the `release/0.1` branch. |
-| 0.2.x | 4.2 – 4.7, plus newer 4.x releases once tested | v0.7.x, generated from the 4.7 API with tolerant decoding | Current line once released |
+| 0.1.x | 4.1 | v0.1.x | Ends on **2027-03-26**, 3 months after 0.2.0. Until then: security updates, dependency updates and serious bug fixes only, on the `release/0.1` branch. |
+| 0.2.x | 4.2 – 4.7, plus newer 4.x releases once tested | v0.7.x, generated from the 4.7 API with tolerant decoding | Current line |
 | 0.3.x | The next compatibility group (likely NetBox 5) | to come | Future; removes the aliases deprecated in 0.2 |
 
 Rules:
@@ -146,7 +146,7 @@ Measured on the result:
 7. **The schema changes listed above.**
 8. **Allow interface terminations:** `netbox_tunnel_termination` should accept `dcim.interface` and `virtualization.vminterface`, which NetBox's own UI uses. Its validator only allowed devices and virtual machines.
 
-**Status (2026-12-26): implemented,** to be released as 0.2.0. Besides the plan above:
+**Status (2026-12-26): implemented,** released as 0.2.0. Besides the plan above:
 
 - **`netbox_wireless_lan` has `scope_type` and `scope_id`,** which NetBox added in 4.2.
 - **Updates keep fields that the provider has no attribute for,** such as a device's virtual chassis. They used to be cleared.
