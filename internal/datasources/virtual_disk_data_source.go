@@ -183,7 +183,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		listReq = listReq.Name([]string{data.Name.ValueString()})
 
 		// Try to parse virtual_machine as ID first
-		if vmID, err := utils.ParseID(data.VirtualMachine.ValueString()); err == nil {
+		if vmID, ok := utils.ParseReferenceID(data.VirtualMachine.ValueString()); ok {
 			listReq = listReq.VirtualMachineId([]int64{vmID})
 		} else {
 			// Otherwise, use as name

@@ -369,8 +369,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 }
 
 func (r *VMInterfaceResource) resolveVMInterfaceID(ctx context.Context, value string) (int64, diag.Diagnostics) {
-	ifaceID, err := utils.ParseID(value)
-	if err == nil {
+	if ifaceID, ok := utils.ParseReferenceID(value); ok {
 		return ifaceID, nil
 	}
 
