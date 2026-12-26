@@ -61,7 +61,7 @@ import {
 
 ### Optional
 
-- `action_object_id` (String) The ID of the action object (webhook, script, or notification group).
+- `action_object_id` (String) The ID of the action object (webhook, script, or notification group). NetBox 4.5 and later require it. On earlier releases, removing it from the configuration replaces the event rule.
 - `conditions` (String) A JSON object defining conditions which determine whether the event will be generated. Leave empty for no conditions.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the event rule.

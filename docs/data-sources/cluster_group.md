@@ -37,10 +37,6 @@ output "cluster_group_slug" {
   value = data.netbox_cluster_group.by_name.slug
 }
 
-output "cluster_group_parent" {
-  value = data.netbox_cluster_group.by_name.parent
-}
-
 output "cluster_group_description" {
   value = data.netbox_cluster_group.by_name.description
 }
@@ -84,5 +80,5 @@ output "cluster_group_priority" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.

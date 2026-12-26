@@ -4,6 +4,7 @@ package testutil
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"time"
 )
@@ -356,52 +357,20 @@ func (c *CleanupResource) RegisterVLANGroupCleanup(slug string) {
 
 }
 
-// RegisterVLANCleanup registers a cleanup function that will delete
-
-// a VLAN by vid after the test completes.
-
+// RegisterVLANCleanup registers a cleanup function that will delete VLANs with
+// the given VID that were created during the test.
 func (c *CleanupResource) RegisterVLANCleanup(vid int32) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamVlansList(ctx).Vid([]int32{vid}).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list VLANs with VID %d: %v", vid, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list.Count == 0 {
-
-			c.t.Logf("Cleanup: VLAN with VID %d not found (already deleted)", vid)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamVlansDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete VLAN %d (VID: %d): %v", id, vid, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted VLAN %d (VID: %d)", id, vid)
-
-		}
-
-	})
-
+	c.registerNewObjectsCleanup(fmt.Sprintf("VLAN with VID %d", vid),
+		func(ctx context.Context) ([]int64, error) {
+			list, resp, err := c.client.IpamAPI.IpamVlansList(ctx).Vid([]int32{vid}).Limit(0).Execute()
+			defer closeBody(resp)
+			return objectIDs(list.GetResults(), err)
+		},
+		func(ctx context.Context, id int64) error {
+			resp, err := c.client.IpamAPI.IpamVlansDestroy(ctx, id).Execute()
+			defer closeBody(resp)
+			return err
+		})
 }
 
 // RegisterPrefixCleanup registers a cleanup function that will delete
@@ -596,57 +565,20 @@ func (c *CleanupResource) RegisterASNRangeCleanup(name string) {
 
 }
 
-// RegisterASNCleanup registers a cleanup function that will delete
-// the ASN with the specified ASN number after the test completes.
+// RegisterASNCleanup registers a cleanup function that will delete the ASN with
+// the given number if it was created during the test.
 func (c *CleanupResource) RegisterASNCleanup(asn int64) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		// Safe conversion with bounds check
-		if asn < 0 || asn > 4294967295 { // Max ASN value (32-bit)
-			c.t.Logf("Cleanup: ASN value %d out of valid range", asn)
-			return
-		}
-
-		//nolint:gosec // Safe conversion - bounds checked above
-		list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{asn}).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list ASN %d: %v", asn, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list.Count == 0 {
-
-			c.t.Logf("Cleanup: ASN %d not found (already deleted)", asn)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamAsnsDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete ASN %d (ID: %d): %v", asn, id, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted ASN %d (ID: %d)", asn, id)
-
-		}
-
-	})
-
+	c.registerNewObjectsCleanup(fmt.Sprintf("ASN %d", asn),
+		func(ctx context.Context) ([]int64, error) {
+			list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{asn}).Execute()
+			defer closeBody(resp)
+			return objectIDs(list.GetResults(), err)
+		},
+		func(ctx context.Context, id int64) error {
+			resp, err := c.client.IpamAPI.IpamAsnsDestroy(ctx, id).Execute()
+			defer closeBody(resp)
+			return err
+		})
 }
 
 // RegisterRIRCleanup registers a cleanup function that will delete
@@ -793,44 +725,20 @@ func (c *CleanupResource) RegisterRouteTargetCleanup(name string) {
 
 }
 
-// RegisterFHRPGroupCleanup registers a cleanup function that will delete
-
-// an FHRP group by protocol and group_id after the test completes.
-
+// RegisterFHRPGroupCleanup registers a cleanup function that will delete FHRP
+// groups with the given protocol and group_id that were created during the test.
 func (c *CleanupResource) RegisterFHRPGroupCleanup(protocol string, groupID int32) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamFhrpGroupsList(ctx).Protocol([]string{protocol}).GroupId([]int32{groupID}).Execute()
-
-		if err != nil || resp.StatusCode != http.StatusOK || list.Count == 0 {
-
-			c.t.Logf("Cleanup: FHRP group with protocol %s and group_id %d not found: %v", protocol, groupID, err)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamFhrpGroupsDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete FHRP group %d (protocol: %s, group_id: %d): %v", id, protocol, groupID, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted FHRP group %d (protocol: %s, group_id: %d)", id, protocol, groupID)
-
-		}
-
-	})
-
+	c.registerNewObjectsCleanup(fmt.Sprintf("FHRP group with protocol %s and group_id %d", protocol, groupID),
+		func(ctx context.Context) ([]int64, error) {
+			list, resp, err := c.client.IpamAPI.IpamFhrpGroupsList(ctx).Protocol([]string{protocol}).GroupId([]int32{groupID}).Limit(0).Execute()
+			defer closeBody(resp)
+			return objectIDs(list.GetResults(), err)
+		},
+		func(ctx context.Context, id int64) error {
+			resp, err := c.client.IpamAPI.IpamFhrpGroupsDestroy(ctx, id).Execute()
+			defer closeBody(resp)
+			return err
+		})
 }
 
 // RegisterFHRPGroupAssignmentCleanup registers a cleanup function that will delete

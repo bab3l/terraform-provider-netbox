@@ -35,26 +35,13 @@ output "event_rule_description" {
   value = data.netbox_event_rule.device_changes.description
 }
 
-output "event_rule_type_create" {
-  value = data.netbox_event_rule.device_changes.type_create
-}
-
-output "event_rule_type_update" {
-  value = data.netbox_event_rule.device_changes.type_update
-}
-
-output "event_rule_type_delete" {
-  value = data.netbox_event_rule.device_changes.type_delete
-}
-
-# Note: Event rules do not support custom fields in NetBox API
 output "event_rule_triggers" {
-  value       = data.netbox_event_rule.device_changes.triggers
+  value       = data.netbox_event_rule.device_changes.event_types
   description = "Event rule triggers configuration"
 }
 
 output "event_rule_actions" {
-  value       = data.netbox_event_rule.device_changes.actions
+  value       = data.netbox_event_rule.device_changes.action_type
   description = "Event rule actions configuration"
 }
 ```
@@ -90,7 +77,7 @@ output "event_rule_actions" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.
 
 

@@ -38,32 +38,32 @@ resource "netbox_tenant_group" "corporate" {
   custom_fields = [
     {
       name  = "cost_allocation_code"
+      type  = "text"
       value = "CORP-MAIN"
     },
     {
       name  = "primary_contact"
+      type  = "text"
       value = "corporate@example.com"
     },
     {
       name  = "business_unit"
+      type  = "text"
       value = "Global Operations"
     }
   ]
 
   tags = [
-    {
-      name = "corporate"
-      slug = "corporate"
-    }
+    "corporate",
   ]
 }
 
 # Optional: seed owned custom fields during import
 import {
   to = netbox_tenant_group.corporate
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "cost_allocation_code:text",
       "primary_contact:text",
@@ -80,10 +80,7 @@ resource "netbox_tenant_group" "subsidiaries" {
   description = "Group for subsidiary company tenants"
 
   tags = [
-    {
-      name = "subsidiary"
-      slug = "subsidiary"
-    }
+    "subsidiary",
   ]
 }
 
@@ -95,10 +92,7 @@ resource "netbox_tenant_group" "departments" {
   description = "Group for internal department tenants"
 
   tags = [
-    {
-      name = "internal"
-      slug = "internal"
-    }
+    "internal",
   ]
 }
 

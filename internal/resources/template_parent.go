@@ -125,8 +125,10 @@ func (r *InterfaceTemplateResource) ModifyPlan(ctx context.Context, req resource
 	replaceOnTemplateParentChange(ctx, r.client, req, resp, templateDeviceType, templateModuleType)
 }
 
-// ModifyPlan replaces the template when its parent changes.
+// ModifyPlan plans the rear port mappings, and replaces the template when its
+// parent changes.
 func (r *FrontPortTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	planFrontPortMappings(ctx, r.client, req, resp)
 	replaceOnTemplateParentChange(ctx, r.client, req, resp, templateDeviceType, templateModuleType)
 }
 

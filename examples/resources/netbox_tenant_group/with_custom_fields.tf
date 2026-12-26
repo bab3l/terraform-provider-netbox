@@ -20,14 +20,8 @@ resource "netbox_tenant_group" "managed_services" {
   description = "Tenant group for managed service clients"
 
   tags = [
-    {
-      name = "managed"
-      slug = "managed"
-    },
-    {
-      name = "external"
-      slug = "external"
-    }
+    "managed",
+    "external",
   ]
 
   custom_fields = [

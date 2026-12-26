@@ -23,7 +23,7 @@ output "item_device" {
 }
 
 output "item_manufacturer" {
-  value = data.netbox_inventory_item.by_id.manufacturer
+  value = data.netbox_inventory_item.by_id.manufacturer_name
 }
 
 output "item_serial" {

@@ -50,8 +50,8 @@ import {
 - `search_weight` (Number) Weighting for search. Lower values are considered more important. Fields with a search weight of zero will be ignored.
 - `ui_editable` (String) UI editability setting. Valid values: `yes`, `no`, `hidden`.
 - `ui_visible` (String) UI visibility setting. Valid values: `always`, `if-set`, `hidden`.
-- `validation_maximum` (Number) Maximum allowed value (for numeric fields).
-- `validation_minimum` (Number) Minimum allowed value (for numeric fields).
+- `validation_maximum` (Number) Maximum allowed value (for numeric fields). A fractional value requires NetBox 4.4 or later, which accepts up to 4 decimal places.
+- `validation_minimum` (Number) Minimum allowed value (for numeric fields). A fractional value requires NetBox 4.4 or later, which accepts up to 4 decimal places.
 - `validation_regex` (String) Regular expression to enforce on text field values. Use ^ and $ to force matching of entire string.
 - `weight` (Number) Fields with higher weights appear lower in a form.
 
