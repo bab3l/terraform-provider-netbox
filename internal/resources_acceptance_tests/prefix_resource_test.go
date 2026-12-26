@@ -74,6 +74,7 @@ func TestAccPrefixResource_update(t *testing.T) {
 }
 
 func TestAccPrefixResource_full(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 
 	t.Parallel()
 	prefix := testutil.RandomIPv4Prefix()
@@ -383,6 +384,7 @@ resource "netbox_prefix" "test" {
 }
 
 func TestAccPrefixResource_import(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
@@ -447,6 +449,7 @@ func TestAccPrefixResource_import(t *testing.T) {
 }
 
 func TestAccConsistency_Prefix(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
@@ -511,6 +514,7 @@ resource "netbox_prefix" "test" {
 }
 
 func TestAccConsistency_Prefix_LiteralNames(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
@@ -652,6 +656,7 @@ resource "netbox_prefix" "test" {
 // can be successfully removed from the configuration without causing inconsistent state.
 // This verifies the bugfix for: "Provider produced inconsistent result after apply".
 func TestAccPrefixResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()

@@ -131,8 +131,8 @@ func (d *DeviceDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
 		// Look up by ID
-		var id int64
-		if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &id); parseErr != nil {
+		id, parseErr := utils.ParseID(data.ID.ValueString())
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Device ID",
 				fmt.Sprintf("Device ID must be a number, got: %s", data.ID.ValueString()),

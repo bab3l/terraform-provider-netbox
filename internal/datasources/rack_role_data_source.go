@@ -99,8 +99,8 @@ func (d *RackRoleDataSource) Read(ctx context.Context, req datasource.ReadReques
 			"id": rackRoleID,
 		})
 		// Parse the rack role ID for the API call
-		var rackRoleIDInt int64
-		if _, parseErr := fmt.Sscanf(rackRoleID, "%d", &rackRoleIDInt); parseErr != nil {
+		rackRoleIDInt, parseErr := utils.ParseID(rackRoleID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Rack Role ID",
 				fmt.Sprintf("Rack Role ID must be a number, got: %s", rackRoleID),

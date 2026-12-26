@@ -50,7 +50,7 @@ func (p *NetboxProvider) Metadata(ctx context.Context, req provider.MetadataRequ
 
 func (p *NetboxProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.\n\n**Supported NetBox version: " + testedNetBoxVersion + ".** The provider is built on go-netbox, which is generated from the NetBox " + netbox.NetBoxVersion + " API schema, and is tested against NetBox " + testedNetBoxVersion + ". Other " + netboxversion.Supported.String() + ".x releases are expected to work; the provider warns when it connects to a NetBox outside the " + netboxversion.Supported.String() + " series.",
+		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.\n\n**Supported NetBox versions: " + netboxversion.Supported.String() + ".** The provider is tested against these releases, and warns when it connects to a NetBox outside that range. For NetBox 4.1, use provider 0.1.x.",
 		Attributes: map[string]schema.Attribute{
 			"server_url": schema.StringAttribute{
 				MarkdownDescription: "The base URL of your Netbox instance (e.g., `https://netbox.example.com`). Can also be set via the `NETBOX_SERVER_URL` environment variable.",
@@ -424,10 +424,6 @@ func envInt64(diags *diag.Diagnostics, env, attr string, def int64) int64 {
 	}
 	return v
 }
-
-// testedNetBoxVersion is the NetBox release the acceptance tests run against.
-// go-netbox is generated from a newer one.
-const testedNetBoxVersion = "4.1.11"
 
 // checkNetBoxVersion reads the server's NetBox version, records it for the
 // capability checks in netboxversion, and warns when it is outside the range
