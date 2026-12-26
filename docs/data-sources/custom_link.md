@@ -32,11 +32,11 @@ output "custom_link_name" {
 }
 
 output "custom_link_url" {
-  value = data.netbox_custom_link.by_name.url
+  value = data.netbox_custom_link.by_name.link_url
 }
 
 output "custom_link_text" {
-  value = data.netbox_custom_link.by_name.text
+  value = data.netbox_custom_link.by_name.link_text
 }
 
 output "custom_link_object_types" {

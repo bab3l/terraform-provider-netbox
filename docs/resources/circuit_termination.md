@@ -36,11 +36,12 @@ resource "netbox_circuit" "test" {
 }
 
 resource "netbox_circuit_termination" "test_a" {
-  circuit     = netbox_circuit.test.id
-  term_side   = "A"
-  site        = netbox_site.test.id
-  port_speed  = 1000000 # 1 Gbps
-  description = "Datacenter A termination"
+  circuit          = netbox_circuit.test.id
+  term_side        = "A"
+  termination_type = "dcim.site"
+  termination_id   = netbox_site.test.id
+  port_speed       = 1000000 # 1 Gbps
+  description      = "Datacenter A termination"
 
   # Partial custom fields management
   # Manage specific custom fields while preserving others in NetBox
@@ -59,6 +60,19 @@ resource "netbox_circuit_termination" "test_a" {
     "datacenter-a",
     "primary"
   ]
+}
+
+# The other side attaches to a provider network
+resource "netbox_provider_network" "test" {
+  name             = "Test Provider Network"
+  circuit_provider = netbox_provider.test.id
+}
+
+resource "netbox_circuit_termination" "test_z" {
+  circuit          = netbox_circuit.test.id
+  term_side        = "Z"
+  termination_type = "circuits.providernetwork"
+  termination_id   = netbox_provider_network.test.id
 }
 
 # Optional: seed owned custom fields during import
@@ -90,9 +104,11 @@ import {
 - `mark_connected` (Boolean) Treat as if a cable is connected. Defaults to `false`.
 - `port_speed` (Number) The physical circuit speed in Kbps.
 - `pp_info` (String) Patch panel ID and port number(s).
-- `provider_network` (String) The ID of the provider network for this termination.
-- `site` (String) The name, slug, or ID of the site where this termination is located.
+- `provider_network` (String, Deprecated) The name or ID of the provider network for this termination. **Deprecated:** use `termination_type = "circuits.providernetwork"` and `termination_id` instead. Conflicts with `site` and `termination_type`.
+- `site` (String, Deprecated) The name, slug, or ID of the site where this termination is located. **Deprecated:** use `termination_type = "dcim.site"` and `termination_id` instead. Conflicts with `provider_network` and `termination_type`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
+- `termination_id` (Number) The ID of the object this termination attaches to. Must be used together with `termination_type`. Requires NetBox 4.2 or later.
+- `termination_type` (String) The type of object this termination attaches to. Valid values: `circuits.providernetwork`, `dcim.location`, `dcim.region`, `dcim.site`, `dcim.sitegroup`. Must be used together with `termination_id`. Requires NetBox 4.2 or later.
 - `upstream_speed` (Number) The upstream speed in Kbps, if different from port speed.
 - `xconnect_id` (String) The ID of the local cross-connect.
 

@@ -14,16 +14,15 @@ Manages an IKE (Internet Key Exchange) Policy in Netbox. IKE policies group toge
 ```terraform
 resource "netbox_ike_proposal" "test" {
   name                     = "Test IKE Proposal"
-  authentication_method    = "pre-shared-keys"
+  authentication_method    = "preshared-keys"
   encryption_algorithm     = "aes-256-cbc"
-  authentication_algorithm = "sha-256"
-  group                    = "group-14"
+  authentication_algorithm = "hmac-sha256"
+  group                    = 14
 }
 
 resource "netbox_ike_policy" "test" {
   name      = "Test IKE Policy"
-  version   = "v2"
-  mode      = "main"
+  version   = 2
   proposals = [netbox_ike_proposal.test.id]
 }
 

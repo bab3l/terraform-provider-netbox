@@ -40,14 +40,17 @@ resource "netbox_rack_reservation" "test" {
   custom_fields = [
     {
       name  = "project_name"
+      type  = "text"
       value = "Database Migration"
     },
     {
       name  = "reservation_duration_days"
+      type  = "integer"
       value = "30"
     },
     {
       name  = "requestor_email"
+      type  = "text"
       value = "dbteam@example.com"
     }
   ]
@@ -61,9 +64,9 @@ resource "netbox_rack_reservation" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rack_reservation.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "project_name:text",
       "reservation_duration_days:integer",

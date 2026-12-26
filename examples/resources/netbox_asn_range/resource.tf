@@ -20,6 +20,7 @@ resource "netbox_asn_range" "basic" {
   custom_fields = [
     {
       name  = "allocation_purpose"
+      type  = "text"
       value = "internal-routing"
     }
   ]
@@ -44,14 +45,17 @@ resource "netbox_asn_range" "full" {
   custom_fields = [
     {
       name  = "allocation_purpose"
+      type  = "text"
       value = "datacenter-bgp"
     },
     {
       name  = "utilization_threshold"
+      type  = "integer"
       value = "80"
     },
     {
       name  = "contact_team"
+      type  = "text"
       value = "network-engineering"
     }
   ]
@@ -65,9 +69,9 @@ resource "netbox_asn_range" "full" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_asn_range.basic
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "allocation_purpose:text",
     ]
@@ -77,9 +81,9 @@ import {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_asn_range.full
-  id = "124"
 
   identity = {
+    id = "124"
     custom_fields = [
       "allocation_purpose:text",
       "utilization_threshold:integer",

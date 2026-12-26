@@ -20,14 +20,8 @@ resource "netbox_site_group" "north_america" {
 
   # Tags for categorization
   tags = [
-    {
-      name = "geographic"
-      slug = "geographic"
-    },
-    {
-      name = "region"
-      slug = "region"
-    }
+    "geographic",
+    "region",
   ]
 
   # Custom fields for additional metadata
@@ -53,14 +47,8 @@ resource "netbox_site_group" "united_states" {
   description = "Site group for United States locations"
 
   tags = [
-    {
-      name = "country"
-      slug = "country"
-    },
-    {
-      name = "usa"
-      slug = "usa"
-    }
+    "country",
+    "usa",
   ]
 
   custom_fields = [
@@ -85,14 +73,8 @@ resource "netbox_site_group" "california" {
   description = "Site group for California locations"
 
   tags = [
-    {
-      name = "state"
-      slug = "state"
-    },
-    {
-      name = "west-coast"
-      slug = "west-coast"
-    }
+    "state",
+    "west-coast",
   ]
 
   custom_fields = [
@@ -120,13 +102,7 @@ resource "netbox_site" "san_francisco_dc" {
   facility    = "Building 1 - Floor 3"
 
   tags = [
-    {
-      name = "datacenter"
-      slug = "datacenter"
-    },
-    {
-      name = "production"
-      slug = "production"
-    }
+    "datacenter",
+    "production",
   ]
 }

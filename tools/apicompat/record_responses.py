@@ -11,7 +11,8 @@ release to (re-)record internal/compat_unit_tests/testdata/<series>/:
 
 The objects cover the cases where NetBox releases differ in what they return:
 renamed choice labels (interface type), removed fields (front port rear_port),
-values that became nullable, and custom field values including a select field.
+values that became nullable, generic relations (circuit termination targets and
+circuit group members, from 4.2), and custom field values including a select field.
 
 Standard library only. Only point it at a throwaway test instance: it creates
 and deletes objects.
@@ -57,7 +58,11 @@ def series_of(version):
     return ".".join(version.split("-")[0].split(".")[:2])
 
 
+<<<<<<< HEAD
 def record(nb, out_dir, only=None):
+=======
+def record(nb, out_dir, only=""):
+>>>>>>> origin/main
     version = nb.call("GET", "/api/status/")["netbox-version"]
     series = series_of(version)
     major, minor = (int(x) for x in series.split("."))
@@ -135,6 +140,41 @@ def record(nb, out_dir, only=None):
         nb.call("PATCH", f"/api/dcim/sites/{site['id']}/", {"custom_fields": {
             cf_select["name"]: "alpha", cf_text["name"]: "hello"}})
 
+        circuit_fixtures = {}
+        # NetBox 4.2 replaced a circuit termination's site and provider_network,
+        # and a circuit group assignment's circuit, with generic relations.
+        if (major, minor) >= (4, 2):
+            provider = create("/api/circuits/providers/", {"name": name, "slug": name})
+            network = create("/api/circuits/provider-networks/", {"name": name, "provider": provider["id"]})
+            region = create("/api/dcim/regions/", {"name": name, "slug": name})
+            ctype = create("/api/circuits/circuit-types/", {"name": name, "slug": name})
+            group = create("/api/circuits/circuit-groups/", {"name": name, "slug": name})
+            targets = {
+                "site": ("dcim.site", site),
+                "provider_network": ("circuits.providernetwork", network),
+                "region": ("dcim.region", region),
+            }
+            for target_name, (target_type, target) in targets.items():
+                circuit = create("/api/circuits/circuits/", {
+                    "cid": f"{name}-{target_name}", "provider": provider["id"], "type": ctype["id"], "status": "active"})
+                termination = create("/api/circuits/circuit-terminations/", {
+                    "circuit": circuit["id"], "term_side": "A",
+                    "termination_type": target_type, "termination_id": target["id"]})
+                circuit_fixtures[f"circuit_termination_{target_name}"] = \
+                    f"/api/circuits/circuit-terminations/{termination['id']}/"
+            vtype = create("/api/circuits/virtual-circuit-types/", {"name": name, "slug": name})
+            virtual = create("/api/circuits/virtual-circuits/", {
+                "cid": f"{name}-virtual", "provider_network": network["id"], "type": vtype["id"], "status": "active"})
+            members = {
+                "circuit": ("circuits.circuit", circuit),
+                "virtual_circuit": ("circuits.virtualcircuit", virtual),
+            }
+            for member_name, (member_type, member) in members.items():
+                assignment = create("/api/circuits/circuit-group-assignments/", {
+                    "group": group["id"], "member_type": member_type, "member_id": member["id"], "priority": "primary"})
+                circuit_fixtures[f"circuit_group_assignment_{member_name}"] = \
+                    f"/api/circuits/circuit-group-assignments/{assignment['id']}/"
+
         fixtures = {
             "tenant": f"/api/tenancy/tenants/{tenant['id']}/",
             "site": f"/api/dcim/sites/{site['id']}/",
@@ -152,9 +192,14 @@ def record(nb, out_dir, only=None):
             "contact": f"/api/tenancy/contacts/{contact['id']}/",
             **since_4_3,
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
+            **circuit_fixtures,
         }
+<<<<<<< HEAD
         if only:
             fixtures = {fixture: path for fixture, path in fixtures.items() if fixture in only}
+=======
+        fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(only)}
+>>>>>>> origin/main
         target = os.path.join(out_dir, series)
         os.makedirs(target, exist_ok=True)
         for fixture, path in fixtures.items():
@@ -179,8 +224,13 @@ def main():
     parser.add_argument("--url", required=True, help="NetBox base URL, e.g. http://localhost:8047")
     parser.add_argument("--token", default=os.environ.get("NETBOX_API_TOKEN", DEV_TOKEN))
     parser.add_argument("--out", required=True, help="directory holding one sub-directory per NetBox series")
+<<<<<<< HEAD
     parser.add_argument("--only", type=lambda names: names.split(","),
                         help="comma-separated fixtures to write; the others and VERSION stay as they are")
+=======
+    parser.add_argument("--only", default="", metavar="PREFIX",
+                        help="record only the fixtures whose name starts with PREFIX, and leave VERSION alone")
+>>>>>>> origin/main
     args = parser.parse_args()
     record(NetBox(args.url, args.token), args.out, args.only)
 
