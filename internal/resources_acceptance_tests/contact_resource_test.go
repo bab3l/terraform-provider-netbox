@@ -87,6 +87,7 @@ func TestAccContactResource_full(t *testing.T) {
 }
 
 func TestAccConsistency_Contact(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 3, "B4: contact group became groups")
 	t.Parallel()
 
 	contactName := testutil.RandomName("contact")
@@ -117,6 +118,7 @@ func TestAccConsistency_Contact(t *testing.T) {
 }
 
 func TestAccConsistency_Contact_LiteralNames(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 3, "B4: contact group became groups")
 	t.Parallel()
 
 	contactName := testutil.RandomName("contact")
@@ -280,6 +282,7 @@ func TestAccContactResource_externalDeletion(t *testing.T) {
 }
 
 func TestAccContactResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 3, "B4: contact group became groups")
 	t.Parallel()
 
 	testutil.TestAccPreCheck(t)

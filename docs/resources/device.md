@@ -124,7 +124,7 @@ import {
 - `face` (String) Which face of the rack the device is mounted on. Valid values: 'front', 'rear'.
 - `latitude` (Number) GPS latitude coordinate in decimal format (xx.yyyyyy).
 - `local_context_data` (String) Local config context data for this device, serialized as JSON.
-- `location` (String) ID or slug of the location within the site where this device is installed.
+- `location` (String) ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.
 - `longitude` (Number) GPS longitude coordinate in decimal format (xx.yyyyyy).
 - `name` (String) Name of the device.
 - `platform` (String) ID or slug of the platform (operating system/software) running on this device.

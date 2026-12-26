@@ -711,3 +711,84 @@ resource "netbox_tunnel_termination" "test" {
 }
 `, tunnelName, tag1Slug, tag2Slug, tagsConfig)
 }
+
+// Interfaces and VM interfaces are what NetBox's UI attaches tunnels to.
+func TestAccTunnelTerminationResource_interfaceTypes(t *testing.T) {
+	t.Parallel()
+
+	tunnelName := testutil.RandomName("tf-test-tunnel-iface")
+
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterTunnelTerminationTargetCleanup(tunnelName)
+	cleanup.RegisterVirtualMachineCleanup(tunnelName + "-vm")
+	cleanup.RegisterTunnelCleanup(tunnelName)
+	cleanup.RegisterTunnelTerminationCleanup(tunnelName)
+
+	step := func(terminationType, target string) resource.TestStep {
+		return resource.TestStep{
+			Config: testAccTunnelTerminationResourceConfig_target(tunnelName, terminationType, target),
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr("netbox_tunnel_termination.test", "termination_type", terminationType),
+				resource.TestCheckResourceAttrPair("netbox_tunnel_termination.test", "termination_id", target, "id"),
+				resource.TestCheckResourceAttr("data.netbox_tunnel_termination.test", "termination_type", terminationType),
+				resource.TestCheckResourceAttrPair("data.netbox_tunnel_termination.test", "termination_id", target, "id"),
+			),
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy:             testutil.CheckTunnelTerminationDestroy,
+		Steps: []resource.TestStep{
+			step("dcim.interface", "netbox_interface.test"),
+			{
+				ResourceName:            "netbox_tunnel_termination.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tunnel"},
+			},
+			step("virtualization.vminterface", "netbox_vm_interface.test"),
+			// The types accepted before remain valid.
+			step("virtualization.virtualmachine", "netbox_virtual_machine.test"),
+			step("dcim.device", "netbox_device.tt_target"),
+		},
+	})
+}
+
+func testAccTunnelTerminationResourceConfig_target(tunnelName, terminationType, target string) string {
+	return testutil.TunnelTerminationTargetConfig(tunnelName) + fmt.Sprintf(`
+resource "netbox_interface" "test" {
+  name   = "eth0"
+  device = netbox_device.tt_target.id
+  type   = "virtual"
+}
+
+resource "netbox_virtual_machine" "test" {
+  name = "%[1]s-vm"
+  site = netbox_site.tt_target.id
+}
+
+resource "netbox_vm_interface" "test" {
+  name            = "eth0"
+  virtual_machine = netbox_virtual_machine.test.id
+}
+
+resource "netbox_tunnel" "test" {
+  name          = %[1]q
+  encapsulation = "ipsec-tunnel"
+}
+
+resource "netbox_tunnel_termination" "test" {
+  tunnel           = netbox_tunnel.test.id
+  termination_type = %[2]q
+  termination_id   = %[3]s.id
+  role             = "peer"
+}
+
+data "netbox_tunnel_termination" "test" {
+  id         = netbox_tunnel_termination.test.id
+  depends_on = [netbox_tunnel_termination.test]
+}
+`, tunnelName, terminationType, target)
+}

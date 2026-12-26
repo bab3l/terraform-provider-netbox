@@ -56,7 +56,7 @@ func (r *TunnelTerminationResource) Metadata(ctx context.Context, req resource.M
 
 func (r *TunnelTerminationResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically devices or virtual machines.",
+		MarkdownDescription: "Manages a VPN tunnel termination in Netbox. Tunnel terminations represent the endpoints of a tunnel, typically device or virtual machine interfaces.",
 		Attributes: map[string]schema.Attribute{
 			"id": nbschema.IDAttribute("tunnel termination"),
 			"tunnel": schema.StringAttribute{
@@ -75,17 +75,19 @@ func (r *TunnelTerminationResource) Schema(ctx context.Context, req resource.Sch
 				},
 			},
 			"termination_type": schema.StringAttribute{
-				MarkdownDescription: "Content type of the termination object. Valid values: `dcim.device`, `virtualization.virtualmachine`.",
+				MarkdownDescription: "Content type of the termination object. Valid values: `dcim.interface`, `virtualization.vminterface`, `dcim.device`, `virtualization.virtualmachine`. NetBox's own UI uses the two interface types.",
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(
+						"dcim.interface",
+						"virtualization.vminterface",
 						"dcim.device",
 						"virtualization.virtualmachine",
 					),
 				},
 			},
 			"termination_id": schema.Int64Attribute{
-				MarkdownDescription: "ID of the termination object (device or virtual machine).",
+				MarkdownDescription: "ID of the termination object (interface, VM interface, device or virtual machine).",
 				Optional:            true,
 			},
 			"outside_ip": schema.StringAttribute{

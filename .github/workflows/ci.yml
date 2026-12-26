@@ -81,7 +81,9 @@ jobs:
           SKIP: terraform-docs
 
   tools:
-    # Unit tests for the repository's Python tooling (tools/apicompat).
+    # Unit tests for the repository's Python tooling, and the schema guard:
+    # the provider schema may only gain things since the last release of this
+    # provider line (see tools/schemaguard/README.md).
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -92,8 +94,41 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: 'stable'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
       - name: Install test dependencies
         run: pip install -r tools/apicompat/requirements-dev.txt
 
       - name: Test tools/apicompat
         run: python -m pytest -v tools/apicompat
+
+      - name: Test tools/schemaguard
+        run: python -m pytest -v tools/schemaguard
+
+      - name: Test tools/acceptance
+        run: python -m pytest -v tools/acceptance
+
+      - name: Find the release to compare with
+        id: baseline
+        run: echo "tag=$(tools/schemaguard/check.sh baseline)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Cache the released provider's schema
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/schemaguard
+          key: schemaguard-${{ steps.baseline.outputs.tag }}-${{ hashFiles('tools/schemaguard/dump_schema.sh') }}
+
+      - name: Compare the provider schema with the last release
+        run: tools/schemaguard/check.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

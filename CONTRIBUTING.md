@@ -10,8 +10,7 @@ Thank you for your interest in contributing!
 ## Development Prerequisites
 - Go 1.24.x
 - Terraform 1.0+
-- NetBox v4.1.x (for acceptance tests)
-- Docker (for local acceptance tests)
+- Docker, to run NetBox for the acceptance tests (`docker compose up -d --wait` starts the newest supported release)
 
 ## Workflow
 - Fork the repo and create a feature branch.
@@ -55,6 +54,19 @@ make test-acceptance-all
 ```
 Runs all acceptance tests (2-3 hours total). Use this before submitting PRs.
 
+### NetBox Versions in CI
+
+| When | NetBox | Suite |
+|---|---|---|
+| Pull requests and pushes to `main` | 4.2, 4.4, 4.7 | parallel tests |
+| Nightly | 4.2 – 4.7 | parallel tests |
+| Weekly | 4.2, 4.7 (and 4.1 for `release/0.1`) | custom field tests |
+
+- **Pull requests that only change documentation** skip the acceptance tests.
+- **The patch releases are listed in one place,** [`tools/acceptance/netbox-versions.json`](tools/acceptance/netbox-versions.json). When the newest one changes, change the default in `docker-compose.yml` too; a unit test compares them.
+- **Another release or suite:** run the Acceptance workflow by hand on your branch, for example with `netbox` set to `4.5`.
+- **A failed scheduled run** opens an issue, or comments on the open one.
+
 ### Why Two Test Packages?
 Custom field tests are in `internal/resources_acceptance_tests_customfields/` with build tag `customfields`. This separation:
 - Speeds up normal test runs (saves 60-90 minutes)
@@ -73,14 +85,14 @@ Each provider minor version supports one group of NetBox releases ([roadmap](doc
 
 | Branch | Provider line | NetBox | Status |
 |---|---|---|---|
-| `main` | 0.1.x (0.2.x once NetBox 4.2–4.7 work starts) | 4.1 | current |
+| `main` | 0.2.x | 4.2 – 4.7 | in development |
 | `release/0.1` | 0.1.x | 4.1 | security, dependency and serious bug fixes until 3 months after 0.2.0 |
 
 - **Fix on `main` first,** then backport: open a PR against `release/0.N` with the fix cherry-picked (`git cherry-pick -x <commit>`), titled with a `(0.N)` scope, e.g. `fix(0.1): …`.
 - **Fixes that only apply to an old line** go straight to its branch.
 - **Release a maintenance version** by adding its CHANGELOG section on the branch and tagging there (`v0.1.2` on `release/0.1`). Bring the CHANGELOG section back to `main` too.
 - **Both branches are protected the same way:** `build-test` and `lint` must pass, and the branch must be up to date before merging.
-- **What runs where:** CI and the acceptance suite run for pull requests on both. Dependabot opens updates for both. The weekly custom-field suite tests both lines.
+- **What runs where:** CI and the acceptance suite run for pull requests on both. Dependabot opens updates for both. The weekly custom-field suite tests both lines; it starts from `main`, because GitHub only runs schedules on the default branch.
 
 ## Commit and PR Guidelines
 - Use clear, descriptive commit messages.

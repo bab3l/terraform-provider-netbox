@@ -10,6 +10,7 @@ import (
 // TestAccEventRuleResource_removeOptionalFields_extended tests removing additional optional fields
 // that weren't covered by the base test.
 func TestAccEventRuleResource_removeOptionalFields_extended(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 5, "B7: event rule action_object_id must not be null")
 	t.Parallel()
 
 	eventRuleName := testutil.RandomName("event-rule-rem")
