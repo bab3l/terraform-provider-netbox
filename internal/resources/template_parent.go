@@ -128,12 +128,14 @@ func (r *InterfaceTemplateResource) ModifyPlan(ctx context.Context, req resource
 // ModifyPlan plans the rear port mappings, and replaces the template when its
 // parent changes.
 func (r *FrontPortTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	planFrontPortMappings(ctx, r.client, req, resp)
+	planFrontPortMappings(ctx, r.client, req, resp, plannedRearPortTemplate(ctx, r.client, req, &resp.Diagnostics))
 	replaceOnTemplateParentChange(ctx, r.client, req, resp, templateDeviceType, templateModuleType)
 }
 
-// ModifyPlan replaces the template when its parent changes.
+// ModifyPlan replaces the template when its parent changes, and records the number
+// of positions for the front port templates.
 func (r *RearPortTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	recordRearPortTemplatePlan(ctx, r.client, req, resp)
 	replaceOnTemplateParentChange(ctx, r.client, req, resp, templateDeviceType, templateModuleType)
 }
 

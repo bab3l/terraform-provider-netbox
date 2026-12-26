@@ -138,7 +138,7 @@ func (r *FrontPortResource) Configure(ctx context.Context, req resource.Configur
 
 // ModifyPlan plans the rear port mappings.
 func (r *FrontPortResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	planFrontPortMappings(ctx, r.client, req, resp)
+	planFrontPortMappings(ctx, r.client, req, resp, plannedRearPort(r.client))
 }
 
 // lookupFrontPortRearPort returns the ID a rear port reference denotes.
@@ -151,6 +151,18 @@ func lookupFrontPortRearPort(reference string) (int64, diag.Diagnostics) {
 		)}
 	}
 	return id, nil
+}
+
+// rearPortPositions returns the number of positions of a rear port in NetBox.
+func (r *FrontPortResource) rearPortPositions(ctx context.Context) func(id int64) (*int32, error) {
+	return func(id int64) (*int32, error) {
+		port, httpResp, err := r.client.DcimAPI.DcimRearPortsRetrieve(ctx, id).Execute()
+		defer utils.CloseResponseBody(httpResp)
+		if err != nil {
+			return nil, errors.New(utils.FormatAPIError(fmt.Sprintf("read rear port ID %d", id), err, httpResp))
+		}
+		return port.Positions, nil
+	}
 }
 
 // Create creates the resource.
@@ -178,6 +190,10 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 
 	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
 	if netboxversion.Supports(r.client, netboxversion.PortMappings) {
+		checkRearPortPositions(mappings, nil, r.rearPortPositions(ctx), &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		apiReq.RearPorts = frontPortMappingRequests(mappings)
 		if utils.IsSet(data.Positions) {
 			apiReq.SetPositions(data.Positions.ValueInt32())
@@ -373,8 +389,13 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 			)
 			return
 		}
+		currentMappings := utils.FrontPortMappingsFromAPI(current.RearPorts, current.AdditionalProperties)
+		checkRearPortPositions(mappings, currentMappings, r.rearPortPositions(ctx), &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		if !updateFrontPortMappings(
-			utils.FrontPortMappingsFromAPI(current.RearPorts, current.AdditionalProperties), current.Positions, mappings, plan.Positions,
+			currentMappings, current.Positions, mappings, plan.Positions,
 			func(m []utils.FrontPortMapping) { apiReq.RearPorts = frontPortMappingRequests(m) },
 			func(m []utils.FrontPortMapping, positions int32) error {
 				patch := netbox.PatchedWritableFrontPortRequest{RearPorts: frontPortMappingRequests(m), Positions: &positions}

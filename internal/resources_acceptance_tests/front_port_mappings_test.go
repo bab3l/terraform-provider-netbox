@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bab3l/go-netbox"
@@ -384,6 +385,7 @@ func TestAccFrontPortMappings_validation(t *testing.T) {
 			{"positions = 1\n" + k.mapped(mapping{2, "a", 1}), `Too few front port positions|Requires NetBox`},
 			{k.mapped(mapping{1, "a", 1}, mapping{1, "b", 1}), `Duplicate front port position`},
 			{k.mapped(mapping{0, "a", 1}), `Invalid Attribute Value`},
+			{"rear_ports = [{ position = 1, rear_port = \"1\", rear_port_position = 2 }, { position = 2, rear_port = \"1\", rear_port_position = 2 }]", `Duplicate rear port position`},
 		} {
 			steps = append(steps, resource.TestStep{Config: k.config(prefix, tc.attrs), PlanOnly: true, ExpectError: regexp.MustCompile(tc.err)})
 		}
@@ -404,5 +406,150 @@ func TestAccFrontPortTemplateMappings_byName(t *testing.T) {
 		resource.TestStep{Config: k.config(prefix, byName), ConfigPlanChecks: noop, Check: k.checkServer(mapping{1, "a", 2})},
 		resource.TestStep{Config: k.config(prefix, k.mapped(mapping{1, "b", 1})), Check: k.checkServer(mapping{1, "b", 1})},
 		resource.TestStep{Config: k.config(prefix, byName), Check: k.checkServer(mapping{1, "a", 2})},
+	)
+}
+
+// withPositions returns the configuration with another number of positions of the
+// rear port a.
+func withPositions(config string, positions int) string {
+	return strings.Replace(config, "positions = 4", fmt.Sprintf("positions = %d", positions), 1)
+}
+
+// A mapping to a rear port position that doesn't exist is an error. NetBox 4.5
+// and later would accept it.
+func TestAccFrontPortMappings_rearPortPositionDoesNotExist(t *testing.T) {
+	forFrontPortKinds(t, func(t *testing.T, k frontPortKind, prefix string) {
+		invalid := regexp.MustCompile(`Rear port position doesn't exist`)
+		// Releases before 4.5 reject the request themselves.
+		invalidAtApply := regexp.MustCompile(`Rear port position doesn't exist|Invalid rear port position`)
+		alias := func(position int) string {
+			return fmt.Sprintf("rear_port = netbox_%s.a.id\n  rear_port_position = %d", k.rear, position)
+		}
+		update := planAction(k.address(), plancheck.ResourceActionUpdate)
+		without := strings.Split(k.config(prefix, ""), fmt.Sprintf("resource \"netbox_%s\"", k.resource))[0]
+		k.run(t, prefix,
+			// The rear port is new, so its ID is unknown in the plan.
+			resource.TestStep{Config: k.config(prefix, k.mapped(mapping{1, "a", 5})), ExpectError: invalidAtApply},
+			resource.TestStep{Config: k.config(prefix, alias(5)), PlanOnly: true, ExpectError: invalid},
+			// The rear port exists, and the front port is new.
+			resource.TestStep{Config: without},
+			resource.TestStep{Config: k.config(prefix, k.mapped(mapping{1, "a", 5})), PlanOnly: true, ExpectError: invalid},
+			resource.TestStep{Config: k.config(prefix, k.mapped(mapping{1, "a", 4})), Check: k.checkServer(mapping{1, "a", 4})},
+			// Both exist.
+			resource.TestStep{Config: k.config(prefix, k.mapped(mapping{1, "a", 5})), PlanOnly: true, ExpectError: invalid},
+			resource.TestStep{Config: k.config(prefix, alias(5)), PlanOnly: true, ExpectError: invalid},
+			// The same apply changes the number of positions.
+			resource.TestStep{Config: withPositions(k.config(prefix, k.mapped(mapping{1, "a", 6})), 6), ConfigPlanChecks: update, Check: k.checkServer(mapping{1, "a", 6})},
+			resource.TestStep{Config: withPositions(k.config(prefix, alias(8)), 8), ConfigPlanChecks: update, Check: k.checkServer(mapping{1, "a", 8})},
+			resource.TestStep{Config: withPositions(k.config(prefix, alias(8)), 7), PlanOnly: true, ExpectError: invalid},
+			resource.TestStep{Config: withPositions(k.config(prefix, alias(1)), 1), ConfigPlanChecks: update, Check: k.checkServer(mapping{1, "a", 1})},
+			resource.TestStep{Config: withPositions(k.config(prefix, alias(4)), 4), ConfigPlanChecks: update, Check: k.checkServer(mapping{1, "a", 4})},
+		)
+	})
+}
+
+// A position that is unknown in the plan is checked before the mapping is sent.
+func TestAccFrontPortMappings_rearPortPositionCheckedAtApply(t *testing.T) {
+	forFrontPortKinds(t, func(t *testing.T, k frontPortKind, prefix string) {
+		config := func(position int) string {
+			return fmt.Sprintf(`
+resource "terraform_data" "position" {
+  input            = %[1]d
+  triggers_replace = %[1]d
+}
+`, position) + k.config(prefix, "rear_port = netbox_"+k.rear+".a.id\n  rear_port_position = terraform_data.position.output")
+		}
+		k.run(t, prefix,
+			resource.TestStep{Config: config(3), Check: k.checkServer(mapping{1, "a", 3})},
+			resource.TestStep{Config: config(5), ExpectError: regexp.MustCompile(`Rear port position doesn't exist|Invalid rear port position`)},
+			resource.TestStep{Config: config(4), Check: k.checkServer(mapping{1, "a", 4})},
+		)
+	})
+}
+
+// A front port that was mapped to a missing position by provider 0.2.0 or
+// another client can still be changed otherwise. The plan warns about it.
+func TestAccFrontPortMappings_existingInvalidPosition(t *testing.T) {
+	forFrontPortKinds(t, func(t *testing.T, k frontPortKind, prefix string) {
+		// Before NetBox 4.5 there can't be such a mapping.
+		if !testutil.NetBoxAtLeast(t, 4, 5) {
+			return
+		}
+		var id, rearA int64
+		attrs := "rear_port = netbox_" + k.rear + ".a.id\n  rear_port_position = 9"
+		nine := int32(9)
+		k.run(t, prefix,
+			resource.TestStep{Config: k.config(prefix, k.aliasAttrs()), Check: func(s *terraform.State) (err error) {
+				if id, err = stateID(s, k.address()); err == nil {
+					rearA, err = stateID(s, "netbox_"+k.rear+".a")
+				}
+				return err
+			}},
+			resource.TestStep{
+				PreConfig: func() {
+					client, err := testutil.GetSharedClient()
+					if err == nil {
+						err = k.set(context.Background(), client, id, []netbox.FrontPortMappingRequest{{Position: 1, RearPort: rearA, RearPortPosition: &nine}}, nil)
+					}
+					if err != nil {
+						t.Fatalf("changing the mapping outside Terraform: %v", err)
+					}
+				},
+				Config:           k.config(prefix, attrs),
+				ConfigPlanChecks: planAction(k.address(), plancheck.ResourceActionNoop),
+			},
+			resource.TestStep{Config: k.config(prefix, attrs+"\n  description = \"x\""), ConfigPlanChecks: planAction(k.address(), plancheck.ResourceActionUpdate),
+				Check: k.checkServer(mapping{1, "a", 9})},
+			resource.TestStep{Config: k.config(prefix, k.aliasAttrs()), Check: k.checkServer(mapping{1, "a", 2})},
+		)
+	})
+}
+
+// Positions that are known only during apply can't be mapped twice either.
+// NetBox 4.7 would drop one of two mappings of a front port position.
+func TestAccFrontPortMappings_duplicatesAtApply(t *testing.T) {
+	forFrontPortKinds(t, func(t *testing.T, k frontPortKind, prefix string) {
+		config := func(trigger, position, rearPosition string) string {
+			return fmt.Sprintf(`
+resource "terraform_data" "one" {
+  input            = 1
+  triggers_replace = %q
+}
+`, trigger) + k.config(prefix, fmt.Sprintf(`
+  rear_ports = [
+    { position = 1, rear_port = netbox_%[1]s.a.id, rear_port_position = 1 },
+    { position = %[2]s, rear_port = netbox_%[1]s.a.id, rear_port_position = %[3]s },
+  ]`, k.rear, position, rearPosition))
+		}
+		const one = "terraform_data.one.output"
+		// Before NetBox 4.5 there can be only one mapping.
+		k.run(t, prefix,
+			resource.TestStep{Config: config("a", "2", one), ExpectError: regexp.MustCompile(`Duplicate rear port position|Requires NetBox`)},
+			resource.TestStep{Config: config("b", one, "2"), ExpectError: regexp.MustCompile(`Duplicate front port position|Requires NetBox`)},
+		)
+	})
+}
+
+// A template can refer to rear port templates by name.
+func TestAccFrontPortTemplateMappings_byNamePositionDoesNotExist(t *testing.T) {
+	t.Parallel()
+	k := frontPortKinds[1]
+	prefix := testutil.RandomSlug("tf-test-map")
+	byName := func(position int) string {
+		return fmt.Sprintf("rear_ports = [{ position = 1, rear_port = netbox_rear_port_template.a.name, rear_port_position = %d }]", position)
+	}
+	update := planAction(k.address(), plancheck.ResourceActionUpdate)
+	k.run(t, prefix,
+		resource.TestStep{Config: k.config(prefix, byName(4)), Check: k.checkServer(mapping{1, "a", 4})},
+		resource.TestStep{Config: k.config(prefix, byName(5)), PlanOnly: true, ExpectError: regexp.MustCompile(`Rear port position doesn't exist`)},
+		resource.TestStep{Config: withPositions(k.config(prefix, byName(5)), 5), ConfigPlanChecks: update, Check: k.checkServer(mapping{1, "a", 5})},
+		// The same apply renames the rear ports.
+		resource.TestStep{Config: strings.Replace(strings.Replace(withPositions(k.config(prefix, byName(5)), 5), `"rear-b"`, `"rear-c"`, 1), `"rear-a"`, `"rear-d"`, 1),
+			Check: k.checkServer(mapping{1, "a", 5})},
+		// The two forms of the reference denote the same rear port, which only shows during apply.
+		resource.TestStep{Config: k.config(prefix, `rear_ports = [
+    { position = 1, rear_port = netbox_rear_port_template.a.name, rear_port_position = 1 },
+    { position = 2, rear_port = netbox_rear_port_template.a.id, rear_port_position = 1 },
+  ]`), ExpectError: regexp.MustCompile(`Duplicate rear port position|Requires NetBox`)},
 	)
 }
