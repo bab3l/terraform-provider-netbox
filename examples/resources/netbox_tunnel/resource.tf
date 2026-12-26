@@ -27,23 +27,17 @@ resource "netbox_tunnel" "test" {
   ]
 
   tags = [
-    {
-      name = "ipsec"
-      slug = "ipsec"
-    },
-    {
-      name = "site-to-site"
-      slug = "site-to-site"
-    }
+    "ipsec",
+    "site-to-site",
   ]
 }
 
 # Optional: seed owned custom fields during import
 import {
   to = netbox_tunnel.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "tunnel_id:text",
       "encryption_algorithm:text",

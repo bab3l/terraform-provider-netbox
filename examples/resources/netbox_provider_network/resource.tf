@@ -14,14 +14,17 @@ resource "netbox_provider_network" "test" {
   custom_fields = [
     {
       name  = "network_tier"
+      type  = "text"
       value = "tier-1"
     },
     {
       name  = "asn"
+      type  = "integer"
       value = "65001"
     },
     {
       name  = "ipv6_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -35,9 +38,9 @@ resource "netbox_provider_network" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_provider_network.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "network_tier:text",
       "asn:integer",

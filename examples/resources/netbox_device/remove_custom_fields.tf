@@ -43,10 +43,12 @@ resource "netbox_device" "explicit_removal" {
   custom_fields = [
     {
       name  = "environment"
+      type  = "text"
       value = "" # Empty value removes this field from NetBox
     },
     {
       name  = "cost_center"
+      type  = "text"
       value = "CC-12345"
     }
   ]

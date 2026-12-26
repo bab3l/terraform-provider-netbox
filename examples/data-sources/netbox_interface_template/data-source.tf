@@ -31,11 +31,6 @@ output "interface_template_type" {
   description = "The interface type (e.g., 1000base-t, sfp-plus)"
 }
 
-output "interface_template_mtu" {
-  value       = data.netbox_interface_template.by_device_type.mtu
-  description = "Maximum transmission unit (MTU) for this interface"
-}
-
 output "interface_template_enabled" {
   value       = data.netbox_interface_template.by_device_type.enabled
   description = "Whether this interface is enabled by default"
