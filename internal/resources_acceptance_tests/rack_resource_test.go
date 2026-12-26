@@ -906,18 +906,19 @@ resource "netbox_rack" "test" {
 			},
 			"invalid_status": {
 				Config: func() string {
-					return `
+					// NetBox rejects the value, so the other objects are created first.
+					return fmt.Sprintf(`
 resource "netbox_site" "test" {
-  name = "Test Site"
-  slug = "test-site"
+  name = %q
+  slug = %q
 }
 
 resource "netbox_rack" "test" {
-  name   = "Test Rack"
+  name   = %q
   site   = netbox_site.test.id
   status = "invalid_status"
 }
-`
+`, testutil.RandomName("tf-test-invalid-site"), testutil.RandomSlug("tf-test-invalid-site"), testutil.RandomName("tf-test-invalid-rack"))
 				},
 				ExpectedError: testutil.ErrPatternInvalidEnum,
 			},

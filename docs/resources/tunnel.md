@@ -76,7 +76,7 @@ import {
 - `description` (String) Description of the tunnel.
 - `group` (String) ID of the tunnel group this tunnel belongs to.
 - `ipsec_profile` (String) ID of the IPSec profile for this tunnel (required for IPSec encapsulation types).
-- `status` (String) Operational status of the tunnel. Valid values: `planned`, `active`, `disabled`.
+- `status` (String) Operational status of the tunnel. Valid values: `planned`, `active`, `disabled`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID of the tenant this tunnel belongs to.
 - `tunnel_id` (Number) Tunnel identifier (numeric ID used by the tunnel protocol).

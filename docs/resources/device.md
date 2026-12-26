@@ -116,7 +116,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `cluster` (String) ID or name of the cluster this device belongs to.
 - `comments` (String) Additional comments or notes about the device. Supports Markdown formatting.
@@ -133,7 +133,7 @@ import {
 - `position` (Number) Position in the rack (in rack units from the bottom). Must be a positive number.
 - `rack` (String) ID or name of the rack where this device is mounted.
 - `serial` (String) Serial number, assigned by the manufacturer.
-- `status` (String) Operational status of the device. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `inventory`, `decommissioning`.
+- `status` (String) Operational status of the device. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `inventory`, `decommissioning`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this device.
 - `vc_position` (Number) Position within a virtual chassis (0-255).

@@ -106,10 +106,7 @@ func (r *CircuitGroupAssignmentResource) Schema(ctx context.Context, req resourc
 			},
 			"priority": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "The priority of this member within the group. Valid values are: " + choices.List(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues) + ".",
-				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues, ""),
-				},
+				MarkdownDescription: "The priority of this member within the group. Valid values are: " + choices.ExtensibleList(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues) + ".",
 			},
 		},
 	}

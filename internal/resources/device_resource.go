@@ -17,6 +17,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -126,20 +127,17 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the device. Valid values: " + choices.List(netbox.AllowedDeviceStatusValueEnumValues) + ".",
+				MarkdownDescription: "Operational status of the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
 				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedDeviceStatusValueEnumValues),
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.List(netbox.AllowedDeviceAirflowValueEnumValues) + ".",
+				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceAirflowValueEnumValues) + ".",
 				Optional:            true,
-				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedDeviceAirflowValueEnumValues, ""),
-				},
 			},
 			"vc_position": schema.Int64Attribute{
 				MarkdownDescription: "Position within a virtual chassis (0-255).",

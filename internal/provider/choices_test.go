@@ -36,17 +36,7 @@ func TestAcceptedValuesAreKept(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	attributes := map[string]schema.Attribute{}
-	for _, newResource := range (&NetboxProvider{}).Resources(ctx) {
-		r := newResource()
-		var meta resource.MetadataResponse
-		r.Metadata(ctx, resource.MetadataRequest{ProviderTypeName: "netbox"}, &meta)
-		var resp resource.SchemaResponse
-		r.Schema(ctx, resource.SchemaRequest{}, &resp)
-		for name, attribute := range resp.Schema.Attributes {
-			attributes[meta.TypeName+"."+name] = attribute
-		}
-	}
+	attributes := resourceAttributes()
 
 	for name, values := range accepted {
 		for _, value := range values {
@@ -73,6 +63,74 @@ func TestAcceptedValuesAreKept(t *testing.T) {
 				}
 			default:
 				t.Errorf("%s: the schema has no string or integer attribute of this name (%T)", name, attribute)
+			}
+		}
+	}
+}
+
+// resourceAttributes returns the top-level attributes of all resources by
+// "netbox_type.attribute".
+func resourceAttributes() map[string]schema.Attribute {
+	ctx := context.Background()
+	attributes := map[string]schema.Attribute{}
+	for _, newResource := range (&NetboxProvider{}).Resources(ctx) {
+		r := newResource()
+		var meta resource.MetadataResponse
+		r.Metadata(ctx, resource.MetadataRequest{ProviderTypeName: "netbox"}, &meta)
+		var resp resource.SchemaResponse
+		r.Schema(ctx, resource.SchemaRequest{}, &resp)
+		for name, attribute := range resp.Schema.Attributes {
+			attributes[meta.TypeName+"."+name] = attribute
+		}
+	}
+	return attributes
+}
+
+// TestExtensibleChoicesHaveNoValueList covers every string attribute whose NetBox
+// choice set has a key, which lets administrators add values to it with
+// FIELD_CHOICES. The provider can't know those values, so it must not reject any.
+// Whether it accepts an empty string is recorded because that must not change.
+func TestExtensibleChoicesHaveNoValueList(t *testing.T) {
+	ctx := context.Background()
+	attributes := resourceAttributes()
+	for name, acceptsEmpty := range map[string]bool{
+		"netbox_circuit.status":                    false,
+		"netbox_circuit_group_assignment.priority": true,
+		"netbox_cluster.status":                    true,
+		"netbox_device.airflow":                    true,
+		"netbox_device.status":                     false,
+		"netbox_device_type.airflow":               true,
+		"netbox_ip_address.status":                 true,
+		"netbox_ip_range.status":                   true,
+		"netbox_journal_entry.kind":                true,
+		"netbox_location.status":                   false,
+		"netbox_module.status":                     true,
+		"netbox_module_type.airflow":               true,
+		"netbox_power_feed.status":                 true,
+		"netbox_prefix.status":                     true,
+		"netbox_rack.airflow":                      false,
+		"netbox_rack.status":                       false,
+		"netbox_site.status":                       false,
+		"netbox_tunnel.status":                     false,
+		"netbox_virtual_device_context.status":     false,
+		"netbox_virtual_machine.status":            true,
+		"netbox_vlan.status":                       true,
+		"netbox_wireless_lan.status":               true,
+	} {
+		attribute, ok := attributes[name].(schema.StringAttribute)
+		if !ok {
+			t.Errorf("%s: the schema has no string attribute of this name", name)
+			continue
+		}
+		for value, want := range map[string]bool{"added-by-an-administrator": true, "": acceptsEmpty} {
+			accepted := true
+			for _, v := range attribute.Validators {
+				var resp validator.StringResponse
+				v.ValidateString(ctx, validator.StringRequest{ConfigValue: types.StringValue(value)}, &resp)
+				accepted = accepted && !resp.Diagnostics.HasError()
+			}
+			if accepted != want {
+				t.Errorf("%s accepts %q: %v, want %v", name, value, accepted, want)
 			}
 		}
 	}
