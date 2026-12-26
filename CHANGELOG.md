@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.2 (2026-12-26)
 
 Supports NetBox 4.1, as before. No schema changes.
 
@@ -8,15 +8,16 @@ Supports NetBox 4.1, as before. No schema changes.
 - **go-netbox v0.1.8:** the API client's debug logging no longer includes the API token. The provider never turns that logging on, so 0.1.x users were not exposed; this keeps the dependency free of the flaw.
 
 ### Fixed
+- **Updating a device no longer removes it from its virtual chassis.** Any change to a `netbox_device` cleared its virtual chassis, which the resource has no attribute for, without showing it in the plan. In the same way, an update cleared the config template of a `netbox_platform` and the module of a `netbox_module_bay`, and made the provider's API user the author of a `netbox_journal_entry`. These values are now left alone. Removing `vc_position` from a device's configuration still takes the device out of its virtual chassis, because a member must have a position.
+  *What to do:* check in NetBox whether devices that Terraform updated are still in their virtual chassis. The provider can't restore what earlier updates cleared; NetBox's change log shows the old values.
 - **A slug or name that starts with digits is no longer read as an ID.** The device type slug `9200-switch` was looked up as ID 9200, which caused an error or a reference to the wrong object. This affected references in resources and data sources that accept a name.
   *What to do:* run `terraform plan`. If an apply failed earlier with "Provider produced inconsistent result after apply" because of this, the object in NetBox refers to the wrong object, and the plan shows the correction, such as `device_type = "9200" -> "9200-switch"`. A resource that was being created at the time is tainted, so the plan replaces it; to update it in place where possible, run `terraform untaint` on it first. Data sources can now return a different (the right) object.
 - **Integer custom field values of 1000000 or more** no longer fail with "Provider produced inconsistent result after apply". The provider read the value back as `1e+06`.
 - **Import IDs and data source `id` values** with other characters after the number are rejected. They were cut off at the first non-digit.
 - **`netbox_l2vpn` route targets, and `parent`, `bridge` and `lag` of `netbox_interface`:** a value that isn't an ID is an error. It used to be left out, or cut off: the route target `65000:1` became ID 65000.
-- **Updating a device no longer removes it from its virtual chassis.** Any change to a `netbox_device` cleared its virtual chassis, which the resource has no attribute for, without showing it in the plan. In the same way, an update cleared the config template of a `netbox_platform` and the module of a `netbox_module_bay`, and made the provider's API user the author of a `netbox_journal_entry`. These values are now left alone. Removing `vc_position` from a device's configuration still takes the device out of its virtual chassis, because a member must have a position.
-  *What to do:* check in NetBox whether devices that Terraform updated are still in their virtual chassis. The provider can't restore what earlier updates cleared; NetBox's change log shows the old values.
 
 ### Changed
+- Partial updates (`PATCH`) are retried after a `502`, `503` or `504` response or a connection error, as other updates already were.
 - When a reference that is only digits matches no object, the error explains that such a value is always read as an ID. If an object's slug or name is only digits, reference it by its ID.
 
 ## v0.1.1 (2026-12-20)

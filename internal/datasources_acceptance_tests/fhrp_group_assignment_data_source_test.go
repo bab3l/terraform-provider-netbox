@@ -16,7 +16,7 @@ func TestAccFHRPGroupAssignmentDataSource_IDPreservation(t *testing.T) {
 	manufacturerSlug := acctest.RandomWithPrefix("mfg-id")
 	deviceSlug := acctest.RandomWithPrefix("device-id")
 	interfaceName := acctest.RandomWithPrefix("eth-id")
-	groupID := acctest.RandIntRange(1, 4094)
+	groupID := testutil.RandomFHRPGroupID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
@@ -52,7 +52,7 @@ func TestAccFHRPGroupAssignmentDataSource_byID(t *testing.T) {
 	manufacturerSlug := acctest.RandomWithPrefix("mfg")
 	deviceSlug := acctest.RandomWithPrefix("device")
 	interfaceName := acctest.RandomWithPrefix("eth")
-	groupID := acctest.RandIntRange(1, 4094)
+	groupID := testutil.RandomFHRPGroupID()
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
@@ -82,7 +82,7 @@ func TestAccFHRPGroupAssignmentDataSource_byID(t *testing.T) {
 	})
 }
 
-func testAccFHRPGroupAssignmentDataSourceConfig_byID(name, interfaceName string, groupID int) string {
+func testAccFHRPGroupAssignmentDataSourceConfig_byID(name, interfaceName string, groupID int32) string {
 	return fmt.Sprintf(`
 resource "netbox_site" "test" {
   name = "%s-site"
