@@ -72,6 +72,27 @@ resource "netbox_prefix" "example" {
 }
 ```
 
+A front port's `rear_ports` is a list of mappings, and each one needs all three values:
+
+```terraform
+resource "netbox_front_port" "example" {
+  device = netbox_device.example.id
+  name   = "front1"
+  type   = "8p8c"
+
+  # Before: rear_port = netbox_rear_port.example.id and rear_port_position = 2
+  rear_ports = [
+    {
+      position           = 1
+      rear_port          = netbox_rear_port.example.id
+      rear_port_position = 2
+    }
+  ]
+}
+```
+
+If you also change a rear port from its name to its ID here, or the other way round, the plan shows an in-place update that changes nothing in NetBox.
+
 If someone changes such an object in NetBox so that the old attribute can't describe it, the plan shows the difference, and applying it goes back to what the configuration says. For example, a contact configured with `group` loses groups that were added in NetBox. List them all in `groups` to keep them.
 
 ## What the first plan can show
