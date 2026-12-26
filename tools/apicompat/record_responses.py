@@ -41,7 +41,7 @@ class NetBox:
     def call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers={
-            "Authorization": "Token " + self.token,
+            "Authorization": ("Bearer " if self.token.startswith("nbt_") else "Token ") + self.token,  # v2 or v1 token
             "Content-Type": "application/json",
             "Accept": "application/json",
         })

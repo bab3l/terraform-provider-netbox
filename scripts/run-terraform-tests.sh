@@ -205,6 +205,15 @@ DELETION_ORDER=(
     "netbox_inventory_item_role"
 )
 
+# The Authorization header for NETBOX_API_TOKEN: Bearer for v2 tokens (NetBox
+# 4.5+), Token for v1 tokens, as the provider does.
+auth_header() {
+    case "$NETBOX_API_TOKEN" in
+        nbt_*) printf 'Authorization: Bearer %s' "$NETBOX_API_TOKEN" ;;
+        *)     printf 'Authorization: Token %s' "$NETBOX_API_TOKEN" ;;
+    esac
+}
+
 # Find resource in NetBox by name
 find_netbox_resource() {
     local endpoint="$1"
@@ -216,7 +225,7 @@ find_netbox_resource() {
 
     local url="${NETBOX_SERVER_URL}${endpoint}?${name_field}=${encoded_value}"
     local response
-    response=$(curl -sf -H "Authorization: Token $NETBOX_API_TOKEN" "$url" 2>/dev/null)
+    response=$(curl -sf -H "$(auth_header)" "$url" 2>/dev/null)
 
     if [ $? -eq 0 ] && [ -n "$response" ]; then
         echo "$response" | jq -r '.results[].id' 2>/dev/null
@@ -229,7 +238,7 @@ delete_netbox_resource() {
     local id="$2"
 
     local url="${NETBOX_SERVER_URL}${endpoint}${id}/"
-    if curl -sf -X DELETE -H "Authorization: Token $NETBOX_API_TOKEN" "$url" > /dev/null 2>&1; then
+    if curl -sf -X DELETE -H "$(auth_header)" "$url" > /dev/null 2>&1; then
         return 0
     fi
     return 1
@@ -371,7 +380,7 @@ check_environment() {
     fi
 
     # Check Netbox connectivity
-    if ! curl -sf -H "Authorization: Token $NETBOX_API_TOKEN" "$NETBOX_SERVER_URL/api/" > /dev/null 2>&1; then
+    if ! curl -sf -H "$(auth_header)" "$NETBOX_SERVER_URL/api/" > /dev/null 2>&1; then
         log_error "Cannot connect to Netbox API at $NETBOX_SERVER_URL"
         log_info "Make sure Netbox is running: docker-compose up -d"
         exit 1
