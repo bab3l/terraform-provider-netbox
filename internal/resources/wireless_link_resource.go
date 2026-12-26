@@ -9,7 +9,6 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
-	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
@@ -172,30 +171,22 @@ func (r *WirelessLinkResource) Configure(ctx context.Context, req resource.Confi
 	r.client = client
 }
 
-// lookupInterfaceBrief looks up an interface by ID and returns a BriefInterfaceRequest.
-func (r *WirelessLinkResource) lookupInterfaceBrief(ctx context.Context, interfaceID string) (*netbox.BriefInterfaceRequest, diag.Diagnostics) {
+// lookupInterface checks that an interface exists and returns its ID.
+func (r *WirelessLinkResource) lookupInterface(ctx context.Context, interfaceID string) (int64, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	id, err := utils.ParseID(interfaceID)
 	if err != nil {
 		diags.AddError("Invalid Interface ID", fmt.Sprintf("Interface ID must be a number, got: %s", interfaceID))
-		return nil, diags
+		return 0, diags
 	}
 	iface, httpResp, err := r.client.DcimAPI.DcimInterfacesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		diags.AddError("Error Looking Up Interface",
 			utils.FormatAPIError(fmt.Sprintf("lookup interface ID %d", id), err, httpResp))
-		return nil, diags
+		return 0, diags
 	}
-	device := iface.GetDevice()
-
-	// BriefDeviceRequest uses NullableString for Name
-	briefDeviceRequest := netbox.BriefDeviceRequest{}
-	briefDeviceRequest.SetName(device.GetName())
-	netboxlookup.SetBriefID(&briefDeviceRequest, device.GetId())
-	briefInterfaceRequest := netbox.NewBriefInterfaceRequest(briefDeviceRequest, iface.GetName())
-	netboxlookup.PinBriefToID(briefInterfaceRequest, iface)
-	return briefInterfaceRequest, diags
+	return iface.GetId(), diags
 }
 
 // Create creates the resource.
@@ -211,21 +202,21 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 	})
 
 	// Look up interface A
-	interfaceA, diags := r.lookupInterfaceBrief(ctx, data.InterfaceA.ValueString())
+	interfaceA, diags := r.lookupInterface(ctx, data.InterfaceA.ValueString())
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Look up interface B
-	interfaceB, diags := r.lookupInterfaceBrief(ctx, data.InterfaceB.ValueString())
+	interfaceB, diags := r.lookupInterface(ctx, data.InterfaceB.ValueString())
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Build the request
-	request := netbox.NewWritableWirelessLinkRequest(*interfaceA, *interfaceB)
+	request := netbox.NewWritableWirelessLinkRequest(interfaceA, interfaceB)
 
 	// Set optional fields
 	if !data.SSID.IsNull() && !data.SSID.IsUnknown() {
@@ -234,7 +225,7 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 	}
 
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
-		status := netbox.CableStatusValue(data.Status.ValueString())
+		status := netbox.WirelessLinkStatusValue(data.Status.ValueString())
 
 		request.Status = &status
 	}
@@ -252,24 +243,19 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 				utils.FormatAPIError(fmt.Sprintf("lookup tenant ID %d", tenantID), err, httpResp))
 			return
 		}
-		tenantRequest := netbox.BriefTenantRequest{
-			Name: tenant.GetName(),
-			Slug: tenant.GetSlug(),
-		}
-		netboxlookup.PinBriefToID(&tenantRequest, tenant)
-		request.Tenant = *netbox.NewNullableBriefTenantRequest(&tenantRequest)
+		request.SetTenant(tenant.GetId())
 	} else if data.Tenant.IsNull() {
 		request.SetTenantNil()
 	}
 
 	if !data.AuthType.IsNull() && !data.AuthType.IsUnknown() {
-		authType := netbox.AuthenticationType1(data.AuthType.ValueString())
-		request.AuthType = &authType
+		authType := netbox.WirelessLinkAuthTypeValue(data.AuthType.ValueString())
+		request.AuthType = *netbox.NewNullableWirelessLinkAuthTypeValue(&authType)
 	}
 
 	if !data.AuthCipher.IsNull() && !data.AuthCipher.IsUnknown() {
-		authCipher := netbox.AuthenticationCipher(data.AuthCipher.ValueString())
-		request.AuthCipher = &authCipher
+		authCipher := netbox.WirelessLinkAuthCipherValue(data.AuthCipher.ValueString())
+		request.AuthCipher = *netbox.NewNullableWirelessLinkAuthCipherValue(&authCipher)
 	}
 
 	if !data.AuthPSK.IsNull() && !data.AuthPSK.IsUnknown() {
@@ -283,8 +269,8 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 	}
 
 	if !data.DistanceUnit.IsNull() && !data.DistanceUnit.IsUnknown() {
-		distanceUnit := netbox.PatchedWritableWirelessLinkRequestDistanceUnit(data.DistanceUnit.ValueString())
-		request.DistanceUnit = &distanceUnit
+		distanceUnit := netbox.WirelessLinkDistanceUnitValue(data.DistanceUnit.ValueString())
+		request.DistanceUnit = *netbox.NewNullableWirelessLinkDistanceUnitValue(&distanceUnit)
 	}
 
 	// Store plan values for filter-to-owned pattern
@@ -407,21 +393,21 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	})
 
 	// Look up interface A
-	interfaceA, diags := r.lookupInterfaceBrief(ctx, plan.InterfaceA.ValueString())
+	interfaceA, diags := r.lookupInterface(ctx, plan.InterfaceA.ValueString())
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Look up interface B
-	interfaceB, diags := r.lookupInterfaceBrief(ctx, plan.InterfaceB.ValueString())
+	interfaceB, diags := r.lookupInterface(ctx, plan.InterfaceB.ValueString())
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Build the request
-	request := netbox.NewWritableWirelessLinkRequest(*interfaceA, *interfaceB)
+	request := netbox.NewWritableWirelessLinkRequest(interfaceA, interfaceB)
 
 	// Set optional fields (same as Create)
 	if !plan.SSID.IsNull() && !plan.SSID.IsUnknown() {
@@ -432,7 +418,7 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
-		status := netbox.CableStatusValue(plan.Status.ValueString())
+		status := netbox.WirelessLinkStatusValue(plan.Status.ValueString())
 		request.Status = &status
 	}
 
@@ -449,19 +435,14 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 				utils.FormatAPIError(fmt.Sprintf("lookup tenant ID %d", tenantID), err, httpResp))
 			return
 		}
-		tenantRequest := netbox.BriefTenantRequest{
-			Name: tenant.GetName(),
-			Slug: tenant.GetSlug(),
-		}
-		netboxlookup.PinBriefToID(&tenantRequest, tenant)
-		request.Tenant = *netbox.NewNullableBriefTenantRequest(&tenantRequest)
+		request.SetTenant(tenant.GetId())
 	} else if plan.Tenant.IsNull() {
 		request.SetTenantNil()
 	}
 
 	if !plan.AuthType.IsNull() && !plan.AuthType.IsUnknown() {
-		authType := netbox.AuthenticationType1(plan.AuthType.ValueString())
-		request.AuthType = &authType
+		authType := netbox.WirelessLinkAuthTypeValue(plan.AuthType.ValueString())
+		request.AuthType = *netbox.NewNullableWirelessLinkAuthTypeValue(&authType)
 	} else if plan.AuthType.IsNull() && !state.AuthType.IsNull() {
 		if request.AdditionalProperties == nil {
 			request.AdditionalProperties = make(map[string]interface{})
@@ -470,8 +451,8 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	if !plan.AuthCipher.IsNull() && !plan.AuthCipher.IsUnknown() {
-		authCipher := netbox.AuthenticationCipher(plan.AuthCipher.ValueString())
-		request.AuthCipher = &authCipher
+		authCipher := netbox.WirelessLinkAuthCipherValue(plan.AuthCipher.ValueString())
+		request.AuthCipher = *netbox.NewNullableWirelessLinkAuthCipherValue(&authCipher)
 	} else if plan.AuthCipher.IsNull() && !state.AuthCipher.IsNull() {
 		if request.AdditionalProperties == nil {
 			request.AdditionalProperties = make(map[string]interface{})
@@ -500,8 +481,8 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	if !plan.DistanceUnit.IsNull() && !plan.DistanceUnit.IsUnknown() {
-		distanceUnit := netbox.PatchedWritableWirelessLinkRequestDistanceUnit(plan.DistanceUnit.ValueString())
-		request.DistanceUnit = &distanceUnit
+		distanceUnit := netbox.WirelessLinkDistanceUnitValue(plan.DistanceUnit.ValueString())
+		request.DistanceUnit = *netbox.NewNullableWirelessLinkDistanceUnitValue(&distanceUnit)
 	} else if plan.DistanceUnit.IsNull() && !state.DistanceUnit.IsNull() {
 		if request.AdditionalProperties == nil {
 			request.AdditionalProperties = make(map[string]interface{})

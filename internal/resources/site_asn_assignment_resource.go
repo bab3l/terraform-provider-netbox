@@ -101,7 +101,7 @@ func (r *SiteASNAssignmentResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	siteID, diags := netboxlookup.GenericLookupID(ctx, data.Site.ValueString(), netboxlookup.SiteLookupConfig(r.client), func(s *netbox.Site) int32 {
+	siteID, diags := netboxlookup.GenericLookupID(ctx, data.Site.ValueString(), netboxlookup.SiteLookupConfig(r.client), func(s *netbox.Site) int64 {
 		return s.GetId()
 	})
 	resp.Diagnostics.Append(diags...)
@@ -238,12 +238,12 @@ func (r *SiteASNAssignmentResource) ImportState(ctx context.Context, req resourc
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("asn"), parts[1])...)
 }
 
-func (r *SiteASNAssignmentResource) parseIDs(ctx context.Context, data SiteASNAssignmentResourceModel, diags *diag.Diagnostics) (int32, int32, bool) {
-	var siteID int32
-	var asnID int32
+func (r *SiteASNAssignmentResource) parseIDs(ctx context.Context, data SiteASNAssignmentResourceModel, diags *diag.Diagnostics) (int64, int64, bool) {
+	var siteID int64
+	var asnID int64
 
 	if !data.Site.IsNull() && !data.Site.IsUnknown() {
-		resolvedID, lookupDiags := netboxlookup.GenericLookupID(ctx, data.Site.ValueString(), netboxlookup.SiteLookupConfig(r.client), func(s *netbox.Site) int32 {
+		resolvedID, lookupDiags := netboxlookup.GenericLookupID(ctx, data.Site.ValueString(), netboxlookup.SiteLookupConfig(r.client), func(s *netbox.Site) int64 {
 			return s.GetId()
 		})
 		diags.Append(lookupDiags...)
@@ -289,7 +289,7 @@ func (r *SiteASNAssignmentResource) parseIDs(ctx context.Context, data SiteASNAs
 	return siteID, asnID, true
 }
 
-func (r *SiteASNAssignmentResource) updateSiteASNs(ctx context.Context, siteID int32, asnID int32, add bool, diags *diag.Diagnostics) {
+func (r *SiteASNAssignmentResource) updateSiteASNs(ctx context.Context, siteID int64, asnID int64, add bool, diags *diag.Diagnostics) {
 	site, httpResp, err := r.client.DcimAPI.DcimSitesRetrieve(ctx, siteID).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -300,7 +300,7 @@ func (r *SiteASNAssignmentResource) updateSiteASNs(ctx context.Context, siteID i
 		return
 	}
 
-	asnIDs := make([]int32, 0, len(site.GetAsns()))
+	asnIDs := make([]int64, 0, len(site.GetAsns()))
 	found := false
 	for _, asn := range site.GetAsns() {
 		id := asn.GetId()
@@ -337,7 +337,7 @@ func (r *SiteASNAssignmentResource) updateSiteASNs(ctx context.Context, siteID i
 	})
 }
 
-func siteHasASN(site *netbox.Site, asnID int32) bool {
+func siteHasASN(site *netbox.Site, asnID int64) bool {
 	if site == nil {
 		return false
 	}

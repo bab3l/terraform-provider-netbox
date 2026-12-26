@@ -404,7 +404,7 @@ func CheckVLANDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -459,7 +459,7 @@ func CheckASNDestroy(s *terraform.State) error {
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
 				//nolint:gosec // Safe conversion - ID is from Terraform state, not user input
-				_, resp, err := client.IpamAPI.IpamAsnsRetrieve(ctx, int32(idInt)).Execute()
+				_, resp, err := client.IpamAPI.IpamAsnsRetrieve(ctx, idInt).Execute()
 
 				if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -505,7 +505,7 @@ func CheckAggregateDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -555,7 +555,7 @@ func CheckPrefixDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -605,7 +605,7 @@ func CheckIPAddressDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -823,7 +823,7 @@ func CheckFHRPGroupDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.IpamAPI.IpamFhrpGroupsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.IpamAPI.IpamFhrpGroupsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1241,7 +1241,7 @@ func CheckCircuitGroupAssignmentDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.CircuitsAPI.CircuitsCircuitGroupAssignmentsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.CircuitsAPI.CircuitsCircuitGroupAssignmentsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1659,7 +1659,7 @@ func CheckTunnelTerminationDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.VpnAPI.VpnTunnelTerminationsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.VpnAPI.VpnTunnelTerminationsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1909,7 +1909,7 @@ func CheckVMInterfaceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -2075,7 +2075,7 @@ func CheckWirelessLinkDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.WirelessAPI.WirelessWirelessLinksRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.WirelessAPI.WirelessWirelessLinksRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -2233,7 +2233,7 @@ func CheckJournalEntryDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.ExtrasAPI.ExtrasJournalEntriesRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.ExtrasAPI.ExtrasJournalEntriesRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -2287,7 +2287,7 @@ func CheckCustomFieldChoiceSetDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.ExtrasAPI.ExtrasCustomFieldChoiceSetsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.ExtrasAPI.ExtrasCustomFieldChoiceSetsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -2341,7 +2341,7 @@ func CheckCustomLinkDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.ExtrasAPI.ExtrasCustomLinksRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.ExtrasAPI.ExtrasCustomLinksRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -2488,7 +2488,7 @@ func CheckEventRuleDestroy(s *terraform.State) error {
 
 		// Try to retrieve the event rule by ID
 		//nolint:gosec // ID from Terraform state is always a valid positive integer
-		_, resp, err := client.ExtrasAPI.ExtrasEventRulesRetrieve(ctx, int32(id)).Execute()
+		_, resp, err := client.ExtrasAPI.ExtrasEventRulesRetrieve(ctx, int64(id)).Execute()
 		if err != nil {
 			// If 404, the resource is destroyed (expected)
 			if resp != nil && resp.StatusCode == http.StatusNotFound {
@@ -2536,7 +2536,7 @@ func CheckNotificationGroupDestroy(s *terraform.State) error {
 
 		// Try to retrieve the notification group by ID
 		//nolint:gosec // ID from Terraform state is always a valid positive integer
-		_, resp, err := client.ExtrasAPI.ExtrasNotificationGroupsRetrieve(ctx, int32(id)).Execute()
+		_, resp, err := client.ExtrasAPI.ExtrasNotificationGroupsRetrieve(ctx, int64(id)).Execute()
 		if err != nil {
 			// If 404, the resource is destroyed (expected)
 			if resp != nil && resp.StatusCode == http.StatusNotFound {

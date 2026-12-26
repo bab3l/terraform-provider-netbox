@@ -29,7 +29,7 @@ type FHRPGroupDataSource struct {
 
 // FHRPGroupDataSourceModel describes the data source data model.
 type FHRPGroupDataSourceModel struct {
-	ID           types.Int32  `tfsdk:"id"`
+	ID           types.Int64  `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
 	Protocol     types.String `tfsdk:"protocol"`
 	GroupID      types.Int32  `tfsdk:"group_id"`
@@ -50,7 +50,7 @@ func (d *FHRPGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about an FHRP (First Hop Redundancy Protocol) group in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the FHRP group. Use for lookup when specified.",
 				Optional:            true,
 				Computed:            true,
@@ -118,7 +118,7 @@ func (d *FHRPGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	// Lookup by ID if provided
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
-		id := data.ID.ValueInt32()
+		id := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Looking up FHRP group by ID", map[string]interface{}{
 			"id": id,
 		})
@@ -178,7 +178,7 @@ func (d *FHRPGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	}
 
 	// Map response to state
-	data.ID = types.Int32Value(fhrpGroup.GetId())
+	data.ID = types.Int64Value(fhrpGroup.GetId())
 	data.Protocol = types.StringValue(string(fhrpGroup.Protocol))
 	data.GroupID = types.Int32Value(fhrpGroup.GetGroupId())
 
@@ -190,8 +190,8 @@ func (d *FHRPGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	}
 
 	// Auth Type
-	if fhrpGroup.AuthType != nil {
-		authTypeValue := string(*fhrpGroup.AuthType)
+	if authType := fhrpGroup.AuthType.Get(); authType != nil {
+		authTypeValue := string(*authType)
 		if authTypeValue != "" {
 			data.AuthType = types.StringValue(authTypeValue)
 		} else {
@@ -226,7 +226,7 @@ func (d *FHRPGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, fhrpGroup.HasCustomFields(), fhrpGroup.GetCustomFields(), &resp.Diagnostics)
 
 	tflog.Debug(ctx, "Read FHRP group", map[string]interface{}{
-		"id":       data.ID.ValueInt32(),
+		"id":       data.ID.ValueInt64(),
 		"protocol": data.Protocol.ValueString(),
 		"group_id": data.GroupID.ValueInt32(),
 	})

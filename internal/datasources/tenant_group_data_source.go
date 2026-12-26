@@ -84,7 +84,7 @@ func (d *TenantGroupDataSource) Read(ctx context.Context, req datasource.ReadReq
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
 		tflog.Debug(ctx, "Reading tenant group by ID", map[string]interface{}{"id": data.ID.ValueString()})
-		tenantGroupIDInt := utils.ParseInt32FromString(data.ID.ValueString())
+		tenantGroupIDInt := utils.ParseIDFromString(data.ID.ValueString())
 		if tenantGroupIDInt == 0 {
 			resp.Diagnostics.AddError("Invalid Tenant Group ID", "Tenant Group ID must be a number.")
 			return

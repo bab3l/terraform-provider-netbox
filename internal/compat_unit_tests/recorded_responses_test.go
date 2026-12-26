@@ -23,7 +23,7 @@ import (
 
 // apiObject is what every NetBox model the provider reads has in common.
 type apiObject interface {
-	GetId() int32
+	GetId() int64
 	GetDisplay() string
 }
 
@@ -110,7 +110,7 @@ func TestRecordedResponsesDecode(t *testing.T) {
 					t.Fatalf("decoding the NetBox %s response failed: %v", series, err)
 				}
 				var raw struct {
-					ID      int32  `json:"id"`
+					ID      int64  `json:"id"`
 					Display string `json:"display"`
 				}
 				if err := json.Unmarshal(data, &raw); err != nil {
@@ -147,13 +147,14 @@ func TestRecordedFrontPortRearPort(t *testing.T) {
 		if err := json.Unmarshal(load(t, series, "front_port"), &front); err != nil {
 			t.Fatalf("NetBox %s: %v", series, err)
 		}
-		rear := front.GetRearPort()
+		rear := utils.GetLegacyObject(front.AdditionalProperties, "rear_port")
+		position, _ := utils.GetLegacyInt64(front.AdditionalProperties, "rear_port_position")
 		if atLeast(series, 4, 5) {
-			if rear.GetId() != 0 {
+			if rear != nil {
 				t.Errorf("NetBox %s: rear_port id = %d, want none (field removed in 4.5)", series, rear.GetId())
 			}
-		} else if rear.GetId() == 0 || front.GetRearPortPosition() != 1 {
-			t.Errorf("NetBox %s: rear_port id %d position %d, want a rear port at position 1", series, rear.GetId(), front.GetRearPortPosition())
+		} else if rear == nil || rear.GetId() == 0 || position != 1 {
+			t.Errorf("NetBox %s: rear_port %v position %d, want a rear port at position 1", series, rear, position)
 		}
 	}
 }

@@ -216,8 +216,8 @@ func (d *CircuitTerminationDataSource) mapResponseToModel(ctx context.Context, t
 	}
 
 	// Map Site
-	if site, ok := termination.GetSiteOk(); ok && site != nil && site.Id != 0 {
-		data.Site = types.StringValue(fmt.Sprintf("%d", site.Id))
+	if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
+		data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
 		data.SiteName = types.StringValue(site.GetName())
 	} else {
 		data.Site = types.StringNull()
@@ -225,8 +225,8 @@ func (d *CircuitTerminationDataSource) mapResponseToModel(ctx context.Context, t
 	}
 
 	// Map ProviderNetwork
-	if pn, ok := termination.GetProviderNetworkOk(); ok && pn != nil && pn.Id != 0 {
-		data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.Id))
+	if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
+		data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.GetId()))
 	} else {
 		data.ProviderNetwork = types.StringNull()
 	}

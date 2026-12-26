@@ -29,14 +29,14 @@ type PowerOutletTemplateDataSource struct {
 
 // PowerOutletTemplateDataSourceModel describes the data source data model.
 type PowerOutletTemplateDataSourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	DisplayName types.String `tfsdk:"display_name"`
-	DeviceType  types.Int32  `tfsdk:"device_type"`
-	ModuleType  types.Int32  `tfsdk:"module_type"`
+	DeviceType  types.Int64  `tfsdk:"device_type"`
+	ModuleType  types.Int64  `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
 	Label       types.String `tfsdk:"label"`
 	Type        types.String `tfsdk:"type"`
-	PowerPort   types.Int32  `tfsdk:"power_port"`
+	PowerPort   types.Int64  `tfsdk:"power_port"`
 	FeedLeg     types.String `tfsdk:"feed_leg"`
 	Description types.String `tfsdk:"description"`
 }
@@ -51,7 +51,7 @@ func (d *PowerOutletTemplateDataSource) Schema(ctx context.Context, req datasour
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a power outlet template in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power outlet template.",
 				Optional:            true,
 				Computed:            true,
@@ -60,12 +60,12 @@ func (d *PowerOutletTemplateDataSource) Schema(ctx context.Context, req datasour
 				MarkdownDescription: "The display name of the power outlet template.",
 				Computed:            true,
 			},
-			"device_type": schema.Int32Attribute{
+			"device_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"module_type": schema.Int32Attribute{
+			"module_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the module type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -83,7 +83,7 @@ func (d *PowerOutletTemplateDataSource) Schema(ctx context.Context, req datasour
 				MarkdownDescription: "The type of power outlet.",
 				Computed:            true,
 			},
-			"power_port": schema.Int32Attribute{
+			"power_port": schema.Int64Attribute{
 				MarkdownDescription: "The power port template ID that feeds this outlet.",
 				Computed:            true,
 			},
@@ -126,7 +126,7 @@ func (d *PowerOutletTemplateDataSource) Read(ctx context.Context, req datasource
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		templateID := data.ID.ValueInt32()
+		templateID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading power outlet template by ID", map[string]interface{}{
 			"id": templateID,
 		})
@@ -149,12 +149,12 @@ func (d *PowerOutletTemplateDataSource) Read(ctx context.Context, req datasource
 		})
 		listReq := d.client.DcimAPI.DcimPowerOutletTemplatesList(ctx).Name([]string{name})
 		if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
-			deviceTypeID := data.DeviceType.ValueInt32()
-			listReq = listReq.DeviceTypeId([]*int32{&deviceTypeID})
+			deviceTypeID := data.DeviceType.ValueInt64()
+			listReq = listReq.DeviceTypeId([]*int64{&deviceTypeID})
 		}
 		if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
-			moduleTypeID := data.ModuleType.ValueInt32()
-			listReq = listReq.ModuleTypeId([]*int32{&moduleTypeID})
+			moduleTypeID := data.ModuleType.ValueInt64()
+			listReq = listReq.ModuleTypeId([]*int64{&moduleTypeID})
 		}
 		response, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -197,7 +197,7 @@ func (d *PowerOutletTemplateDataSource) Read(ctx context.Context, req datasource
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *PowerOutletTemplateDataSource) mapResponseToModel(template *netbox.PowerOutletTemplate, data *PowerOutletTemplateDataSourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 
 	// Display Name
 	if template.GetDisplay() != "" {
@@ -209,16 +209,16 @@ func (d *PowerOutletTemplateDataSource) mapResponseToModel(template *netbox.Powe
 
 	// Map device type
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
-		data.DeviceType = types.Int32Value(template.DeviceType.Get().Id)
+		data.DeviceType = types.Int64Value(template.DeviceType.Get().Id)
 	} else {
-		data.DeviceType = types.Int32Null()
+		data.DeviceType = types.Int64Null()
 	}
 
 	// Map module type
 	if template.ModuleType.IsSet() && template.ModuleType.Get() != nil {
-		data.ModuleType = types.Int32Value(template.ModuleType.Get().Id)
+		data.ModuleType = types.Int64Value(template.ModuleType.Get().Id)
 	} else {
-		data.ModuleType = types.Int32Null()
+		data.ModuleType = types.Int64Null()
 	}
 
 	// Map label
@@ -237,9 +237,9 @@ func (d *PowerOutletTemplateDataSource) mapResponseToModel(template *netbox.Powe
 
 	// Map power_port
 	if template.PowerPort.IsSet() && template.PowerPort.Get() != nil {
-		data.PowerPort = types.Int32Value(template.PowerPort.Get().Id)
+		data.PowerPort = types.Int64Value(template.PowerPort.Get().Id)
 	} else {
-		data.PowerPort = types.Int32Null()
+		data.PowerPort = types.Int64Null()
 	}
 
 	// Map feed_leg

@@ -98,7 +98,7 @@ func (d *ContactAssignmentDataSource) Read(ctx context.Context, req datasource.R
 		)
 		return
 	}
-	var idInt int32
+	var idInt int64
 	if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",

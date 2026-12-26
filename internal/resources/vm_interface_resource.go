@@ -308,12 +308,12 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 
 	// Mode
 	if utils.IsSet(plan.Mode) {
-		mode := netbox.PatchedWritableInterfaceRequestMode(plan.Mode.ValueString())
-		ifaceRequest.Mode = &mode
+		mode := netbox.VMInterfaceModeValue(plan.Mode.ValueString())
+		ifaceRequest.Mode = *netbox.NewNullableVMInterfaceModeValue(&mode)
 	} else if plan.Mode.IsNull() && utils.IsSet(state.Mode) {
 		// Only explicitly set to empty string if we're clearing a previously set value
-		emptyMode := netbox.PatchedWritableInterfaceRequestMode("")
-		ifaceRequest.Mode = &emptyMode
+		emptyMode := netbox.VMInterfaceModeValue("")
+		ifaceRequest.Mode = *netbox.NewNullableVMInterfaceModeValue(&emptyMode)
 	}
 
 	// Parent
@@ -323,7 +323,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		if diags.HasError() {
 			return nil
 		}
-		ifaceRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		ifaceRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if plan.Parent.IsNull() && utils.IsSet(state.Parent) {
 		ifaceRequest.Parent.Set(nil)
 	}
@@ -335,7 +335,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		if diags.HasError() {
 			return nil
 		}
-		ifaceRequest.Bridge = *netbox.NewNullableInt32(&bridgeID)
+		ifaceRequest.Bridge = *netbox.NewNullableInt64(&bridgeID)
 	} else if plan.Bridge.IsNull() && utils.IsSet(state.Bridge) {
 		ifaceRequest.Bridge.Set(nil)
 	}
@@ -347,7 +347,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		if diags.HasError() {
 			return nil
 		}
-		ifaceRequest.UntaggedVlan = *netbox.NewNullableBriefVLANRequest(vlan)
+		ifaceRequest.UntaggedVlan = *netbox.NewNullableInt64(vlan)
 	} else if plan.UntaggedVLAN.IsNull() && utils.IsSet(state.UntaggedVLAN) {
 		// Only explicitly set to nil if we're clearing a previously set value
 		ifaceRequest.SetUntaggedVlanNil()
@@ -362,7 +362,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		}
 		ifaceRequest.TaggedVlans = vlanIDs
 	} else if plan.TaggedVLANs.IsNull() && utils.IsSet(state.TaggedVLANs) {
-		ifaceRequest.TaggedVlans = []int32{}
+		ifaceRequest.TaggedVlans = []int64{}
 	}
 
 	// VRF
@@ -372,7 +372,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		if diags.HasError() {
 			return nil
 		}
-		ifaceRequest.Vrf = *netbox.NewNullableBriefVRFRequest(vrf)
+		ifaceRequest.Vrf = *netbox.NewNullableInt64(vrf)
 	} else if plan.VRF.IsNull() && utils.IsSet(state.VRF) {
 		// Only explicitly set to nil if we're clearing a previously set value
 		ifaceRequest.SetVrfNil()
@@ -387,7 +387,7 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 	return ifaceRequest
 }
 
-func (r *VMInterfaceResource) resolveVMInterfaceID(ctx context.Context, value string) (int32, diag.Diagnostics) {
+func (r *VMInterfaceResource) resolveVMInterfaceID(ctx context.Context, value string) (int64, diag.Diagnostics) {
 	ifaceID, err := utils.ParseID(value)
 	if err == nil {
 		return ifaceID, nil
@@ -418,7 +418,7 @@ func (r *VMInterfaceResource) resolveVMInterfaceID(ctx context.Context, value st
 	return results[0].GetId(), nil
 }
 
-func (r *VMInterfaceResource) resolveTaggedVLANIDs(ctx context.Context, taggedVlans types.Set) ([]int32, diag.Diagnostics) {
+func (r *VMInterfaceResource) resolveTaggedVLANIDs(ctx context.Context, taggedVlans types.Set) ([]int64, diag.Diagnostics) {
 	var vlanRefs []string
 	var diags diag.Diagnostics
 	if setDiags := taggedVlans.ElementsAs(ctx, &vlanRefs, false); setDiags.HasError() {
@@ -426,9 +426,9 @@ func (r *VMInterfaceResource) resolveTaggedVLANIDs(ctx context.Context, taggedVl
 		return nil, diags
 	}
 
-	ids := make([]int32, 0, len(vlanRefs))
+	ids := make([]int64, 0, len(vlanRefs))
 	for _, vlanRef := range vlanRefs {
-		id, vlanDiags := netboxlookup.GenericLookupID(ctx, vlanRef, netboxlookup.VLANLookupConfig(r.client), func(v *netbox.VLAN) int32 {
+		id, vlanDiags := netboxlookup.GenericLookupID(ctx, vlanRef, netboxlookup.VLANLookupConfig(r.client), func(v *netbox.VLAN) int64 {
 			return v.GetId()
 		})
 		diags.Append(vlanDiags...)
@@ -442,7 +442,7 @@ func (r *VMInterfaceResource) resolveTaggedVLANIDs(ctx context.Context, taggedVl
 	return ids, diags
 }
 
-func updateVMInterfaceTaggedVLANs(ctx context.Context, current types.Set, vlans []netbox.VLAN, diags *diag.Diagnostics) types.Set {
+func updateVMInterfaceTaggedVLANs(ctx context.Context, current types.Set, vlans []netbox.BriefVLAN, diags *diag.Diagnostics) types.Set {
 	existing := map[string]struct{}{}
 	if !current.IsNull() && !current.IsUnknown() {
 		var currentValues []string
@@ -569,7 +569,7 @@ func (r *VMInterfaceResource) Read(ctx context.Context, req resource.ReadRequest
 
 	// Parse the ID
 	ifaceID := data.ID.ValueString()
-	var ifaceIDInt int32
+	var ifaceIDInt int64
 	ifaceIDInt, err := utils.ParseID(ifaceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -642,7 +642,7 @@ func (r *VMInterfaceResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Parse the ID
 	ifaceID := plan.ID.ValueString()
-	var ifaceIDInt int32
+	var ifaceIDInt int64
 	ifaceIDInt, err := utils.ParseID(ifaceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -711,7 +711,7 @@ func (r *VMInterfaceResource) Delete(ctx context.Context, req resource.DeleteReq
 
 	// Parse the ID
 	ifaceID := data.ID.ValueString()
-	var ifaceIDInt int32
+	var ifaceIDInt int64
 	ifaceIDInt, err := utils.ParseID(ifaceID)
 	if err != nil {
 		resp.Diagnostics.AddError(

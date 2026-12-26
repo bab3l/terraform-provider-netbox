@@ -127,8 +127,8 @@ func stringPointers(values []string) []*string {
 	return ptrs
 }
 
-func int32PointersFromStrings(values []string) ([]*int32, error) {
-	ptrs := make([]*int32, 0, len(values))
+func int64PointersFromStrings(values []string) ([]*int64, error) {
+	ptrs := make([]*int64, 0, len(values))
 	for _, s := range values {
 		id, err := utils.ParseID(s)
 		if err != nil {
@@ -182,11 +182,11 @@ func (d *IPAddressesDataSource) Read(ctx context.Context, req datasource.ReadReq
 		case filterKeyStatus:
 			listReq = listReq.Status(values)
 		case "role":
-			listReq = listReq.Role(values)
+			listReq = listReq.Role(stringPointers(values))
 		case "tenant":
 			listReq = listReq.Tenant(values)
 		case "tenant_id":
-			ptrs, err := int32PointersFromStrings(values)
+			ptrs, err := int64PointersFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter tenant_id must be numeric IDs: %s", err))
 				return
@@ -195,7 +195,7 @@ func (d *IPAddressesDataSource) Read(ctx context.Context, req datasource.ReadReq
 		case "vrf":
 			listReq = listReq.Vrf(stringPointers(values))
 		case "vrf_id":
-			ptrs, err := int32PointersFromStrings(values)
+			ptrs, err := int64PointersFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter vrf_id must be numeric IDs: %s", err))
 				return

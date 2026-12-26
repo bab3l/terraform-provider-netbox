@@ -388,7 +388,7 @@ func (r *DeviceBayResource) buildRequest(ctx context.Context, data, state *Devic
 		if diags.HasError() {
 			return nil, diags
 		}
-		dbRequest.InstalledDevice = *netbox.NewNullableBriefDeviceRequest(installedDeviceRef)
+		dbRequest.InstalledDevice = *netbox.NewNullableInt64(installedDeviceRef)
 	} else if data.InstalledDevice.IsNull() {
 		// Explicitly set to nil when removed from config
 		dbRequest.SetInstalledDeviceNil()

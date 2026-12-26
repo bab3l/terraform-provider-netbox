@@ -18,7 +18,7 @@ import (
 
 // clearCheck reads the object behind addr from NetBox and returns the names of
 // the attributes that are still set.
-type clearCheck func(ctx context.Context, id int32) ([]string, error)
+type clearCheck func(ctx context.Context, id int64) ([]string, error)
 
 func checkClearedInNetBox(addr string, check clearCheck) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
@@ -30,7 +30,7 @@ func checkClearedInNetBox(addr string, check clearCheck) resource.TestCheckFunc 
 		if err != nil {
 			return err
 		}
-		stillSet, err := check(context.Background(), int32(id))
+		stillSet, err := check(context.Background(), id)
 		if err != nil {
 			return err
 		}
@@ -100,7 +100,7 @@ resource "netbox_wireless_lan" "test" {
 `, ssid),
 				Check: resource.ComposeTestCheckFunc(append(
 					noAttrs("netbox_wireless_lan.test", "description", "group", "vlan", "tenant", "auth_psk"),
-					checkClearedInNetBox("netbox_wireless_lan.test", func(ctx context.Context, id int32) ([]string, error) {
+					checkClearedInNetBox("netbox_wireless_lan.test", func(ctx context.Context, id int64) ([]string, error) {
 						client, err := testutil.GetSharedClient()
 						if err != nil {
 							return nil, err
@@ -186,7 +186,7 @@ resource "netbox_power_feed" "test" {
 `, feed),
 				Check: resource.ComposeTestCheckFunc(append(
 					noAttrs("netbox_power_feed.test", "rack", "tenant"),
-					checkClearedInNetBox("netbox_power_feed.test", func(ctx context.Context, id int32) ([]string, error) {
+					checkClearedInNetBox("netbox_power_feed.test", func(ctx context.Context, id int64) ([]string, error) {
 						client, err := testutil.GetSharedClient()
 						if err != nil {
 							return nil, err
@@ -253,7 +253,7 @@ resource "netbox_inventory_item" "test" {
 `, itemName),
 				Check: resource.ComposeTestCheckFunc(append(
 					noAttrs("netbox_inventory_item.test", "parent", "role", "manufacturer"),
-					checkClearedInNetBox("netbox_inventory_item.test", func(ctx context.Context, id int32) ([]string, error) {
+					checkClearedInNetBox("netbox_inventory_item.test", func(ctx context.Context, id int64) ([]string, error) {
 						client, err := testutil.GetSharedClient()
 						if err != nil {
 							return nil, err
@@ -328,7 +328,7 @@ resource "netbox_device_type" "test" {
 `, model, slug),
 				Check: resource.ComposeTestCheckFunc(append(
 					noAttrs("netbox_device_type.test", "default_platform", "subdevice_role", "airflow", "weight", "weight_unit"),
-					checkClearedInNetBox("netbox_device_type.test", func(ctx context.Context, id int32) ([]string, error) {
+					checkClearedInNetBox("netbox_device_type.test", func(ctx context.Context, id int64) ([]string, error) {
 						client, err := testutil.GetSharedClient()
 						if err != nil {
 							return nil, err
@@ -406,7 +406,7 @@ resource "netbox_interface_template" "test" {
 `, name),
 				Check: resource.ComposeTestCheckFunc(append(
 					noAttrs("netbox_interface_template.test", "poe_mode", "poe_type"),
-					checkClearedInNetBox("netbox_interface_template.test", func(ctx context.Context, id int32) ([]string, error) {
+					checkClearedInNetBox("netbox_interface_template.test", func(ctx context.Context, id int64) ([]string, error) {
 						client, err := testutil.GetSharedClient()
 						if err != nil {
 							return nil, err

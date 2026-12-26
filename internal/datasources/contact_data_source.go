@@ -158,15 +158,15 @@ func (d *ContactDataSource) mapContactToState(ctx context.Context, contact *netb
 	data.ID = types.StringValue(fmt.Sprintf("%d", contact.GetId()))
 	data.Name = types.StringValue(contact.GetName())
 
-	// Handle optional group
-	if group, ok := contact.GetGroupOk(); ok && group != nil && group.Id != 0 {
+	// Handle optional group (NetBox 4.3 replaced it with groups)
+	if group := utils.GetLegacyObject(contact.AdditionalProperties, "group"); group != nil && group.GetId() != 0 {
 		data.Group = types.StringValue(group.GetName())
 	} else {
 		data.Group = types.StringNull()
 	}
 
 	// Map optional string fields
-	if title := contact.GetTitle(); title != "" {
+	if title, _ := utils.GetLegacyString(contact.AdditionalProperties, "title"); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()

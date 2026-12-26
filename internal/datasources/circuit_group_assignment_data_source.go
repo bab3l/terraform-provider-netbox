@@ -92,7 +92,7 @@ func (d *CircuitGroupAssignmentDataSource) Read(ctx context.Context, req datasou
 		)
 		return
 	}
-	var idInt int32
+	var idInt int64
 	if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -134,10 +134,14 @@ func (d *CircuitGroupAssignmentDataSource) mapResponseToState(ctx context.Contex
 	data.GroupID = types.StringValue(fmt.Sprintf("%d", group.GetId()))
 	data.GroupName = types.StringValue(group.GetName())
 
-	// Circuit (required field)
-	circuit := assignment.GetCircuit()
-	data.CircuitID = types.StringValue(fmt.Sprintf("%d", circuit.GetId()))
-	data.CircuitCID = types.StringValue(circuit.GetCid())
+	// Circuit (NetBox 4.2 replaced it with a member)
+	if circuit := utils.GetLegacyObject(assignment.AdditionalProperties, "circuit"); circuit != nil {
+		data.CircuitID = types.StringValue(fmt.Sprintf("%d", circuit.GetId()))
+		data.CircuitCID = types.StringValue(circuit.GetString("cid"))
+	} else {
+		data.CircuitID = types.StringNull()
+		data.CircuitCID = types.StringNull()
+	}
 
 	// Priority
 	if assignment.HasPriority() && assignment.Priority != nil {

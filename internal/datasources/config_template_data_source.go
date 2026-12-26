@@ -31,11 +31,11 @@ type ConfigTemplateDataSource struct {
 
 // ConfigTemplateDataSourceModel describes the data source data model.
 type ConfigTemplateDataSourceModel struct {
-	ID           types.Int32  `tfsdk:"id"`
+	ID           types.Int64  `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
 	Description  types.String `tfsdk:"description"`
 	TemplateCode types.String `tfsdk:"template_code"`
-	DataSource   types.Int32  `tfsdk:"data_source"`
+	DataSource   types.Int64  `tfsdk:"data_source"`
 	DataPath     types.String `tfsdk:"data_path"`
 	DisplayName  types.String `tfsdk:"display_name"`
 }
@@ -50,7 +50,7 @@ func (d *ConfigTemplateDataSource) Schema(ctx context.Context, req datasource.Sc
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a config template in NetBox. You can identify the config template using `id` or `name`.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the config template to retrieve. If specified, other filter attributes are ignored.",
 				Optional:            true,
 				Computed:            true,
@@ -68,7 +68,7 @@ func (d *ConfigTemplateDataSource) Schema(ctx context.Context, req datasource.Sc
 				MarkdownDescription: "Jinja2 template code.",
 				Computed:            true,
 			},
-			"data_source": schema.Int32Attribute{
+			"data_source": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the data source the template is synced from.",
 				Computed:            true,
 			},
@@ -108,7 +108,7 @@ func (d *ConfigTemplateDataSource) Read(ctx context.Context, req datasource.Read
 
 	// If ID is provided, look up by ID directly
 	if !data.ID.IsNull() && !data.ID.IsUnknown() {
-		templateID := data.ID.ValueInt32()
+		templateID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading config template by ID", map[string]interface{}{
 			"id": templateID,
 		})
@@ -166,7 +166,7 @@ func (d *ConfigTemplateDataSource) Read(ctx context.Context, req datasource.Read
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ConfigTemplateDataSource) mapResponseToModel(template *netbox.ConfigTemplate, data *ConfigTemplateDataSourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 	data.TemplateCode = types.StringValue(template.GetTemplateCode())
 
@@ -179,9 +179,9 @@ func (d *ConfigTemplateDataSource) mapResponseToModel(template *netbox.ConfigTem
 
 	// Map data source
 	if dataSource, ok := template.GetDataSourceOk(); ok && dataSource != nil {
-		data.DataSource = types.Int32Value(dataSource.GetId())
+		data.DataSource = types.Int64Value(dataSource.GetId())
 	} else {
-		data.DataSource = types.Int32Null()
+		data.DataSource = types.Int64Null()
 	}
 
 	// Map data path

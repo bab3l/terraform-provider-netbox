@@ -545,7 +545,7 @@ func TestAccContactAssignmentResource_externalDeletion(t *testing.T) {
 					}
 					siteID := sites.Results[0].Id
 
-					items, _, err := client.TenancyAPI.TenancyContactAssignmentsList(context.Background()).ObjectId([]int32{siteID}).Execute()
+					items, _, err := client.TenancyAPI.TenancyContactAssignmentsList(context.Background()).ObjectId([]int64{siteID}).Execute()
 					if err != nil || items == nil || len(items.Results) == 0 {
 						t.Fatalf("Failed to find contact_assignment for external deletion: %v", err)
 					}

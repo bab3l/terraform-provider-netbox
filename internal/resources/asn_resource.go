@@ -430,7 +430,7 @@ func (r *ASNResource) buildASNRequest(ctx context.Context, data *ASNResourceMode
 		if diags.HasError() {
 			return nil, diags
 		}
-		asnRequest.Rir = *netbox.NewNullableBriefRIRRequest(rir)
+		asnRequest.Rir = *netbox.NewNullableInt64(rir)
 	} else if data.RIR.IsNull() {
 		// Explicitly set to null to clear the field
 		asnRequest.SetRirNil()
@@ -443,7 +443,7 @@ func (r *ASNResource) buildASNRequest(ctx context.Context, data *ASNResourceMode
 		if diags.HasError() {
 			return nil, diags
 		}
-		asnRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		asnRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to null to clear the field
 		asnRequest.SetTenantNil()

@@ -116,7 +116,7 @@ func (d *SiteDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		siteID := data.ID.ValueString()
 		tflog.Debug(ctx, "Reading site by ID", map[string]interface{}{"id": siteID})
-		var siteIDInt int32
+		var siteIDInt int64
 		if _, parseErr := fmt.Sscanf(siteID, "%d", &siteIDInt); parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Site ID", fmt.Sprintf("Site ID must be a number, got: %s", siteID))
 			return
@@ -231,7 +231,7 @@ func (d *SiteDataSource) mapSiteToState(ctx context.Context, site *netbox.Site, 
 	// Handle ASNs
 	asnIDs := make([]int64, len(site.GetAsns()))
 	for i, asn := range site.GetAsns() {
-		asnIDs[i] = int64(asn.GetId())
+		asnIDs[i] = asn.GetId()
 	}
 	data.ASNs, _ = types.ListValueFrom(ctx, types.Int64Type, asnIDs)
 

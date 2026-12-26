@@ -174,7 +174,7 @@ func (r *WirelessLANResource) Create(ctx context.Context, req resource.CreateReq
 	}
 
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
-		status := netbox.PatchedWritableWirelessLANRequestStatus(data.Status.ValueString())
+		status := netbox.WirelessLANStatusValue(data.Status.ValueString())
 		apiReq.SetStatus(status)
 	}
 
@@ -197,12 +197,12 @@ func (r *WirelessLANResource) Create(ctx context.Context, req resource.CreateReq
 	}
 
 	if !data.AuthType.IsNull() && !data.AuthType.IsUnknown() {
-		authType := netbox.AuthenticationType1(data.AuthType.ValueString())
+		authType := netbox.WirelessLANAuthTypeValue(data.AuthType.ValueString())
 		apiReq.SetAuthType(authType)
 	}
 
 	if !data.AuthCipher.IsNull() && !data.AuthCipher.IsUnknown() {
-		authCipher := netbox.AuthenticationCipher(data.AuthCipher.ValueString())
+		authCipher := netbox.WirelessLANAuthCipherValue(data.AuthCipher.ValueString())
 		apiReq.SetAuthCipher(authCipher)
 	}
 
@@ -369,7 +369,7 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
-		status := netbox.PatchedWritableWirelessLANRequestStatus(plan.Status.ValueString())
+		status := netbox.WirelessLANStatusValue(plan.Status.ValueString())
 		apiReq.SetStatus(status)
 	}
 
@@ -396,7 +396,7 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	if !plan.AuthType.IsNull() && !plan.AuthType.IsUnknown() {
-		authType := netbox.AuthenticationType1(plan.AuthType.ValueString())
+		authType := netbox.WirelessLANAuthTypeValue(plan.AuthType.ValueString())
 		apiReq.SetAuthType(authType)
 	} else if plan.AuthType.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
@@ -407,7 +407,7 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	if !plan.AuthCipher.IsNull() && !plan.AuthCipher.IsUnknown() {
-		authCipher := netbox.AuthenticationCipher(plan.AuthCipher.ValueString())
+		authCipher := netbox.WirelessLANAuthCipherValue(plan.AuthCipher.ValueString())
 		apiReq.SetAuthCipher(authCipher)
 	} else if plan.AuthCipher.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client

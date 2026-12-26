@@ -30,8 +30,8 @@ type PowerPortDataSource struct {
 
 // PowerPortDataSourceModel describes the data source data model.
 type PowerPortDataSourceModel struct {
-	ID            types.Int32  `tfsdk:"id"`
-	DeviceID      types.Int32  `tfsdk:"device_id"`
+	ID            types.Int64  `tfsdk:"id"`
+	DeviceID      types.Int64  `tfsdk:"device_id"`
 	Device        types.String `tfsdk:"device"`
 	Name          types.String `tfsdk:"name"`
 	Label         types.String `tfsdk:"label"`
@@ -54,12 +54,12 @@ func (d *PowerPortDataSource) Schema(ctx context.Context, req datasource.SchemaR
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a power port in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power port.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -133,7 +133,7 @@ func (d *PowerPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		portID := data.ID.ValueInt32()
+		portID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading power port by ID", map[string]interface{}{
 			"id": portID,
 		})
@@ -150,13 +150,13 @@ func (d *PowerPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() && !data.Name.IsNull() && !data.Name.IsUnknown():
 		// Lookup by device_id and name
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, "Reading power port by device and name", map[string]interface{}{
 			"device_id": deviceID,
 			"name":      name,
 		})
-		response, httpResp, err := d.client.DcimAPI.DcimPowerPortsList(ctx).DeviceId([]int32{deviceID}).Name([]string{name}).Execute()
+		response, httpResp, err := d.client.DcimAPI.DcimPowerPortsList(ctx).DeviceId([]int64{deviceID}).Name([]string{name}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -198,12 +198,12 @@ func (d *PowerPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *PowerPortDataSource) mapResponseToModel(powerPort *netbox.PowerPort, data *PowerPortDataSourceModel) {
-	data.ID = types.Int32Value(powerPort.GetId())
+	data.ID = types.Int64Value(powerPort.GetId())
 	data.Name = types.StringValue(powerPort.GetName())
 
 	// Map device
 	if device := powerPort.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 

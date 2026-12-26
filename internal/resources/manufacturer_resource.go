@@ -147,7 +147,7 @@ func (r *ManufacturerResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 	manufacturerID := data.ID.ValueString()
-	var manufacturerIDInt int32
+	var manufacturerIDInt int64
 	manufacturerIDInt, err := utils.ParseID(manufacturerID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Manufacturer ID", fmt.Sprintf("Manufacturer ID must be a number, got: %s", manufacturerID))
@@ -203,7 +203,7 @@ func (r *ManufacturerResource) Update(ctx context.Context, req resource.UpdateRe
 	data := plan
 
 	manufacturerID := data.ID.ValueString()
-	var manufacturerIDInt int32
+	var manufacturerIDInt int64
 	manufacturerIDInt, err := utils.ParseID(manufacturerID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Manufacturer ID", fmt.Sprintf("Manufacturer ID must be a number, got: %s", manufacturerID))
@@ -258,7 +258,7 @@ func (r *ManufacturerResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 	manufacturerID := data.ID.ValueString()
-	var manufacturerIDInt int32
+	var manufacturerIDInt int64
 	manufacturerIDInt, err := utils.ParseID(manufacturerID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Manufacturer ID", fmt.Sprintf("Manufacturer ID must be a number, got: %s", manufacturerID))

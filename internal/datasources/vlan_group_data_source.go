@@ -116,7 +116,7 @@ func (d *VLANGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	// Look up by ID, slug, or name
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
-		var id int32
+		var id int64
 		if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id); err != nil {
 			resp.Diagnostics.AddError("Invalid VLAN Group ID", fmt.Sprintf("VLAN Group ID must be a number, got: %s", data.ID.ValueString()))
 			return
