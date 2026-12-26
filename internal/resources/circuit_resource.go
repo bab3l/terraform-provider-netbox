@@ -101,11 +101,11 @@ func (r *CircuitResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The operational status of the circuit. Valid values are: " + choices.List(netbox.AllowedCircuitStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The operational status of the circuit. Valid values are: " + choices.ExtensibleList(netbox.AllowedCircuitStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedCircuitStatusValueEnumValues),
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 			"tenant": schema.StringAttribute{

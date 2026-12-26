@@ -12,7 +12,6 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
-	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -117,16 +116,8 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
-			"config_template": nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this virtual machine."),
-			"local_context_data": schema.StringAttribute{
-				MarkdownDescription: "Local config context data for this virtual machine, serialized as JSON.",
-				Optional:            true,
-				Computed:            true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-					planmodifiers.IgnoreJSONFormatting(),
-				},
-			},
+			"config_template":    nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this virtual machine."),
+			"local_context_data": localContextDataAttribute("virtual machine"),
 		},
 	}
 
@@ -276,7 +267,7 @@ func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMach
 			diags.AddError("Failed to serialize local_context_data", fmt.Sprintf("Unable to serialize local_context_data to JSON: %s", err))
 			return
 		}
-		// An empty object is what clearing leaves behind.
+		// An empty object that isn't configured is the same as no data.
 		if localContext.ValueString() != "{}" || !data.LocalContextData.IsNull() {
 			data.LocalContextData = localContext
 		}
@@ -572,8 +563,6 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 			return nil
 		}
 		vmRequest.LocalContextData = localContext
-	} else if plan.LocalContextData.IsNull() && !state.LocalContextData.IsNull() && !state.LocalContextData.IsUnknown() {
-		vmRequest.LocalContextData = map[string]interface{}{}
 	}
 
 	// Apply description and comments
@@ -649,6 +638,7 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -721,6 +711,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	forgetClearedLocalContextData(ctx, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -762,6 +753,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	clearLocalContextData(patch.AdditionalProperties, plan.LocalContextData, state.LocalContextData)
 	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmIDInt).PatchedWritableVirtualMachineRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -799,6 +791,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

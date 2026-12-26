@@ -468,19 +468,20 @@ resource "netbox_device_type" "test" {
 			},
 			"invalid_airflow": {
 				Config: func() string {
-					return `
+					// NetBox rejects the value, so the other objects are created first.
+					return fmt.Sprintf(`
 resource "netbox_manufacturer" "test" {
-  name = "Test Manufacturer"
-  slug = "test-mfg"
+  name = %q
+  slug = %q
 }
 
 resource "netbox_device_type" "test" {
   manufacturer = netbox_manufacturer.test.id
-  model        = "Test Model"
-  slug         = "test-model"
+  model        = %q
+  slug         = %q
   airflow      = "invalid_airflow"
 }
-`
+`, testutil.RandomName("tf-test-invalid-mfr"), testutil.RandomSlug("tf-test-invalid-mfr"), testutil.RandomName("tf-test-invalid-model"), testutil.RandomSlug("tf-test-invalid-model"))
 				},
 				ExpectedError: testutil.ErrPatternInvalidEnum,
 			},

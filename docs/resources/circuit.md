@@ -94,7 +94,7 @@ import {
 - `description` (String) Description of the circuit.
 - `install_date` (String) The date when the circuit was installed, in YYYY-MM-DD format.
 - `provider_account` (String) The provider account for this circuit. Can be specified by account or ID (scoped to the provider).
-- `status` (String) The operational status of the circuit. Valid values are: `planned`, `provisioning`, `active`, `offline`, `deprovisioning`, `decommissioned`. Defaults to `active`.
+- `status` (String) The operational status of the circuit. Valid values are: `planned`, `provisioning`, `active`, `offline`, `deprovisioning`, `decommissioned`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) The tenant that owns this circuit. Can be specified by name, slug, or ID.
 - `termination_date` (String) The date when the circuit will be or was terminated, in YYYY-MM-DD format.

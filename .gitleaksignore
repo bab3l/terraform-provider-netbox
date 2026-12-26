@@ -1,0 +1,3 @@
+# Reviewed false positives, by fingerprint.
+# A Go field of a variable called "s", which looks like an old Vault token.
+947a0cb7fb87e9c7f014700fc803fb46f5688813:internal/resources_acceptance_tests/local_context_data_test.go:vault-service-token:271

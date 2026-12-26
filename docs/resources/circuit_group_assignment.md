@@ -67,7 +67,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `member_id` (Number) The ID of the circuit or virtual circuit to assign to the group. Must be used together with `member_type`. Requires NetBox 4.2 or later.
 - `member_type` (String) The type of object to assign to the group. Valid values: `circuits.circuit`, `circuits.virtualcircuit`. Must be used together with `member_id`. Requires NetBox 4.2 or later.
-- `priority` (String) The priority of this member within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.
+- `priority` (String) The priority of this member within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `tags` (Attributes Set) Tags assigned to this resource. Tags must already exist in Netbox. (see [below for nested schema](#nestedatt--tags))
 
 ### Read-Only
