@@ -45,9 +45,9 @@ This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://git
 
 ## References to Other Objects
 
-Many attributes, such as `site` or `device_type`, accept the ID of an object, or its slug or name; each attribute's description says which. A value that is only digits is always read as an ID. Anything else is a slug or name, even if it starts with digits: `9200-switch` is a slug, not ID 9200.
+Many attributes, such as `site` or `device_type`, accept the ID of an object, or its slug or name; each attribute's description says which. A value that is only digits is always read as an ID, unless it is above 2147483647: larger numbers, such as the circuit ID `9876543210`, are read as a slug or name. Anything else is a slug or name, even if it starts with digits: `9200-switch` is a slug, not ID 9200.
 
-An object whose slug or name is only digits, such as a rack named `42`, must therefore be referenced by its ID: use `netbox_rack.example.id`, not `netbox_rack.example.name`.
+An object whose slug or name is a smaller number, such as a rack named `42`, must therefore be referenced by its ID: use `netbox_rack.example.id`, not `netbox_rack.example.name`.
 
 ## Timeouts and Retries
 

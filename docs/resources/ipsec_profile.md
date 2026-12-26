@@ -56,8 +56,8 @@ import {
 
 ### Required
 
-- `ike_policy` (String) The name of the IKE policy to use. Required.
-- `ipsec_policy` (String) The name of the IPSec policy to use. Required.
+- `ike_policy` (String) The ID of the IKE policy to use. Required.
+- `ipsec_policy` (String) The ID of the IPSec policy to use. Required.
 - `mode` (String) The IPSec mode. Required. Valid values: `esp` (Encapsulating Security Payload), `ah` (Authentication Header).
 - `name` (String) The name of the IPSec profile. Required.
 
