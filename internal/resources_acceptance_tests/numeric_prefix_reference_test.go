@@ -5,7 +5,9 @@ package resources_acceptance_tests
 // referred to device type 9200.
 
 import (
+	"context"
 	"fmt"
+	"math/rand/v2"
 	"regexp"
 	"testing"
 
@@ -238,6 +240,90 @@ resource "netbox_l2vpn" "test" {
 }
 `, name),
 				ExpectError: regexp.MustCompile(`Invalid route target ID`),
+			},
+		},
+	})
+}
+
+// A circuit whose CID is a number above the int32 range can be referenced by
+// that CID, as in provider 0.1.x.
+func TestAccReferenceLargeNumber(t *testing.T) {
+	t.Parallel()
+
+	name := testutil.RandomSlug("tf-digits-cid")
+	cid := fmt.Sprintf("9%09d", rand.IntN(1_000_000_000)) // #nosec G404 -- a test name
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterProviderCleanup(name)
+	cleanup.RegisterCircuitTypeCleanup(name)
+	cleanup.RegisterCircuitCleanup(cid)
+	cleanup.RegisterCircuitGroupCleanup(name)
+	config := fmt.Sprintf(`
+resource "netbox_provider" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_circuit_type" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_circuit" "test" {
+  cid              = %[2]q
+  circuit_provider = netbox_provider.test.id
+  type             = netbox_circuit_type.test.id
+}
+
+resource "netbox_circuit_group" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_circuit_group_assignment" "test" {
+  group_id   = netbox_circuit_group.test.id
+  circuit_id = netbox_circuit.test.cid
+}
+`, name, cid)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("netbox_circuit_group_assignment.test", "circuit_id", cid),
+					func(s *terraform.State) error {
+						want, err := refStateID(s, "netbox_circuit.test")
+						if err != nil {
+							return err
+						}
+						id, err := refStateID(s, "netbox_circuit_group_assignment.test")
+						if err != nil {
+							return err
+						}
+						client, err := testutil.GetSharedClient()
+						if err != nil {
+							return err
+						}
+						assignment, _, err := client.CircuitsAPI.CircuitsCircuitGroupAssignmentsRetrieve(context.Background(), id).Execute()
+						if err != nil {
+							return err
+						}
+						got := assignment.GetMemberId()
+						if circuit := utils.GetLegacyObject(assignment.AdditionalProperties, "circuit"); circuit != nil {
+							got = circuit.GetId() // NetBox 4.1
+						}
+						if got != want {
+							return fmt.Errorf("the assignment has circuit %d, want %d", got, want)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				Config:   config,
+				PlanOnly: true,
 			},
 		},
 	})
