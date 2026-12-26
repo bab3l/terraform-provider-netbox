@@ -9,7 +9,6 @@ package schema
 import (
 	"regexp"
 
-	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -165,16 +164,16 @@ func IDOnlyReferenceAttribute(targetResource string, description string) schema.
 	}
 }
 
-// StatusAttribute returns a status attribute that accepts the allowed values and
-// defaults to "active".
-func StatusAttribute[T choices.Value](allowed []T, description string) schema.StringAttribute {
+// StatusAttribute returns a status attribute that defaults to "active". It accepts
+// any value but an empty one, because administrators can add statuses to NetBox.
+func StatusAttribute(description string) schema.StringAttribute {
 	return schema.StringAttribute{
 		MarkdownDescription: description,
 		Optional:            true,
 		Computed:            true,
 		Default:             stringdefault.StaticString("active"),
 		Validators: []validator.String{
-			choices.OneOf(allowed),
+			stringvalidator.LengthAtLeast(1),
 		},
 	}
 }

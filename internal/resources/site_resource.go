@@ -80,8 +80,7 @@ func (r *SiteResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"name": nbschema.NameAttribute("site", 100),
 			"slug": nbschema.SlugAttribute("site"),
 			"status": nbschema.StatusAttribute(
-				netbox.AllowedSiteStatusValueEnumValues,
-				"Operational status of the site. Valid values: "+choices.List(netbox.AllowedSiteStatusValueEnumValues)+". Defaults to `active`.",
+				"Operational status of the site. Valid values: " + choices.ExtensibleList(netbox.AllowedSiteStatusValueEnumValues) + ". Defaults to `active`.",
 			),
 			"region": nbschema.ReferenceAttributeWithDiffSuppress("region", "ID or slug of the region where this site is located."),
 			"region_id": schema.StringAttribute{
