@@ -220,7 +220,7 @@ func (d *IPSecPolicyDataSource) mapIPSecPolicyToState(ipsec *netbox.IPSecPolicy,
 	if len(ipsec.Proposals) > 0 {
 		proposalIDs := make([]int64, len(ipsec.Proposals))
 		for i, proposal := range ipsec.Proposals {
-			proposalIDs[i] = int64(proposal.Id)
+			proposalIDs[i] = proposal.Id
 		}
 		proposalsValue, _ := types.ListValueFrom(context.Background(), types.Int64Type, proposalIDs)
 		data.Proposals = proposalsValue

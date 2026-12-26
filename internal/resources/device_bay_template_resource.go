@@ -67,7 +67,7 @@ func (r *DeviceBayTemplateResource) Schema(ctx context.Context, req resource.Sch
 			},
 			"device_type": nbschema.RequiredReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The ID or slug of the device type this template belongs to.",
+				"The ID or slug of the device type this template belongs to. Changing it to another object replaces the template.",
 			),
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the device bay template. Use {module} as a substitution for the module bay position when attached to a module type.",
@@ -172,7 +172,7 @@ func (r *DeviceBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	// Parse ID
-	id, err := strconv.Atoi(data.ID.ValueString())
+	id, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing DeviceBayTemplate ID",
@@ -185,13 +185,8 @@ func (r *DeviceBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	})
 
 	// Get the device bay template
-	id32, err := utils.SafeInt32(int64(id))
-	if err != nil {
-		resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-		return
-	}
 
-	template, httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesRetrieve(ctx, id32).Execute()
+	template, httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {
@@ -234,7 +229,7 @@ func (r *DeviceBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Parse ID
-	id, err := strconv.Atoi(data.ID.ValueString())
+	id, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing DeviceBayTemplate ID",
@@ -269,13 +264,8 @@ func (r *DeviceBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	})
 
 	// Update the device bay template
-	id32, convErr := utils.SafeInt32(int64(id))
-	if convErr != nil {
-		resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", convErr))
-		return
-	}
 
-	template, httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesUpdate(ctx, id32).
+	template, httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesUpdate(ctx, id).
 		DeviceBayTemplateRequest(updateReq).
 		Execute()
 
@@ -311,7 +301,7 @@ func (r *DeviceBayTemplateResource) Delete(ctx context.Context, req resource.Del
 	}
 
 	// Parse ID
-	id, err := strconv.Atoi(data.ID.ValueString())
+	id, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing DeviceBayTemplate ID",
@@ -324,12 +314,7 @@ func (r *DeviceBayTemplateResource) Delete(ctx context.Context, req resource.Del
 	})
 
 	// Delete the device bay template
-	id32, convErr := utils.SafeInt32(int64(id))
-	if convErr != nil {
-		resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", convErr))
-		return
-	}
-	httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesDestroy(ctx, id32).Execute()
+	httpResp, err := r.client.DcimAPI.DcimDeviceBayTemplatesDestroy(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {

@@ -123,7 +123,7 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
 		// Look up by ID
-		var id int32
+		var id int64
 		if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &id); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Interface ID",
@@ -153,7 +153,7 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 		// Try to resolve device identifier to ID
 		deviceValue := data.Device.ValueString()
-		var deviceID int32
+		var deviceID int64
 		if _, parseErr := fmt.Sscanf(deviceValue, "%d", &deviceID); parseErr != nil {
 			// Not a number, try to look up by name
 			deviceList, deviceResp, deviceErr := d.client.DcimAPI.DcimDevicesList(ctx).Name([]string{deviceValue}).Execute()
@@ -181,7 +181,7 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 		// Look up interface by device ID and name
 		list, listResp, listErr := d.client.DcimAPI.DcimInterfacesList(ctx).
-			DeviceId([]int32{deviceID}).
+			DeviceId([]int64{deviceID}).
 			Name([]string{data.Name.ValueString()}).
 			Execute()
 		defer utils.CloseResponseBody(listResp)
@@ -302,7 +302,7 @@ func (d *InterfaceDataSource) mapInterfaceToDataSource(ctx context.Context, ifac
 
 	// Speed
 	if speed, ok := iface.GetSpeedOk(); ok && speed != nil {
-		data.Speed = types.Int64Value(int64(*speed))
+		data.Speed = types.Int64Value(*speed)
 	} else {
 		data.Speed = types.Int64Null()
 	}

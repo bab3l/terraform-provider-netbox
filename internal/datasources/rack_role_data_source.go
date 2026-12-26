@@ -98,8 +98,8 @@ func (d *RackRoleDataSource) Read(ctx context.Context, req datasource.ReadReques
 		tflog.Debug(ctx, "Reading rack role by ID", map[string]interface{}{
 			"id": rackRoleID,
 		})
-		// Parse the rack role ID to int32 for the API call
-		var rackRoleIDInt int32
+		// Parse the rack role ID for the API call
+		var rackRoleIDInt int64
 		if _, parseErr := fmt.Sscanf(rackRoleID, "%d", &rackRoleIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Rack Role ID",

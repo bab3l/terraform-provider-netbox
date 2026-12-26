@@ -79,7 +79,7 @@ func (d *ClusterGroupDataSource) Read(ctx context.Context, req datasource.ReadRe
 	// Lookup by ID first
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
-		id := utils.ParseInt32FromString(data.ID.ValueString())
+		id := utils.ParseIDFromString(data.ID.ValueString())
 		if id == 0 {
 			resp.Diagnostics.AddError("Invalid ID", "ID must be a number")
 			return

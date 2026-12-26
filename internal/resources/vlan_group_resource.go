@@ -173,7 +173,7 @@ func (r *VLANGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	// Parse the ID
 	vlanGroupID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN Group ID", fmt.Sprintf("VLAN Group ID must be a number, got: %s", vlanGroupID))
@@ -231,7 +231,7 @@ func (r *VLANGroupResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Parse the ID
 	vlanGroupID := plan.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN Group ID", fmt.Sprintf("VLAN Group ID must be a number, got: %s", vlanGroupID))
@@ -293,7 +293,7 @@ func (r *VLANGroupResource) Delete(ctx context.Context, req resource.DeleteReque
 
 	// Parse the ID
 	vlanGroupID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN Group ID", fmt.Sprintf("VLAN Group ID must be a number, got: %s", vlanGroupID))
@@ -422,7 +422,7 @@ func (r *VLANGroupResource) setOptionalFieldsWithMerge(ctx context.Context, vlan
 			diags.AddError("Invalid Scope ID", fmt.Sprintf("Scope ID must be a number, got: %s", plan.ScopeID.ValueString()))
 			return
 		}
-		vlanGroupRequest.ScopeId = *netbox.NewNullableInt32(&scopeID)
+		vlanGroupRequest.ScopeId = *netbox.NewNullableInt64(&scopeID)
 	}
 
 	// Apply tags (if specified in plan)
@@ -456,7 +456,7 @@ func (r *VLANGroupResource) setOptionalFields(ctx context.Context, vlanGroupRequ
 			diags.AddError("Invalid Scope ID", fmt.Sprintf("Scope ID must be a number, got: %s", data.ScopeID.ValueString()))
 			return
 		}
-		vlanGroupRequest.ScopeId = *netbox.NewNullableInt32(&scopeID)
+		vlanGroupRequest.ScopeId = *netbox.NewNullableInt64(&scopeID)
 	}
 
 	// Apply metadata fields (tags, custom_fields)

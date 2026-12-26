@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -43,7 +42,7 @@ type JournalEntryResource struct {
 
 // JournalEntryResourceModel describes the resource data model.
 type JournalEntryResourceModel struct {
-	ID                 types.Int32  `tfsdk:"id"`
+	ID                 types.Int64  `tfsdk:"id"`
 	AssignedObjectType types.String `tfsdk:"assigned_object_type"`
 	AssignedObjectID   types.Int64  `tfsdk:"assigned_object_id"`
 	Kind               types.String `tfsdk:"kind"`
@@ -60,11 +59,11 @@ func (r *JournalEntryResource) Schema(ctx context.Context, req resource.SchemaRe
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a journal entry in NetBox. Journal entries allow you to record notes, comments, and documentation against any object in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the journal entry.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"assigned_object_type": schema.StringAttribute{
@@ -165,7 +164,7 @@ func (r *JournalEntryResource) Create(ctx context.Context, req resource.CreateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt32())), data.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -183,7 +182,7 @@ func (r *JournalEntryResource) Read(ctx context.Context, req resource.ReadReques
 	originalCustomFields := data.CustomFields
 
 	// Get the Journal Entry via API
-	id := data.ID.ValueInt32()
+	id := data.ID.ValueInt64()
 	journalEntry, httpResp, err := r.client.ExtrasAPI.ExtrasJournalEntriesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -221,7 +220,7 @@ func (r *JournalEntryResource) Read(ctx context.Context, req resource.ReadReques
 		data.CustomFields = originalCustomFields
 	}
 
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt32())), data.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -237,7 +236,7 @@ func (r *JournalEntryResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	id := plan.ID.ValueInt32()
+	id := plan.ID.ValueInt64()
 	tflog.Debug(ctx, "Updating Journal Entry", map[string]interface{}{
 		"id": id,
 	})
@@ -283,7 +282,7 @@ func (r *JournalEntryResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", plan.ID.ValueInt32())), plan.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", plan.ID.ValueInt64())), plan.CustomFields, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -296,7 +295,7 @@ func (r *JournalEntryResource) Delete(ctx context.Context, req resource.DeleteRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	id := data.ID.ValueInt32()
+	id := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting Journal Entry", map[string]interface{}{
 		"id": id,
 	})
@@ -442,7 +441,7 @@ func (r *JournalEntryResource) setOptionalFields(ctx context.Context, journalEnt
 
 // mapJournalEntryToState maps a Journal Entry API response to the Terraform state model.
 func (r *JournalEntryResource) mapJournalEntryToState(ctx context.Context, journalEntry *netbox.JournalEntry, data *JournalEntryResourceModel, diags *diag.Diagnostics) {
-	data.ID = types.Int32Value(journalEntry.GetId())
+	data.ID = types.Int64Value(journalEntry.GetId())
 	data.AssignedObjectType = types.StringValue(journalEntry.GetAssignedObjectType())
 	data.AssignedObjectID = types.Int64Value(journalEntry.GetAssignedObjectId())
 	data.Comments = types.StringValue(journalEntry.GetComments())

@@ -111,7 +111,7 @@ func (h *CreateErrorHandler) handleDuplicateError(
 		fmt.Fprintf(&sb, "To import the existing resource, find it in Netbox by slug \"%s\",\n", h.SlugValue)
 		sb.WriteString("get its ID, and then run:\n\n")
 		fmt.Fprintf(&sb, "  terraform import %s <ID>\n\n", resourcePath)
-		sb.WriteString("Or use the Netbox API to find the ID:\n\n")
+		sb.WriteString("Or use the Netbox API to find the ID (for a v2 token, nbt_..., write Bearer instead of Token):\n\n")
 		sb.WriteString("  curl -H \"Authorization: Token $NETBOX_API_TOKEN\" \\\n")
 		fmt.Fprintf(&sb, "       \"$NETBOX_SERVER_URL/api/%s/?slug=%s\"\n", getAPIPath(h.ResourceType), h.SlugValue)
 	}
@@ -539,7 +539,7 @@ func GetCustomFieldsAttributeType() types.SetType {
 // ExtractIDFromResponse attempts to extract an ID from an HTTP response body.
 // This is used as a workaround when the API returns a valid response but the
 // go-netbox client fails to parse it (e.g., missing required fields in response).
-func ExtractIDFromResponse(httpResp *http.Response) int32 {
+func ExtractIDFromResponse(httpResp *http.Response) int64 {
 	if httpResp == nil || httpResp.Body == nil {
 		return 0
 	}
@@ -553,20 +553,10 @@ func ExtractIDFromResponse(httpResp *http.Response) int32 {
 
 	// Try to parse as JSON and extract ID
 	var response struct {
-		ID int32 `json:"id"`
+		ID int64 `json:"id"`
 	}
 	if err := json.Unmarshal(bodyBytes, &response); err != nil {
 		return 0
 	}
 	return response.ID
-}
-
-// ParseInt32ID parses a string ID into an int32, suitable for use in ImportState
-// functions where the import ID is provided as a string but the resource uses Int32.
-func ParseInt32ID(idStr string) (int32, error) {
-	id, err := strconv.ParseInt(idStr, 10, 32)
-	if err != nil {
-		return 0, fmt.Errorf("invalid ID %q: must be an integer", idStr)
-	}
-	return int32(id), nil
 }

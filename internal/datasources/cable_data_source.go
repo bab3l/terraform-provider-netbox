@@ -298,7 +298,7 @@ func (d *CableDataSource) mapTerminationsToState(ctx context.Context, terminatio
 	for i, t := range terminations {
 		models[i] = TerminationDataSourceModel{
 			ObjectType: types.StringValue(t.GetObjectType()),
-			ObjectID:   types.Int64Value(int64(t.GetObjectId())),
+			ObjectID:   types.Int64Value(t.GetObjectId()),
 		}
 	}
 	result, listDiags := types.ListValueFrom(ctx, getTerminationDataSourceObjectType(), models)

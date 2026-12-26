@@ -226,7 +226,7 @@ func TestAccASNResource_externalDeletion(t *testing.T) {
 						t.Fatalf("ASN value %d out of valid range", asn)
 					}
 					//nolint:gosec // Safe conversion - bounds checked above
-					items, _, err := client.IpamAPI.IpamAsnsList(context.Background()).Asn([]int32{int32(asn)}).Execute()
+					items, _, err := client.IpamAPI.IpamAsnsList(context.Background()).Asn([]int64{asn}).Execute()
 					if err != nil || items == nil || len(items.Results) == 0 {
 						t.Fatalf("Failed to find asn for external deletion: %v", err)
 					}

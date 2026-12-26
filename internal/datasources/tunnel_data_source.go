@@ -116,8 +116,8 @@ func (d *TunnelDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			"id": tunnelID,
 		})
 
-		// Parse the tunnel ID to int32 for the API call
-		var tunnelIDInt int32
+		// Parse the tunnel ID for the API call
+		var tunnelIDInt int64
 		if _, parseErr := fmt.Sscanf(tunnelID, "%d", &tunnelIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Tunnel ID",

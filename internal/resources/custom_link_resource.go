@@ -173,7 +173,7 @@ func (r *CustomLinkResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	if !data.ButtonClass.IsNull() && !data.ButtonClass.IsUnknown() {
-		buttonClass := netbox.CustomLinkButtonClass(data.ButtonClass.ValueString())
+		buttonClass := netbox.CustomLinkButtonClassValue(data.ButtonClass.ValueString())
 
 		request.SetButtonClass(buttonClass)
 	}
@@ -291,11 +291,11 @@ func (r *CustomLinkResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	if !data.ButtonClass.IsNull() && !data.ButtonClass.IsUnknown() {
-		buttonClass := netbox.CustomLinkButtonClass(data.ButtonClass.ValueString())
+		buttonClass := netbox.CustomLinkButtonClassValue(data.ButtonClass.ValueString())
 		request.SetButtonClass(buttonClass)
 	} else if data.ButtonClass.IsNull() {
 		// Explicitly clear button class by setting to default
-		request.SetButtonClass(netbox.CUSTOMLINKBUTTONCLASS_DEFAULT)
+		request.SetButtonClass(netbox.CUSTOMLINKBUTTONCLASSVALUE_DEFAULT)
 	}
 
 	if !data.NewWindow.IsNull() && !data.NewWindow.IsUnknown() {

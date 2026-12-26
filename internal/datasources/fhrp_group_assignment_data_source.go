@@ -87,7 +87,7 @@ func (d *FHRPGroupAssignmentDataSource) Read(ctx context.Context, req datasource
 	var assignment *netbox.FHRPGroupAssignment
 	var httpResp *http.Response
 	var err error
-	var id int32
+	var id int64
 
 	// Lookup by ID only - assignments don't have a name
 	if !data.ID.IsNull() && !data.ID.IsUnknown() {

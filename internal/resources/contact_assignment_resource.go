@@ -127,7 +127,7 @@ func (r *ContactAssignmentResource) Create(ctx context.Context, req resource.Cre
 	}
 
 	// Parse object ID
-	objectID, err := utils.ParseID64(data.ObjectID.ValueString())
+	objectID, err := utils.ParseID(data.ObjectID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Object ID",
@@ -151,17 +151,12 @@ func (r *ContactAssignmentResource) Create(ctx context.Context, req resource.Cre
 		"contact_id":  contactID,
 	})
 
-	// Build the API request - need to create placeholder Brief objects
-	briefContact := *netbox.NewBriefContactRequest("placeholder")
+	// Build the API request
 	assignmentRequest := netbox.NewWritableContactAssignmentRequest(
 		data.ObjectType.ValueString(),
 		objectID,
-		briefContact,
+		contactID,
 	)
-
-	// Use AdditionalProperties to pass the contact ID
-	assignmentRequest.AdditionalProperties = make(map[string]interface{})
-	assignmentRequest.AdditionalProperties["contact"] = int(contactID)
 
 	// Set role if provided, otherwise unset it entirely
 	if !data.Role.IsNull() && !data.Role.IsUnknown() && data.Role.ValueString() != "" {
@@ -173,7 +168,7 @@ func (r *ContactAssignmentResource) Create(ctx context.Context, req resource.Cre
 			)
 			return
 		}
-		assignmentRequest.AdditionalProperties["role"] = int(roleID)
+		assignmentRequest.SetRole(roleID)
 	} else {
 		// Unset role entirely when not provided
 		assignmentRequest.UnsetRole()
@@ -181,8 +176,8 @@ func (r *ContactAssignmentResource) Create(ctx context.Context, req resource.Cre
 
 	// Set priority if provided
 	if !data.Priority.IsNull() && !data.Priority.IsUnknown() && data.Priority.ValueString() != "" {
-		priority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue(data.Priority.ValueString())
-		assignmentRequest.Priority = &priority
+		priority := netbox.ContactAssignmentPriorityValue(data.Priority.ValueString())
+		assignmentRequest.Priority = *netbox.NewNullableContactAssignmentPriorityValue(&priority)
 	}
 
 	// Store plan values for filter-to-owned pattern
@@ -301,7 +296,7 @@ func (r *ContactAssignmentResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Parse object ID
-	objectID, err := utils.ParseID64(plan.ObjectID.ValueString())
+	objectID, err := utils.ParseID(plan.ObjectID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Object ID",
@@ -327,16 +322,11 @@ func (r *ContactAssignmentResource) Update(ctx context.Context, req resource.Upd
 	})
 
 	// Build the API request
-	briefContact := *netbox.NewBriefContactRequest("placeholder")
 	assignmentRequest := netbox.NewWritableContactAssignmentRequest(
 		plan.ObjectType.ValueString(),
 		objectID,
-		briefContact,
+		contactID,
 	)
-
-	// Use AdditionalProperties to pass the contact ID
-	assignmentRequest.AdditionalProperties = make(map[string]interface{})
-	assignmentRequest.AdditionalProperties["contact"] = int(contactID)
 
 	// Set role if provided, otherwise unset it entirely
 	if !plan.Role.IsNull() && !plan.Role.IsUnknown() && plan.Role.ValueString() != "" {
@@ -348,7 +338,7 @@ func (r *ContactAssignmentResource) Update(ctx context.Context, req resource.Upd
 			)
 			return
 		}
-		assignmentRequest.AdditionalProperties["role"] = int(roleID)
+		assignmentRequest.SetRole(roleID)
 	} else {
 		// Unset role entirely when not provided
 		assignmentRequest.UnsetRole()
@@ -356,10 +346,10 @@ func (r *ContactAssignmentResource) Update(ctx context.Context, req resource.Upd
 
 	// Set priority if provided
 	if !plan.Priority.IsNull() && !plan.Priority.IsUnknown() && plan.Priority.ValueString() != "" {
-		priority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue(plan.Priority.ValueString())
-		assignmentRequest.Priority = &priority
+		priority := netbox.ContactAssignmentPriorityValue(plan.Priority.ValueString())
+		assignmentRequest.Priority = *netbox.NewNullableContactAssignmentPriorityValue(&priority)
 	} else if plan.Priority.IsNull() || plan.Priority.ValueString() == "" {
-		assignmentRequest.Priority = netbox.BRIEFCIRCUITGROUPASSIGNMENTSERIALIZERPRIORITYVALUE_EMPTY.Ptr()
+		assignmentRequest.Priority = *netbox.NewNullableContactAssignmentPriorityValue(netbox.CONTACTASSIGNMENTPRIORITYVALUE_EMPTY.Ptr())
 	}
 
 	// Handle tags and custom_fields with merge-aware helpers

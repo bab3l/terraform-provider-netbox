@@ -395,8 +395,7 @@ func (r *PrefixResource) ImportState(ctx context.Context, req resource.ImportSta
 		}
 
 		var data PrefixResourceModel
-		if prefix.Site.IsSet() && prefix.Site.Get() != nil && prefix.Site.Get().Id != 0 {
-			site := prefix.Site.Get()
+		if site := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
 			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
 		}
 		if prefix.Vrf.IsSet() && prefix.Vrf.Get() != nil && prefix.Vrf.Get().Id != 0 {
@@ -473,9 +472,9 @@ func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *n
 		if diags.HasError() {
 			return
 		}
-		prefixRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		utils.SetLegacyField(&prefixRequest.AdditionalProperties, "site", *site)
 	} else if data.Site.IsNull() {
-		prefixRequest.SetSiteNil()
+		utils.SetLegacyField(&prefixRequest.AdditionalProperties, "site", nil)
 	}
 
 	// VRF
@@ -485,7 +484,7 @@ func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *n
 		if diags.HasError() {
 			return
 		}
-		prefixRequest.Vrf = *netbox.NewNullableBriefVRFRequest(vrf)
+		prefixRequest.Vrf = *netbox.NewNullableInt64(vrf)
 	} else if data.VRF.IsNull() {
 		prefixRequest.SetVrfNil()
 	}
@@ -497,7 +496,7 @@ func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *n
 		if diags.HasError() {
 			return
 		}
-		prefixRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		prefixRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		prefixRequest.SetTenantNil()
 	}
@@ -509,14 +508,14 @@ func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *n
 		if diags.HasError() {
 			return
 		}
-		prefixRequest.Vlan = *netbox.NewNullableBriefVLANRequest(vlan)
+		prefixRequest.Vlan = *netbox.NewNullableInt64(vlan)
 	} else if data.VLAN.IsNull() {
 		prefixRequest.SetVlanNil()
 	}
 
 	// Status
 	if utils.IsSet(data.Status) {
-		status := netbox.PatchedWritablePrefixRequestStatus(data.Status.ValueString())
+		status := netbox.PrefixStatusValue(data.Status.ValueString())
 		prefixRequest.Status = &status
 	}
 
@@ -527,7 +526,7 @@ func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *n
 		if diags.HasError() {
 			return
 		}
-		prefixRequest.Role = *netbox.NewNullableBriefRoleRequest(role)
+		prefixRequest.Role = *netbox.NewNullableInt64(role)
 	} else if data.Role.IsNull() {
 		prefixRequest.SetRoleNil()
 	}
@@ -597,10 +596,9 @@ func (r *PrefixResource) mapPrefixToState(ctx context.Context, prefix *netbox.Pr
 		data.Prefix = types.StringValue(apiPrefix)
 	}
 
-	// Site
-	if prefix.Site.IsSet() && prefix.Site.Get() != nil {
-		siteObj := prefix.Site.Get()
-		data.Site = utils.UpdateReferenceAttribute(data.Site, siteObj.Name, siteObj.Slug, siteObj.Id)
+	// Site (NetBox 4.2 replaced it with a scope)
+	if siteObj := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); siteObj != nil {
+		data.Site = utils.UpdateReferenceAttribute(data.Site, siteObj.GetName(), siteObj.GetSlug(), siteObj.GetId())
 	} else {
 		data.Site = types.StringNull()
 	}

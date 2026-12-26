@@ -153,12 +153,12 @@ func (r *ConsoleServerPortResource) Create(ctx context.Context, req resource.Cre
 	}
 
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		portType := netbox.PatchedWritableConsolePortRequestType(data.Type.ValueString())
+		portType := netbox.ConsoleServerPortTypeValue(data.Type.ValueString())
 		apiReq.SetType(portType)
 	}
 
 	if !data.Speed.IsNull() && !data.Speed.IsUnknown() {
-		speed := netbox.PatchedWritableConsolePortRequestSpeed(data.Speed.ValueInt32())
+		speed := netbox.ConsoleServerPortSpeedValue(data.Speed.ValueInt32())
 		apiReq.SetSpeed(speed)
 	}
 	if !data.MarkConnected.IsNull() && !data.MarkConnected.IsUnknown() {
@@ -292,16 +292,16 @@ func (r *ConsoleServerPortResource) Update(ctx context.Context, req resource.Upd
 
 	// Handle type (optional enum)
 	if !plan.Type.IsNull() && !plan.Type.IsUnknown() {
-		portType := netbox.PatchedWritableConsolePortRequestType(plan.Type.ValueString())
+		portType := netbox.ConsoleServerPortTypeValue(plan.Type.ValueString())
 		apiReq.SetType(portType)
 	} else if plan.Type.IsNull() && !state.Type.IsNull() {
 		// Explicitly clear when removed from config, otherwise NetBox will keep the old value.
-		apiReq.SetType(netbox.PATCHEDWRITABLECONSOLEPORTREQUESTTYPE_EMPTY)
+		apiReq.SetType(netbox.CONSOLESERVERPORTTYPEVALUE_EMPTY)
 	}
 
 	// Handle speed (nullable enum)
 	if !plan.Speed.IsNull() && !plan.Speed.IsUnknown() {
-		speed := netbox.PatchedWritableConsolePortRequestSpeed(plan.Speed.ValueInt32())
+		speed := netbox.ConsoleServerPortSpeedValue(plan.Speed.ValueInt32())
 		apiReq.SetSpeed(speed)
 	} else if plan.Speed.IsNull() && !state.Speed.IsNull() {
 		// Explicitly clear when removed from config.

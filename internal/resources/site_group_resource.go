@@ -124,7 +124,7 @@ func (r *SiteGroupResource) Create(ctx context.Context, req resource.CreateReque
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		siteGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		siteGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	}
 
 	// Create the site group via API
@@ -177,7 +177,7 @@ func (r *SiteGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 	siteGroupID := data.ID.ValueString()
-	var siteGroupIDInt int32
+	var siteGroupIDInt int64
 	siteGroupIDInt, err := utils.ParseID(siteGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Site Group ID", fmt.Sprintf("Site Group ID must be a number, got: %s", siteGroupID))
@@ -213,7 +213,7 @@ func (r *SiteGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	siteGroupID := plan.ID.ValueString()
-	var siteGroupIDInt int32
+	var siteGroupIDInt int64
 	siteGroupIDInt, err := utils.ParseID(siteGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Site Group ID", fmt.Sprintf("Site Group ID must be a number, got: %s", siteGroupID))
@@ -245,7 +245,7 @@ func (r *SiteGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		siteGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		siteGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if plan.Parent.IsNull() {
 		siteGroupRequest.SetParentNil()
 	}
@@ -276,7 +276,7 @@ func (r *SiteGroupResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 	siteGroupID := data.ID.ValueString()
-	var siteGroupIDInt int32
+	var siteGroupIDInt int64
 	siteGroupIDInt, err := utils.ParseID(siteGroupID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Site Group ID", fmt.Sprintf("Site Group ID must be a number, got: %s", siteGroupID))

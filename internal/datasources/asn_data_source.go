@@ -162,12 +162,7 @@ func (d *ASNDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		tflog.Debug(ctx, "Reading ASN by number", map[string]interface{}{
 			"asn": data.ASN.ValueInt64(),
 		})
-		asn32, err := utils.SafeInt32FromValue(data.ASN)
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ASN", fmt.Sprintf("ASN value overflow: %s", err))
-			return
-		}
-		listResp, httpResp, err := d.client.IpamAPI.IpamAsnsList(ctx).Asn([]int32{asn32}).Execute()
+		listResp, httpResp, err := d.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{data.ASN.ValueInt64()}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(

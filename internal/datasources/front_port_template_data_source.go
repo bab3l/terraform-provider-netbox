@@ -29,15 +29,15 @@ type FrontPortTemplateDataSource struct {
 
 // FrontPortTemplateDataSourceModel describes the data source data model.
 type FrontPortTemplateDataSourceModel struct {
-	ID               types.Int32  `tfsdk:"id"`
-	DeviceType       types.Int32  `tfsdk:"device_type"`
-	ModuleType       types.Int32  `tfsdk:"module_type"`
+	ID               types.Int64  `tfsdk:"id"`
+	DeviceType       types.Int64  `tfsdk:"device_type"`
+	ModuleType       types.Int64  `tfsdk:"module_type"`
 	Name             types.String `tfsdk:"name"`
 	Label            types.String `tfsdk:"label"`
 	Type             types.String `tfsdk:"type"`
 	Color            types.String `tfsdk:"color"`
 	RearPort         types.String `tfsdk:"rear_port"`
-	RearPortID       types.Int32  `tfsdk:"rear_port_id"`
+	RearPortID       types.Int64  `tfsdk:"rear_port_id"`
 	RearPortPosition types.Int32  `tfsdk:"rear_port_position"`
 	Description      types.String `tfsdk:"description"`
 	DisplayName      types.String `tfsdk:"display_name"`
@@ -53,17 +53,17 @@ func (d *FrontPortTemplateDataSource) Schema(ctx context.Context, req datasource
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a front port template in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the front port template.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_type": schema.Int32Attribute{
+			"device_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"module_type": schema.Int32Attribute{
+			"module_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the module type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -89,7 +89,7 @@ func (d *FrontPortTemplateDataSource) Schema(ctx context.Context, req datasource
 				MarkdownDescription: "The name of the rear port template this front port maps to.",
 				Computed:            true,
 			},
-			"rear_port_id": schema.Int32Attribute{
+			"rear_port_id": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the rear port template this front port maps to.",
 				Computed:            true,
 			},
@@ -136,7 +136,7 @@ func (d *FrontPortTemplateDataSource) Read(ctx context.Context, req datasource.R
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		templateID := data.ID.ValueInt32()
+		templateID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading front port template by ID", map[string]interface{}{
 			"id": templateID,
 		})
@@ -159,12 +159,12 @@ func (d *FrontPortTemplateDataSource) Read(ctx context.Context, req datasource.R
 		})
 		listReq := d.client.DcimAPI.DcimFrontPortTemplatesList(ctx).Name([]string{name})
 		if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
-			deviceTypeID := data.DeviceType.ValueInt32()
-			listReq = listReq.DeviceTypeId([]*int32{&deviceTypeID})
+			deviceTypeID := data.DeviceType.ValueInt64()
+			listReq = listReq.DeviceTypeId([]*int64{&deviceTypeID})
 		}
 		if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
-			moduleTypeID := data.ModuleType.ValueInt32()
-			listReq = listReq.ModuleTypeId([]*int32{&moduleTypeID})
+			moduleTypeID := data.ModuleType.ValueInt64()
+			listReq = listReq.ModuleTypeId([]*int64{&moduleTypeID})
 		}
 		response, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -207,21 +207,21 @@ func (d *FrontPortTemplateDataSource) Read(ctx context.Context, req datasource.R
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *FrontPortTemplateDataSource) mapResponseToModel(template *netbox.FrontPortTemplate, data *FrontPortTemplateDataSourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
-		data.DeviceType = types.Int32Value(template.DeviceType.Get().Id)
+		data.DeviceType = types.Int64Value(template.DeviceType.Get().Id)
 	} else {
-		data.DeviceType = types.Int32Null()
+		data.DeviceType = types.Int64Null()
 	}
 
 	// Map module type
 	if template.ModuleType.IsSet() && template.ModuleType.Get() != nil {
-		data.ModuleType = types.Int32Value(template.ModuleType.Get().Id)
+		data.ModuleType = types.Int64Value(template.ModuleType.Get().Id)
 	} else {
-		data.ModuleType = types.Int32Null()
+		data.ModuleType = types.Int64Null()
 	}
 
 	// Map type
@@ -242,12 +242,17 @@ func (d *FrontPortTemplateDataSource) mapResponseToModel(template *netbox.FrontP
 	}
 
 	// Map rear port
-	data.RearPort = types.StringValue(template.RearPort.GetName())
-	data.RearPortID = types.Int32Value(template.RearPort.GetId())
+	if rearPort := utils.GetLegacyObject(template.AdditionalProperties, "rear_port"); rearPort != nil {
+		data.RearPort = types.StringValue(rearPort.GetName())
+		data.RearPortID = types.Int64Value(rearPort.GetId())
+	} else {
+		data.RearPort = types.StringNull()
+		data.RearPortID = types.Int64Null()
+	}
 
 	// Map rear port position
-	if pos, ok := template.GetRearPortPositionOk(); ok && pos != nil {
-		data.RearPortPosition = types.Int32Value(*pos)
+	if pos, ok := utils.GetLegacyInt64(template.AdditionalProperties, "rear_port_position"); ok {
+		data.RearPortPosition = types.Int32Value(int32(pos)) // #nosec G115 -- NetBox limits positions to 1024
 	} else {
 		data.RearPortPosition = types.Int32Null()
 	}

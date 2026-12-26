@@ -376,11 +376,11 @@ func (r *CircuitTerminationResource) ImportState(ctx context.Context, req resour
 		if circuit := termination.GetCircuit(); circuit.Id != 0 {
 			data.Circuit = types.StringValue(fmt.Sprintf("%d", circuit.Id))
 		}
-		if site, ok := termination.GetSiteOk(); ok && site != nil && site.Id != 0 {
-			data.Site = types.StringValue(fmt.Sprintf("%d", site.Id))
+		if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
+			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
 		}
-		if pn, ok := termination.GetProviderNetworkOk(); ok && pn != nil && pn.Id != 0 {
-			data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.Id))
+		if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
+			data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, len(termination.Tags) > 0, termination.Tags, data.Tags)
 		if parsed.HasCustomFields {
@@ -442,13 +442,15 @@ func (r *CircuitTerminationResource) buildCreateRequest(ctx context.Context, dat
 	}
 
 	// Parse term_side
-	termSide, err := netbox.NewTermination1FromValue(data.TermSide.ValueString())
+	termSide, err := netbox.NewCircuitTerminationTermSideValueFromValue(data.TermSide.ValueString())
 	if err != nil {
 		diags.AddError("Invalid term_side", err.Error())
 		return nil, diags
 	}
 	createReq := netbox.NewCircuitTerminationRequest(*circuit, *termSide)
 
+	// NetBox 4.2 replaced site and provider_network with termination_type and
+	// termination_id, so go-netbox no longer declares them.
 	// Handle site (optional)
 	if !data.Site.IsNull() && !data.Site.IsUnknown() {
 		site, siteDiags := netboxlookup.LookupSite(ctx, r.client, data.Site.ValueString())
@@ -456,24 +458,20 @@ func (r *CircuitTerminationResource) buildCreateRequest(ctx context.Context, dat
 		if diags.HasError() {
 			return nil, diags
 		}
-		createReq.SetSite(*site)
+		utils.SetLegacyField(&createReq.AdditionalProperties, "site", *site)
 	}
 
-	// Handle provider_network (optional) - reference by name
+	// Handle provider_network (optional)
 	if !data.ProviderNetwork.IsNull() && !data.ProviderNetwork.IsUnknown() {
-		pnName, pnDiags := r.resolveProviderNetworkName(ctx, data.ProviderNetwork)
+		providerNetworkID, pnDiags := netboxlookup.LookupProviderNetwork(ctx, r.client, data.ProviderNetwork.ValueString())
 		diags.Append(pnDiags...)
 		if diags.HasError() {
 			return nil, diags
 		}
-		pnReq := netbox.NewBriefProviderNetworkRequest(pnName)
-		if pnID, err := utils.ParseID(data.ProviderNetwork.ValueString()); err == nil {
-			netboxlookup.SetBriefID(pnReq, pnID)
-		}
-		createReq.SetProviderNetwork(*pnReq)
+		utils.SetLegacyField(&createReq.AdditionalProperties, "provider_network", *providerNetworkID)
 	} else if data.ProviderNetwork.IsNull() {
 		// Explicitly clear provider_network
-		createReq.SetProviderNetworkNil()
+		utils.SetLegacyField(&createReq.AdditionalProperties, "provider_network", nil)
 	}
 	// Handle port_speed (optional)
 	if !data.PortSpeed.IsNull() && !data.PortSpeed.IsUnknown() {
@@ -554,15 +552,15 @@ func (r *CircuitTerminationResource) mapResponseToModel(ctx context.Context, ter
 	}
 
 	// Map Site - preserve user's input format
-	if site, ok := termination.GetSiteOk(); ok && site != nil && site.Id != 0 {
-		data.Site = utils.UpdateReferenceAttribute(data.Site, site.GetName(), site.GetSlug(), site.Id)
+	if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
+		data.Site = utils.UpdateReferenceAttribute(data.Site, site.GetName(), site.GetSlug(), site.GetId())
 	} else {
 		data.Site = types.StringNull()
 	}
 
 	// Map ProviderNetwork - preserve user's input format
-	if pn, ok := termination.GetProviderNetworkOk(); ok && pn != nil && pn.Id != 0 {
-		data.ProviderNetwork = utils.UpdateReferenceAttribute(data.ProviderNetwork, pn.GetName(), "", pn.Id)
+	if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
+		data.ProviderNetwork = utils.UpdateReferenceAttribute(data.ProviderNetwork, pn.GetName(), "", pn.GetId())
 	} else {
 		data.ProviderNetwork = types.StringNull()
 	}
@@ -614,34 +612,4 @@ func (r *CircuitTerminationResource) mapResponseToModel(ctx context.Context, ter
 	if termination.HasCustomFields() {
 		data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, termination.CustomFields, diags)
 	}
-}
-
-func (r *CircuitTerminationResource) resolveProviderNetworkName(ctx context.Context, providerNetwork types.String) (string, diag.Diagnostics) {
-	if providerNetwork.IsNull() || providerNetwork.IsUnknown() {
-		return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-			"Missing provider network",
-			"provider_network must be provided when set",
-		)}
-	}
-
-	value := providerNetwork.ValueString()
-	if id, err := utils.ParseID(value); err == nil {
-		pn, httpResp, err := r.client.CircuitsAPI.CircuitsProviderNetworksRetrieve(ctx, id).Execute()
-		defer utils.CloseResponseBody(httpResp)
-		if err != nil {
-			return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-				"Error reading provider network",
-				utils.FormatAPIError(fmt.Sprintf("read provider network ID %d", id), err, httpResp),
-			)}
-		}
-		if pn == nil {
-			return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-				"Provider network not found",
-				fmt.Sprintf("No provider network found with ID %d", id),
-			)}
-		}
-		return pn.GetName(), nil
-	}
-
-	return value, nil
 }

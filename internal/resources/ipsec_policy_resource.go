@@ -447,20 +447,11 @@ func (r *IPSecPolicyResource) setOptionalFields(ctx context.Context, ipsecReques
 		if diags.HasError() {
 			return
 		}
-		proposals := make([]int32, len(proposalIDs))
-		for i, id := range proposalIDs {
-			val, err := utils.SafeInt32(id)
-			if err != nil {
-				diags.AddError("Invalid value", fmt.Sprintf("Proposal ID value overflow: %s", err))
-				return
-			}
-			proposals[i] = val
-		}
-		ipsecRequest.Proposals = proposals
+		ipsecRequest.Proposals = proposalIDs
 	} else if state != nil && plan.Proposals.IsNull() && utils.IsSet(state.Proposals) {
 		// Explicitly clear on Update when removed from config.
 		// Note: go-netbox treats a non-nil empty slice as set, so it will be serialized.
-		ipsecRequest.Proposals = []int32{}
+		ipsecRequest.Proposals = []int64{}
 	}
 
 	// PFS Group
@@ -470,8 +461,8 @@ func (r *IPSecPolicyResource) setOptionalFields(ctx context.Context, ipsecReques
 			diags.AddError("Invalid value", fmt.Sprintf("PFSGroup value overflow: %s", err))
 			return
 		}
-		pfsGroup := netbox.PatchedWritableIPSecPolicyRequestPfsGroup(pfsGroupVal)
-		ipsecRequest.PfsGroup = *netbox.NewNullablePatchedWritableIPSecPolicyRequestPfsGroup(&pfsGroup)
+		pfsGroup := netbox.IPSecPolicyPfsGroupValue(pfsGroupVal)
+		ipsecRequest.PfsGroup = *netbox.NewNullableIPSecPolicyPfsGroupValue(&pfsGroup)
 	}
 	// Note: NetBox rejects clearing pfs_group (400 "may not be blank"), so omission should
 	// retain the prior value (Optional+Computed).
@@ -513,7 +504,7 @@ func (r *IPSecPolicyResource) mapIPSecPolicyToState(ctx context.Context, ipsec *
 	if len(ipsec.Proposals) > 0 {
 		proposalIDs := make([]int64, len(ipsec.Proposals))
 		for i, proposal := range ipsec.Proposals {
-			proposalIDs[i] = int64(proposal.Id)
+			proposalIDs[i] = proposal.Id
 		}
 		proposalsValue, _ := types.SetValueFrom(ctx, types.Int64Type, proposalIDs)
 		data.Proposals = proposalsValue

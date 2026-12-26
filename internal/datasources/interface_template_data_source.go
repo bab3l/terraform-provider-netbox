@@ -30,9 +30,9 @@ type InterfaceTemplateDataSource struct {
 
 // InterfaceTemplateDataSourceModel describes the data source data model.
 type InterfaceTemplateDataSourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
-	DeviceType  types.Int32  `tfsdk:"device_type"`
-	ModuleType  types.Int32  `tfsdk:"module_type"`
+	ID          types.Int64  `tfsdk:"id"`
+	DeviceType  types.Int64  `tfsdk:"device_type"`
+	ModuleType  types.Int64  `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
 	Label       types.String `tfsdk:"label"`
 	Type        types.String `tfsdk:"type"`
@@ -40,7 +40,7 @@ type InterfaceTemplateDataSourceModel struct {
 	MgmtOnly    types.Bool   `tfsdk:"mgmt_only"`
 	Description types.String `tfsdk:"description"`
 	DisplayName types.String `tfsdk:"display_name"`
-	Bridge      types.Int32  `tfsdk:"bridge"`
+	Bridge      types.Int64  `tfsdk:"bridge"`
 	PoeMode     types.String `tfsdk:"poe_mode"`
 	PoeType     types.String `tfsdk:"poe_type"`
 	RfRole      types.String `tfsdk:"rf_role"`
@@ -56,17 +56,17 @@ func (d *InterfaceTemplateDataSource) Schema(ctx context.Context, req datasource
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about an interface template in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the interface template to retrieve. If specified, other filter attributes are ignored.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_type": schema.Int32Attribute{
+			"device_type": schema.Int64Attribute{
 				MarkdownDescription: "Filter by device type ID.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"module_type": schema.Int32Attribute{
+			"module_type": schema.Int64Attribute{
 				MarkdownDescription: "Filter by module type ID.",
 				Optional:            true,
 				Computed:            true,
@@ -101,7 +101,7 @@ func (d *InterfaceTemplateDataSource) Schema(ctx context.Context, req datasource
 				MarkdownDescription: "The display name of the interface template.",
 				Computed:            true,
 			},
-			"bridge": schema.Int32Attribute{
+			"bridge": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the bridge interface template this interface belongs to.",
 				Computed:            true,
 			},
@@ -148,7 +148,7 @@ func (d *InterfaceTemplateDataSource) Read(ctx context.Context, req datasource.R
 
 	// If ID is provided, look up by ID directly
 	if !data.ID.IsNull() && !data.ID.IsUnknown() {
-		templateID := data.ID.ValueInt32()
+		templateID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading interface template by ID", map[string]interface{}{
 			"id": templateID,
 		})
@@ -176,12 +176,12 @@ func (d *InterfaceTemplateDataSource) Read(ctx context.Context, req datasource.R
 			listReq = listReq.Name([]string{data.Name.ValueString()})
 		}
 		if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
-			deviceTypeID := data.DeviceType.ValueInt32()
-			listReq = listReq.DeviceTypeId([]*int32{&deviceTypeID})
+			deviceTypeID := data.DeviceType.ValueInt64()
+			listReq = listReq.DeviceTypeId([]*int64{&deviceTypeID})
 		}
 		if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
-			moduleTypeID := data.ModuleType.ValueInt32()
-			listReq = listReq.ModuleTypeId([]*int32{&moduleTypeID})
+			moduleTypeID := data.ModuleType.ValueInt64()
+			listReq = listReq.ModuleTypeId([]*int64{&moduleTypeID})
 		}
 		if !data.Type.IsNull() && !data.Type.IsUnknown() {
 			listReq = listReq.Type_([]string{data.Type.ValueString()})
@@ -218,22 +218,22 @@ func (d *InterfaceTemplateDataSource) Read(ctx context.Context, req datasource.R
 // mapResponseToModel maps the API response to the Terraform model.
 
 func (d *InterfaceTemplateDataSource) mapResponseToModel(template *netbox.InterfaceTemplate, data *InterfaceTemplateDataSourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 	data.Type = types.StringValue(string(template.Type.GetValue()))
 
 	// Map device type
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
-		data.DeviceType = types.Int32Value(template.DeviceType.Get().Id)
+		data.DeviceType = types.Int64Value(template.DeviceType.Get().Id)
 	} else {
-		data.DeviceType = types.Int32Null()
+		data.DeviceType = types.Int64Null()
 	}
 
 	// Map module type
 	if template.ModuleType.IsSet() && template.ModuleType.Get() != nil {
-		data.ModuleType = types.Int32Value(template.ModuleType.Get().Id)
+		data.ModuleType = types.Int64Value(template.ModuleType.Get().Id)
 	} else {
-		data.ModuleType = types.Int32Null()
+		data.ModuleType = types.Int64Null()
 	}
 
 	// Map label
@@ -266,9 +266,9 @@ func (d *InterfaceTemplateDataSource) mapResponseToModel(template *netbox.Interf
 
 	// Map bridge
 	if template.Bridge.IsSet() && template.Bridge.Get() != nil {
-		data.Bridge = types.Int32Value(template.Bridge.Get().Id)
+		data.Bridge = types.Int64Value(template.Bridge.Get().Id)
 	} else {
-		data.Bridge = types.Int32Null()
+		data.Bridge = types.Int64Null()
 	}
 
 	// Map poe_mode

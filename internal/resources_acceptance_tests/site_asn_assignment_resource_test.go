@@ -189,7 +189,7 @@ func TestAccSiteASNAssignmentResource_externalDeletion(t *testing.T) {
 				return err
 			}
 
-			asnIDs := make([]int32, 0, len(site.GetAsns()))
+			asnIDs := make([]int64, 0, len(site.GetAsns()))
 			for _, asnObj := range site.GetAsns() {
 				if asnObj.GetId() == asnID {
 					continue

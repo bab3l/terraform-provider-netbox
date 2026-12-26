@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -38,7 +38,7 @@ type ConfigTemplateResource struct {
 
 // ConfigTemplateResourceModel describes the resource data model.
 type ConfigTemplateResourceModel struct {
-	ID           types.Int32  `tfsdk:"id"`
+	ID           types.Int64  `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
 	Description  types.String `tfsdk:"description"`
 	TemplateCode types.String `tfsdk:"template_code"`
@@ -56,11 +56,11 @@ func (r *ConfigTemplateResource) Schema(ctx context.Context, req resource.Schema
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a config template in NetBox. Config templates are Jinja2 templates used to render configuration for devices.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the config template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"name": schema.StringAttribute{
@@ -137,7 +137,7 @@ func (r *ConfigTemplateResource) Create(ctx context.Context, req resource.Create
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created config template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -149,7 +149,7 @@ func (r *ConfigTemplateResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading config template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -186,7 +186,7 @@ func (r *ConfigTemplateResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewConfigTemplateRequest(
@@ -227,7 +227,7 @@ func (r *ConfigTemplateResource) Delete(ctx context.Context, req resource.Delete
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting config template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -251,7 +251,7 @@ func (r *ConfigTemplateResource) Delete(ctx context.Context, req resource.Delete
 // ImportState imports the resource state from Terraform.
 func (r *ConfigTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -266,7 +266,7 @@ func (r *ConfigTemplateResource) ImportState(ctx context.Context, req resource.I
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *ConfigTemplateResource) mapResponseToModel(template *netbox.ConfigTemplate, data *ConfigTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	data.TemplateCode = types.StringValue(template.GetTemplateCode())

@@ -590,7 +590,7 @@ func CheckDeviceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -640,7 +640,7 @@ func CheckInterfaceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int32
+			var idInt int64
 
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 
@@ -702,7 +702,7 @@ func CheckRearPortTemplateDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -756,7 +756,7 @@ func CheckFrontPortTemplateDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimFrontPortTemplatesRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimFrontPortTemplatesRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -810,7 +810,7 @@ func CheckRearPortDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimRearPortsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimRearPortsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -864,7 +864,7 @@ func CheckFrontPortDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimFrontPortsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimFrontPortsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -970,7 +970,7 @@ func CheckRackReservationDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimRackReservationsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimRackReservationsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1024,7 +1024,7 @@ func CheckVirtualDeviceContextDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimVirtualDeviceContextsRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimVirtualDeviceContextsRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1078,7 +1078,7 @@ func CheckModuleBayTemplateDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimModuleBayTemplatesRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimModuleBayTemplatesRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1132,7 +1132,7 @@ func CheckInventoryItemTemplateDestroy(s *terraform.State) error {
 
 		}
 
-		_, resp, err := client.DcimAPI.DcimInventoryItemTemplatesRetrieve(ctx, int32(id)).Execute() // #nosec G109,G115 -- test utility, ID from Terraform state is within int32 range
+		_, resp, err := client.DcimAPI.DcimInventoryItemTemplatesRetrieve(ctx, int64(id)).Execute()
 
 		if err == nil && resp.StatusCode == http.StatusOK {
 
@@ -1484,7 +1484,7 @@ func CheckCableDestroy(s *terraform.State) error {
 			var idInt int64
 			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
 				//nolint:gosec // Safe conversion - ID is from Terraform state, not user input
-				_, resp, err := client.DcimAPI.DcimCablesRetrieve(ctx, int32(idInt)).Execute()
+				_, resp, err := client.DcimAPI.DcimCablesRetrieve(ctx, idInt).Execute()
 				if err == nil && resp.StatusCode == http.StatusOK {
 					return fmt.Errorf("cable with ID %s still exists", id)
 				}

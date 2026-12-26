@@ -142,7 +142,7 @@ func (r *DeviceRoleResource) Create(ctx context.Context, req resource.CreateRequ
 	})
 
 	// Build the device role request
-	deviceRoleRequest := netbox.DeviceRoleRequest{
+	deviceRoleRequest := netbox.WritableDeviceRoleRequest{
 		Name: data.Name.ValueString(),
 		Slug: data.Slug.ValueString(),
 	}
@@ -185,7 +185,7 @@ func (r *DeviceRoleResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	// Call the API
-	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesCreate(ctx).DeviceRoleRequest(deviceRoleRequest).Execute()
+	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesCreate(ctx).WritableDeviceRoleRequest(deviceRoleRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -224,7 +224,7 @@ func (r *DeviceRoleResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	// Parse the ID
 	deviceRoleID := data.ID.ValueString()
-	var deviceRoleIDInt int32
+	var deviceRoleIDInt int64
 	deviceRoleIDInt, err := utils.ParseID(deviceRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -304,7 +304,7 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Parse the ID
 	deviceRoleID := data.ID.ValueString()
-	var deviceRoleIDInt int32
+	var deviceRoleIDInt int64
 	deviceRoleIDInt, err := utils.ParseID(deviceRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -320,7 +320,7 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 	})
 
 	// Build the device role request
-	deviceRoleRequest := netbox.DeviceRoleRequest{
+	deviceRoleRequest := netbox.WritableDeviceRoleRequest{
 		Name: data.Name.ValueString(),
 		Slug: data.Slug.ValueString(),
 	}
@@ -365,7 +365,7 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	// Call the API
-	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesUpdate(ctx, deviceRoleIDInt).DeviceRoleRequest(deviceRoleRequest).Execute()
+	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesUpdate(ctx, deviceRoleIDInt).WritableDeviceRoleRequest(deviceRoleRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -404,7 +404,7 @@ func (r *DeviceRoleResource) Delete(ctx context.Context, req resource.DeleteRequ
 
 	// Parse the ID
 	deviceRoleID := data.ID.ValueString()
-	var deviceRoleIDInt int32
+	var deviceRoleIDInt int64
 	deviceRoleIDInt, err := utils.ParseID(deviceRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(

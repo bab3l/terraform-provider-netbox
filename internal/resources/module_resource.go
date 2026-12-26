@@ -44,7 +44,7 @@ type ModuleResource struct {
 type ModuleResourceModel struct {
 	ID           types.String `tfsdk:"id"`
 	Device       types.String `tfsdk:"device"`
-	ModuleBay    types.Int32  `tfsdk:"module_bay"`
+	ModuleBay    types.Int64  `tfsdk:"module_bay"`
 	ModuleType   types.String `tfsdk:"module_type"`
 	Status       types.String `tfsdk:"status"`
 	Serial       types.String `tfsdk:"serial"`
@@ -76,7 +76,7 @@ func (r *ModuleResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				"device",
 				"The device this module is installed in (ID or name).",
 			),
-			"module_bay": schema.Int32Attribute{
+			"module_bay": schema.Int64Attribute{
 				MarkdownDescription: "The module bay ID where this module is installed.",
 				Required:            true,
 			},
@@ -150,7 +150,7 @@ func (r *ModuleResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableModuleRequest(*device, data.ModuleBay.ValueInt32(), *moduleType)
+	apiReq := netbox.NewWritableModuleRequest(*device, data.ModuleBay.ValueInt64(), *moduleType)
 
 	// Set optional fields
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
@@ -176,7 +176,7 @@ func (r *ModuleResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	tflog.Debug(ctx, "Creating module", map[string]interface{}{
 		"device":      data.Device.ValueString(),
-		"module_bay":  data.ModuleBay.ValueInt32(),
+		"module_bay":  data.ModuleBay.ValueInt64(),
 		"module_type": data.ModuleType.ValueString(),
 	})
 	response, httpResp, err := r.client.DcimAPI.DcimModulesCreate(ctx).WritableModuleRequest(*apiReq).Execute()
@@ -281,7 +281,7 @@ func (r *ModuleResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableModuleRequest(*device, plan.ModuleBay.ValueInt32(), *moduleType)
+	apiReq := netbox.NewWritableModuleRequest(*device, plan.ModuleBay.ValueInt64(), *moduleType)
 
 	// Set optional fields
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
@@ -419,7 +419,7 @@ func (r *ModuleResource) ImportState(ctx context.Context, req resource.ImportSta
 			data.Device = types.StringValue(fmt.Sprintf("%d", device.GetId()))
 		}
 		if moduleBay := response.GetModuleBay(); moduleBay.Id != 0 {
-			data.ModuleBay = types.Int32Value(moduleBay.Id)
+			data.ModuleBay = types.Int64Value(moduleBay.Id)
 		}
 		if moduleType := response.GetModuleType(); moduleType.Id != 0 {
 			data.ModuleType = types.StringValue(fmt.Sprintf("%d", moduleType.GetId()))
@@ -508,7 +508,7 @@ func (r *ModuleResource) mapResponseToModel(ctx context.Context, module *netbox.
 
 	// Map module_bay
 	moduleBay := module.GetModuleBay()
-	data.ModuleBay = types.Int32Value(moduleBay.Id)
+	data.ModuleBay = types.Int64Value(moduleBay.Id)
 
 	// Map module_type - preserve user's input format
 	if mt := module.GetModuleType(); mt.Id != 0 {

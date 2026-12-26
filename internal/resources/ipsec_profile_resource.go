@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"strconv"
 
 	"github.com/bab3l/go-netbox"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
@@ -137,25 +136,15 @@ func (r *IPSecProfileResource) Create(ctx context.Context, req resource.CreateRe
 	mode := netbox.IPSecProfileModeValue(data.Mode.ValueString())
 
 	// Parse policy IDs
-	ikePolicyID, _ := strconv.Atoi(data.IKEPolicy.ValueString())
-	ipsecPolicyID, _ := strconv.Atoi(data.IPSecPolicy.ValueString())
+	ikePolicyID, _ := utils.ParseID(data.IKEPolicy.ValueString())
+	ipsecPolicyID, _ := utils.ParseID(data.IPSecPolicy.ValueString())
 
-	// Create dummy policy objects (will be overridden by AdditionalProperties)
-	ikePolicy := netbox.NewBriefIKEPolicyRequest("placeholder")
-	ipsecPolicy := netbox.NewBriefIPSecPolicyRequest("placeholder")
 	ipsecRequest := netbox.NewWritableIPSecProfileRequest(
 		data.Name.ValueString(),
 		mode,
-		*ikePolicy,
-		*ipsecPolicy,
+		ikePolicyID,
+		ipsecPolicyID,
 	)
-
-	// Override the policy fields with integer IDs using AdditionalProperties
-	// This replaces the nested objects with simple integer IDs that Netbox API accepts
-	ipsecRequest.AdditionalProperties = map[string]interface{}{
-		"ike_policy":   ikePolicyID,
-		"ipsec_policy": ipsecPolicyID,
-	}
 
 	// Set optional fields
 	r.setOptionalFields(ctx, ipsecRequest, &data, nil, &resp.Diagnostics)
@@ -294,25 +283,15 @@ func (r *IPSecProfileResource) Update(ctx context.Context, req resource.UpdateRe
 	mode := netbox.IPSecProfileModeValue(plan.Mode.ValueString())
 
 	// Parse policy IDs
-	ikePolicyID, _ := strconv.Atoi(plan.IKEPolicy.ValueString())
-	ipsecPolicyID, _ := strconv.Atoi(plan.IPSecPolicy.ValueString())
+	ikePolicyID, _ := utils.ParseID(plan.IKEPolicy.ValueString())
+	ipsecPolicyID, _ := utils.ParseID(plan.IPSecPolicy.ValueString())
 
-	// Create dummy policy objects (will be overridden by AdditionalProperties)
-	ikePolicy := netbox.NewBriefIKEPolicyRequest("placeholder")
-	ipsecPolicy := netbox.NewBriefIPSecPolicyRequest("placeholder")
 	ipsecRequest := netbox.NewWritableIPSecProfileRequest(
 		plan.Name.ValueString(),
 		mode,
-		*ikePolicy,
-		*ipsecPolicy,
+		ikePolicyID,
+		ipsecPolicyID,
 	)
-
-	// Override the policy fields with integer IDs using AdditionalProperties
-	// This replaces the nested objects with simple integer IDs that Netbox API accepts
-	ipsecRequest.AdditionalProperties = map[string]interface{}{
-		"ike_policy":   ikePolicyID,
-		"ipsec_policy": ipsecPolicyID,
-	}
 
 	// Set optional fields with state for merge-aware custom fields
 	r.setOptionalFields(ctx, ipsecRequest, &plan, &state, &resp.Diagnostics)

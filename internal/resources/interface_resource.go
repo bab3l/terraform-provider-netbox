@@ -271,7 +271,7 @@ func (r *InterfaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	interfaceID := utils.ParseInt32FromString(data.ID.ValueString())
+	interfaceID := utils.ParseIDFromString(data.ID.ValueString())
 	if interfaceID == 0 {
 		resp.Diagnostics.AddError("Invalid Interface ID", "Interface ID must be a number.")
 		return
@@ -331,7 +331,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	interfaceID := utils.ParseInt32FromString(data.ID.ValueString())
+	interfaceID := utils.ParseIDFromString(data.ID.ValueString())
 	if interfaceID == 0 {
 		resp.Diagnostics.AddError("Invalid Interface ID", "Interface ID must be a number.")
 		return
@@ -401,7 +401,7 @@ func (r *InterfaceResource) Delete(ctx context.Context, req resource.DeleteReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	interfaceID := utils.ParseInt32FromString(data.ID.ValueString())
+	interfaceID := utils.ParseIDFromString(data.ID.ValueString())
 	if interfaceID == 0 {
 		resp.Diagnostics.AddError("Invalid Interface ID", "Interface ID must be a number.")
 		return
@@ -444,7 +444,7 @@ func (r *InterfaceResource) ImportState(ctx context.Context, req resource.Import
 			return
 		}
 
-		interfaceID := utils.ParseInt32FromString(parsed.ID)
+		interfaceID := utils.ParseIDFromString(parsed.ID)
 		if interfaceID == 0 {
 			resp.Diagnostics.AddError("Invalid Interface ID", "Interface ID must be a number.")
 			return
@@ -529,27 +529,27 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		interfaceReq.Enabled = &enabled
 	}
 
-	// Parent interface (WritableInterfaceRequest uses int32, not NestedInterfaceRequest)
+	// Parent interface (WritableInterfaceRequest takes the ID)
 	if !data.Parent.IsNull() && !data.Parent.IsUnknown() {
-		parentID := utils.ParseInt32FromString(data.Parent.ValueString())
+		parentID := utils.ParseIDFromString(data.Parent.ValueString())
 		if parentID != 0 {
-			interfaceReq.Parent = *netbox.NewNullableInt32(&parentID)
+			interfaceReq.Parent = *netbox.NewNullableInt64(&parentID)
 		}
 	}
 
-	// Bridge interface (WritableInterfaceRequest uses int32, not NestedInterfaceRequest)
+	// Bridge interface (WritableInterfaceRequest takes the ID)
 	if !data.Bridge.IsNull() && !data.Bridge.IsUnknown() {
-		bridgeID := utils.ParseInt32FromString(data.Bridge.ValueString())
+		bridgeID := utils.ParseIDFromString(data.Bridge.ValueString())
 		if bridgeID != 0 {
-			interfaceReq.Bridge = *netbox.NewNullableInt32(&bridgeID)
+			interfaceReq.Bridge = *netbox.NewNullableInt64(&bridgeID)
 		}
 	}
 
-	// LAG interface (WritableInterfaceRequest uses int32, not NestedInterfaceRequest)
+	// LAG interface (WritableInterfaceRequest takes the ID)
 	if !data.Lag.IsNull() && !data.Lag.IsUnknown() {
-		lagID := utils.ParseInt32FromString(data.Lag.ValueString())
+		lagID := utils.ParseIDFromString(data.Lag.ValueString())
 		if lagID != 0 {
-			interfaceReq.Lag = *netbox.NewNullableInt32(&lagID)
+			interfaceReq.Lag = *netbox.NewNullableInt64(&lagID)
 		}
 	}
 
@@ -575,20 +575,15 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 
 	// Speed
 	if !data.Speed.IsNull() && !data.Speed.IsUnknown() {
-		speed, err := utils.SafeInt32FromValue(data.Speed)
-		if err != nil {
-			diags.AddError("Invalid value", fmt.Sprintf("Speed value overflow: %s", err))
-			return
-		}
-		interfaceReq.Speed = *netbox.NewNullableInt32(&speed)
+		interfaceReq.SetSpeed(data.Speed.ValueInt64())
 	} else if data.Speed.IsNull() {
 		interfaceReq.Speed.Set(nil)
 	}
 
 	// Duplex
 	if !data.Duplex.IsNull() && !data.Duplex.IsUnknown() && data.Duplex.ValueString() != "" {
-		duplex := netbox.InterfaceRequestDuplex(data.Duplex.ValueString())
-		interfaceReq.Duplex = *netbox.NewNullableInterfaceRequestDuplex(&duplex)
+		duplex := netbox.InterfaceDuplexValue(data.Duplex.ValueString())
+		interfaceReq.Duplex = *netbox.NewNullableInterfaceDuplexValue(&duplex)
 	} else if data.Duplex.IsNull() {
 		interfaceReq.Duplex.Set(nil)
 	}
@@ -615,8 +610,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 
 	// Mode (WritableInterfaceRequest uses PatchedWritableInterfaceRequestMode)
 	if !data.Mode.IsNull() && !data.Mode.IsUnknown() && data.Mode.ValueString() != "" {
-		mode := netbox.PatchedWritableInterfaceRequestMode(data.Mode.ValueString())
-		interfaceReq.Mode = &mode
+		mode := netbox.InterfaceModeValue(data.Mode.ValueString())
+		interfaceReq.Mode = *netbox.NewNullableInterfaceModeValue(&mode)
 	} else if data.Mode.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
 		if interfaceReq.AdditionalProperties == nil {
@@ -646,7 +641,7 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		}
 		interfaceReq.TaggedVlans = vlanIDs
 	} else if data.TaggedVLANs.IsNull() {
-		interfaceReq.TaggedVlans = []int32{}
+		interfaceReq.TaggedVlans = []int64{}
 	}
 
 	// MarkConnected
@@ -738,7 +733,7 @@ func (r *InterfaceResource) mapInterfaceToState(ctx context.Context, iface *netb
 
 	// Speed
 	if speed, ok := iface.GetSpeedOk(); ok && speed != nil {
-		data.Speed = types.Int64Value(int64(*speed))
+		data.Speed = types.Int64Value(*speed)
 	} else {
 		data.Speed = types.Int64Null()
 	}
@@ -845,7 +840,7 @@ func validateInterfaceModeAndTaggedVLANs(ctx context.Context, data *InterfaceRes
 	}
 }
 
-func (r *InterfaceResource) resolveInterfaceTaggedVLANIDs(ctx context.Context, taggedVlans types.Set) ([]int32, diag.Diagnostics) {
+func (r *InterfaceResource) resolveInterfaceTaggedVLANIDs(ctx context.Context, taggedVlans types.Set) ([]int64, diag.Diagnostics) {
 	var vlanRefs []string
 	var diags diag.Diagnostics
 	if setDiags := taggedVlans.ElementsAs(ctx, &vlanRefs, false); setDiags.HasError() {
@@ -853,9 +848,9 @@ func (r *InterfaceResource) resolveInterfaceTaggedVLANIDs(ctx context.Context, t
 		return nil, diags
 	}
 
-	ids := make([]int32, 0, len(vlanRefs))
+	ids := make([]int64, 0, len(vlanRefs))
 	for _, vlanRef := range vlanRefs {
-		id, vlanDiags := netboxlookup.GenericLookupID(ctx, vlanRef, netboxlookup.VLANLookupConfig(r.client), func(v *netbox.VLAN) int32 {
+		id, vlanDiags := netboxlookup.GenericLookupID(ctx, vlanRef, netboxlookup.VLANLookupConfig(r.client), func(v *netbox.VLAN) int64 {
 			return v.GetId()
 		})
 		diags.Append(vlanDiags...)
@@ -869,7 +864,7 @@ func (r *InterfaceResource) resolveInterfaceTaggedVLANIDs(ctx context.Context, t
 	return ids, diags
 }
 
-func updateInterfaceTaggedVLANs(ctx context.Context, current types.Set, vlans []netbox.VLAN, diags *diag.Diagnostics) types.Set {
+func updateInterfaceTaggedVLANs(ctx context.Context, current types.Set, vlans []netbox.BriefVLAN, diags *diag.Diagnostics) types.Set {
 	existing := map[string]struct{}{}
 	if !current.IsNull() && !current.IsUnknown() {
 		var currentValues []string

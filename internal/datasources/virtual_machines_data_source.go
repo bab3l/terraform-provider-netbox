@@ -192,7 +192,7 @@ func (d *VirtualMachinesDataSource) Read(ctx context.Context, req datasource.Rea
 	const pageLimit int32 = 100
 	var (
 		offset  int32
-		results []netbox.VirtualMachineWithConfigContext
+		results []netbox.VirtualMachine
 	)
 
 	for {

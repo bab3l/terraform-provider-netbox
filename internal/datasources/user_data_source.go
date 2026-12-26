@@ -120,8 +120,8 @@ func (d *UserDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 			"id": userID,
 		})
 
-		// Parse the user ID to int32 for the API call
-		var userIDInt int32
+		// Parse the user ID for the API call
+		var userIDInt int64
 		if _, parseErr := fmt.Sscanf(userID, "%d", &userIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid User ID",
@@ -204,8 +204,9 @@ func (d *UserDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		data.Email = types.StringNull()
 	}
 
-	if user.HasIsStaff() {
-		data.IsStaff = types.BoolValue(user.GetIsStaff())
+	// NetBox 4.5 removed is_staff
+	if isStaff, ok := utils.GetLegacyBool(user.AdditionalProperties, "is_staff"); ok {
+		data.IsStaff = types.BoolValue(isStaff)
 	} else {
 		data.IsStaff = types.BoolNull()
 	}

@@ -610,7 +610,7 @@ func TestAccModuleResource_externalDeletion(t *testing.T) {
 					}
 
 					// Find the module by checking if it belongs to our test device
-					var moduleID int32
+					var moduleID int64
 					found := false
 					for _, module := range items.Results {
 						if module.Device.Name.IsSet() && *module.Device.Name.Get() == deviceName {

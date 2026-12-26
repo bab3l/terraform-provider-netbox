@@ -149,19 +149,24 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 
 	// Build request
-	protocol := netbox.PatchedWritableServiceRequestProtocol(data.Protocol.ValueString())
-	apiReq := netbox.NewWritableServiceRequest(data.Name.ValueString(), protocol, portsInt32)
+	apiReq := netbox.NewWritableServiceRequestWithDefaults()
+	apiReq.SetName(data.Name.ValueString())
+	apiReq.SetProtocol(netbox.ServiceProtocolValue(data.Protocol.ValueString()))
+	apiReq.SetPorts(portsInt32)
 
-	// Set device or virtual_machine
+	// Set device or virtual_machine. NetBox 4.3 replaced them with
+	// parent_object_type and parent_object_id; older releases ignore those.
 	if !data.Device.IsNull() && !data.Device.IsUnknown() {
 		device, diags := lookup.LookupDevice(ctx, r.client, data.Device.ValueString())
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		apiReq.SetDevice(*device)
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", *device)
+		apiReq.SetParentObjectType("dcim.device")
+		apiReq.SetParentObjectId(*device)
 	} else if data.Device.IsNull() {
-		apiReq.SetDeviceNil()
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", nil)
 	}
 
 	if !data.VirtualMachine.IsNull() && !data.VirtualMachine.IsUnknown() {
@@ -170,9 +175,11 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		apiReq.SetVirtualMachine(*vm)
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", *vm)
+		apiReq.SetParentObjectType("virtualization.virtualmachine")
+		apiReq.SetParentObjectId(*vm)
 	} else if data.VirtualMachine.IsNull() {
-		apiReq.SetVirtualMachineNil()
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", nil)
 	}
 
 	// Set IP addresses
@@ -182,18 +189,9 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		ipIDsInt32 := make([]int32, len(ipIDs))
-		for i, id := range ipIDs {
-			id32, err := utils.SafeInt32(id)
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid IP address ID", fmt.Sprintf("IP address ID overflow: %s", err))
-				return
-			}
-			ipIDsInt32[i] = id32
-		}
-		apiReq.SetIpaddresses(ipIDsInt32)
+		apiReq.SetIpaddresses(ipIDs)
 	} else if data.IPAddresses.IsNull() {
-		apiReq.SetIpaddresses([]int32{})
+		apiReq.SetIpaddresses([]int64{})
 	}
 
 	// Store plan values before mapping for filter-to-owned pattern
@@ -344,19 +342,24 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	// Build request
-	protocol := netbox.PatchedWritableServiceRequestProtocol(plan.Protocol.ValueString())
-	apiReq := netbox.NewWritableServiceRequest(plan.Name.ValueString(), protocol, portsInt32)
+	apiReq := netbox.NewWritableServiceRequestWithDefaults()
+	apiReq.SetName(plan.Name.ValueString())
+	apiReq.SetProtocol(netbox.ServiceProtocolValue(plan.Protocol.ValueString()))
+	apiReq.SetPorts(portsInt32)
 
-	// Set device or virtual_machine
+	// Set device or virtual_machine. NetBox 4.3 replaced them with
+	// parent_object_type and parent_object_id; older releases ignore those.
 	if !plan.Device.IsNull() && !plan.Device.IsUnknown() {
 		device, diags := lookup.LookupDevice(ctx, r.client, plan.Device.ValueString())
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		apiReq.SetDevice(*device)
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", *device)
+		apiReq.SetParentObjectType("dcim.device")
+		apiReq.SetParentObjectId(*device)
 	} else if plan.Device.IsNull() {
-		apiReq.SetDeviceNil()
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", nil)
 	}
 
 	if !plan.VirtualMachine.IsNull() && !plan.VirtualMachine.IsUnknown() {
@@ -365,9 +368,11 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		apiReq.SetVirtualMachine(*vm)
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", *vm)
+		apiReq.SetParentObjectType("virtualization.virtualmachine")
+		apiReq.SetParentObjectId(*vm)
 	} else if plan.VirtualMachine.IsNull() {
-		apiReq.SetVirtualMachineNil()
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", nil)
 	}
 
 	// Set IP addresses
@@ -377,18 +382,9 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		ipIDsInt32 := make([]int32, len(ipIDs))
-		for i, id := range ipIDs {
-			id32, err := utils.SafeInt32(id)
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid IP address ID", fmt.Sprintf("IP address ID overflow: %s", err))
-				return
-			}
-			ipIDsInt32[i] = id32
-		}
-		apiReq.SetIpaddresses(ipIDsInt32)
+		apiReq.SetIpaddresses(ipIDs)
 	} else if plan.IPAddresses.IsNull() {
-		apiReq.SetIpaddresses([]int32{})
+		apiReq.SetIpaddresses([]int64{})
 	}
 
 	// Apply description and comments
@@ -563,16 +559,14 @@ func (r *ServiceResource) mapResponseToModel(ctx context.Context, svc *netbox.Se
 	data.Name = types.StringValue(svc.GetName())
 
 	// Map device - preserve user's input format
-	if svc.Device.IsSet() && svc.Device.Get() != nil {
-		device := svc.Device.Get()
+	if device := utils.GetLegacyObject(svc.AdditionalProperties, "device"); device != nil {
 		data.Device = utils.UpdateReferenceAttribute(data.Device, device.GetName(), "", device.GetId())
 	} else {
 		data.Device = types.StringNull()
 	}
 
 	// Map virtual_machine - preserve user's input format
-	if svc.VirtualMachine.IsSet() && svc.VirtualMachine.Get() != nil {
-		vm := svc.VirtualMachine.Get()
+	if vm := utils.GetLegacyObject(svc.AdditionalProperties, "virtual_machine"); vm != nil {
 		data.VirtualMachine = utils.UpdateReferenceAttribute(data.VirtualMachine, vm.GetName(), "", vm.GetId())
 	} else {
 		data.VirtualMachine = types.StringNull()
@@ -603,7 +597,7 @@ func (r *ServiceResource) mapResponseToModel(ctx context.Context, svc *netbox.Se
 		ipAddrs := svc.GetIpaddresses()
 		ipIDs := make([]int64, len(ipAddrs))
 		for i, ip := range ipAddrs {
-			ipIDs[i] = int64(ip.GetId())
+			ipIDs[i] = ip.GetId()
 		}
 		ipValue, ipDiags := types.ListValueFrom(ctx, types.Int64Type, ipIDs)
 		diags.Append(ipDiags...)

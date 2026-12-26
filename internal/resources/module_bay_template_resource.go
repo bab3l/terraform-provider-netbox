@@ -68,11 +68,11 @@ func (r *ModuleBayTemplateResource) Schema(ctx context.Context, req resource.Sch
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required.",
+				"The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.",
 			),
 			"module_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"module_type",
-				"The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required.",
+				"The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.",
 			),
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the module bay template. {module} is accepted as a substitution for the module bay position when attached to a module type.",
@@ -198,7 +198,7 @@ func (r *ModuleBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -242,7 +242,7 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -340,7 +340,7 @@ func (r *ModuleBayTemplateResource) Delete(ctx context.Context, req resource.Del
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(

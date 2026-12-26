@@ -459,7 +459,7 @@ func (r *IKEPolicyResource) setOptionalFields(ctx context.Context, ikeRequest *n
 			diags.AddError("Invalid value", fmt.Sprintf("Version value overflow: %s", err))
 			return
 		}
-		version := netbox.PatchedWritableIKEPolicyRequestVersion(versionVal)
+		version := netbox.IKEPolicyVersionValue(versionVal)
 		ikeRequest.Version = &version
 	}
 
@@ -493,8 +493,8 @@ func (r *IKEPolicyResource) setOptionalFields(ctx context.Context, ikeRequest *n
 			return
 		}
 	} else if modeIsKnown {
-		mode := netbox.PatchedWritableIKEPolicyRequestMode(plan.Mode.ValueString())
-		ikeRequest.Mode = &mode
+		mode := netbox.IKEPolicyModeValue(plan.Mode.ValueString())
+		ikeRequest.Mode = *netbox.NewNullableIKEPolicyModeValue(&mode)
 	}
 
 	// Proposals
@@ -504,19 +504,10 @@ func (r *IKEPolicyResource) setOptionalFields(ctx context.Context, ikeRequest *n
 		if diags.HasError() {
 			return
 		}
-		proposals := make([]int32, len(proposalIDs))
-		for i, id := range proposalIDs {
-			val, err := utils.SafeInt32(id)
-			if err != nil {
-				diags.AddError("Invalid value", fmt.Sprintf("Proposal ID value overflow: %s", err))
-				return
-			}
-			proposals[i] = val
-		}
-		ikeRequest.Proposals = proposals
+		ikeRequest.Proposals = proposalIDs
 	} else if state != nil && utils.IsSet(state.Proposals) {
 		// If proposals were previously set but are now removed from config, explicitly clear them.
-		ikeRequest.Proposals = []int32{}
+		ikeRequest.Proposals = []int64{}
 	}
 
 	// Preshared Key
@@ -573,7 +564,7 @@ func (r *IKEPolicyResource) mapIKEPolicyToState(ctx context.Context, ike *netbox
 	if len(ike.Proposals) > 0 {
 		proposalIDs := make([]int64, len(ike.Proposals))
 		for i, proposal := range ike.Proposals {
-			proposalIDs[i] = int64(proposal.Id)
+			proposalIDs[i] = proposal.Id
 		}
 		proposalsValue, _ := types.SetValueFrom(ctx, types.Int64Type, proposalIDs)
 		data.Proposals = proposalsValue

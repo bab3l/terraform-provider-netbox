@@ -209,7 +209,7 @@ func (d *WirelessLANGroupDataSource) Read(ctx context.Context, req datasource.Re
 	// Map parent
 	if group.Parent.IsSet() && group.Parent.Get() != nil {
 		parent := group.Parent.Get()
-		data.ParentID = types.Int64Value(int64(parent.GetId()))
+		data.ParentID = types.Int64Value(parent.GetId())
 		data.ParentName = types.StringValue(parent.GetName())
 	} else {
 		data.ParentID = types.Int64Null()

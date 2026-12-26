@@ -127,7 +127,7 @@ func (r *LocationResource) Create(ctx context.Context, req resource.CreateReques
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		locationRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		locationRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if data.Parent.IsNull() {
 		locationRequest.SetParentNil()
 	}
@@ -145,7 +145,7 @@ func (r *LocationResource) Create(ctx context.Context, req resource.CreateReques
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		locationRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		locationRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		locationRequest.SetTenantNil()
 	}
@@ -203,7 +203,7 @@ func (r *LocationResource) Read(ctx context.Context, req resource.ReadRequest, r
 	tflog.Debug(ctx, "Reading location", map[string]interface{}{
 		"id": locationID,
 	})
-	var locationIDInt int32
+	var locationIDInt int64
 	locationIDInt, err := utils.ParseID(locationID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -249,7 +249,7 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 	tflog.Debug(ctx, "Updating location", map[string]interface{}{
 		"id": locationID,
 	})
-	var locationIDInt int32
+	var locationIDInt int64
 	locationIDInt, err := utils.ParseID(locationID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -276,7 +276,7 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		locationRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		locationRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if plan.Parent.IsNull() {
 		locationRequest.SetParentNil()
 	}
@@ -294,7 +294,7 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		locationRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		locationRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if plan.Tenant.IsNull() {
 		locationRequest.SetTenantNil()
 	}
@@ -360,7 +360,7 @@ func (r *LocationResource) Delete(ctx context.Context, req resource.DeleteReques
 	tflog.Debug(ctx, "Deleting location", map[string]interface{}{
 		"id": locationID,
 	})
-	var locationIDInt int32
+	var locationIDInt int64
 	locationIDInt, err := utils.ParseID(locationID)
 	if err != nil {
 		resp.Diagnostics.AddError(

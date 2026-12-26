@@ -161,7 +161,7 @@ func (r *RackReservationResource) Create(ctx context.Context, req resource.Creat
 	}
 
 	// Build request
-	apiReq := netbox.NewRackReservationRequest(*rack, units, *user, data.Description.ValueString())
+	apiReq := netbox.NewWritableRackReservationRequest(*rack, units, *user, data.Description.ValueString())
 
 	// Set optional fields
 	if !data.Tenant.IsNull() && !data.Tenant.IsUnknown() {
@@ -191,7 +191,7 @@ func (r *RackReservationResource) Create(ctx context.Context, req resource.Creat
 	})
 
 	// Create the resource
-	result, httpResp, err := r.client.DcimAPI.DcimRackReservationsCreate(ctx).RackReservationRequest(*apiReq).Execute()
+	result, httpResp, err := r.client.DcimAPI.DcimRackReservationsCreate(ctx).WritableRackReservationRequest(*apiReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -225,7 +225,7 @@ func (r *RackReservationResource) Read(ctx context.Context, req resource.ReadReq
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -274,7 +274,7 @@ func (r *RackReservationResource) Update(ctx context.Context, req resource.Updat
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -316,7 +316,7 @@ func (r *RackReservationResource) Update(ctx context.Context, req resource.Updat
 	}
 
 	// Build request
-	apiReq := netbox.NewRackReservationRequest(*rack, units, *user, plan.Description.ValueString())
+	apiReq := netbox.NewWritableRackReservationRequest(*rack, units, *user, plan.Description.ValueString())
 
 	// Set optional fields
 	if !plan.Tenant.IsNull() && !plan.Tenant.IsUnknown() {
@@ -347,7 +347,7 @@ func (r *RackReservationResource) Update(ctx context.Context, req resource.Updat
 	})
 
 	// Update the resource
-	result, httpResp, err := r.client.DcimAPI.DcimRackReservationsUpdate(ctx, id).RackReservationRequest(*apiReq).Execute()
+	result, httpResp, err := r.client.DcimAPI.DcimRackReservationsUpdate(ctx, id).WritableRackReservationRequest(*apiReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -381,7 +381,7 @@ func (r *RackReservationResource) Delete(ctx context.Context, req resource.Delet
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(

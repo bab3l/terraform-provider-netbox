@@ -188,7 +188,7 @@ func (r *RackRoleResource) Read(ctx context.Context, req resource.ReadRequest, r
 		"id": rackRoleID,
 	})
 
-	var rackRoleIDInt int32
+	var rackRoleIDInt int64
 	rackRoleIDInt, err := utils.ParseID(rackRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -248,8 +248,8 @@ func (r *RackRoleResource) Update(ctx context.Context, req resource.UpdateReques
 		"slug": plan.Slug.ValueString(),
 	})
 
-	// Parse the rack role ID to int32 for the API call
-	var rackRoleIDInt int32
+	// Parse the rack role ID for the API call
+	var rackRoleIDInt int64
 	rackRoleIDInt, err := utils.ParseID(rackRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -327,8 +327,8 @@ func (r *RackRoleResource) Delete(ctx context.Context, req resource.DeleteReques
 		"id": rackRoleID,
 	})
 
-	// Parse the rack role ID to int32 for the API call
-	var rackRoleIDInt int32
+	// Parse the rack role ID for the API call
+	var rackRoleIDInt int64
 	rackRoleIDInt, err := utils.ParseID(rackRoleID)
 	if err != nil {
 		resp.Diagnostics.AddError(

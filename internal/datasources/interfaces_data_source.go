@@ -119,8 +119,8 @@ func (d *InterfacesDataSource) Configure(ctx context.Context, req datasource.Con
 	d.client = client
 }
 
-func parseInt32SliceFromStrings(values []string) ([]int32, error) {
-	ids := make([]int32, 0, len(values))
+func parseInt64SliceFromStrings(values []string) ([]int64, error) {
+	ids := make([]int64, 0, len(values))
 	for _, s := range values {
 		id, err := utils.ParseID(s)
 		if err != nil {
@@ -190,7 +190,7 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		case "device":
 			listReq = listReq.Device(stringPointers(values))
 		case "device_id":
-			ids, err := parseInt32SliceFromStrings(values)
+			ids, err := parseInt64SliceFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter device_id must be numeric IDs: %s", err))
 				return
@@ -199,7 +199,7 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		case filterKeySite:
 			listReq = listReq.Site(values)
 		case "site_id":
-			ids, err := parseInt32SliceFromStrings(values)
+			ids, err := parseInt64SliceFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter site_id must be numeric IDs: %s", err))
 				return

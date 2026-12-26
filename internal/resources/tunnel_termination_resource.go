@@ -142,25 +142,15 @@ func (r *TunnelTerminationResource) Create(ctx context.Context, req resource.Cre
 		"termination_type": data.TerminationType.ValueString(),
 	})
 
-	// Build the API request - need to use BriefTunnelRequest for tunnel
-	briefTunnel := *netbox.NewBriefTunnelRequest("")
-
-	// Use additional properties to set the tunnel ID
-	briefTunnel.AdditionalProperties = map[string]interface{}{
-		"id": int(tunnelID),
-	}
+	// Build the API request
 	tunnelTerminationRequest := netbox.NewWritableTunnelTerminationRequest(
-		briefTunnel,
+		tunnelID,
 		data.TerminationType.ValueString(),
 	)
 
-	// Actually, we need to use AdditionalProperties to pass the tunnel ID
-	tunnelTerminationRequest.AdditionalProperties = make(map[string]interface{})
-	tunnelTerminationRequest.AdditionalProperties["tunnel"] = int(tunnelID)
-
 	// Set role if provided
 	if !data.Role.IsNull() && !data.Role.IsUnknown() {
-		role := netbox.PatchedWritableTunnelTerminationRequestRole(data.Role.ValueString())
+		role := netbox.TunnelTerminationRoleValue(data.Role.ValueString())
 		tunnelTerminationRequest.Role = &role
 	}
 
@@ -179,7 +169,7 @@ func (r *TunnelTerminationResource) Create(ctx context.Context, req resource.Cre
 			)
 			return
 		}
-		tunnelTerminationRequest.AdditionalProperties["outside_ip"] = int(outsideIPID)
+		tunnelTerminationRequest.SetOutsideIp(outsideIPID)
 	}
 
 	// Handle tags and custom fields
@@ -299,20 +289,14 @@ func (r *TunnelTerminationResource) Update(ctx context.Context, req resource.Upd
 	})
 
 	// Build the API request
-	briefTunnel := *netbox.NewBriefTunnelRequest("")
-	briefTunnel.AdditionalProperties = map[string]interface{}{
-		"id": int(tunnelID),
-	}
 	tunnelTerminationRequest := netbox.NewWritableTunnelTerminationRequest(
-		briefTunnel,
+		tunnelID,
 		data.TerminationType.ValueString(),
 	)
-	tunnelTerminationRequest.AdditionalProperties = make(map[string]interface{})
-	tunnelTerminationRequest.AdditionalProperties["tunnel"] = int(tunnelID)
 
 	// Set role if provided
 	if !data.Role.IsNull() && !data.Role.IsUnknown() {
-		role := netbox.PatchedWritableTunnelTerminationRequestRole(data.Role.ValueString())
+		role := netbox.TunnelTerminationRoleValue(data.Role.ValueString())
 		tunnelTerminationRequest.Role = &role
 	}
 
@@ -333,9 +317,9 @@ func (r *TunnelTerminationResource) Update(ctx context.Context, req resource.Upd
 			)
 			return
 		}
-		tunnelTerminationRequest.AdditionalProperties["outside_ip"] = int(outsideIPID)
+		tunnelTerminationRequest.SetOutsideIp(outsideIPID)
 	} else {
-		tunnelTerminationRequest.AdditionalProperties["outside_ip"] = nil
+		tunnelTerminationRequest.SetOutsideIpNil()
 	}
 
 	// Handle tags and custom fields - merge-aware
