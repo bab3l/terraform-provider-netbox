@@ -30,11 +30,12 @@ resource "netbox_device" "test" {
 }
 
 resource "netbox_service" "test" {
-  name        = "SSH"
-  protocol    = "tcp"
-  ports       = [22]
-  device      = netbox_device.test.id
-  description = "SSH service for remote administration"
+  name               = "SSH"
+  protocol           = "tcp"
+  ports              = [22]
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
+  description        = "SSH service for remote administration"
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -62,6 +63,20 @@ resource "netbox_service" "test" {
     "ssh",
     "management"
   ]
+}
+
+# A service on an FHRP group (requires NetBox 4.3 or later)
+resource "netbox_fhrp_group" "test" {
+  protocol = "vrrp2"
+  group_id = 10
+}
+
+resource "netbox_service" "fhrp" {
+  name               = "HTTPS"
+  protocol           = "tcp"
+  ports              = [443]
+  parent_object_type = "ipam.fhrpgroup"
+  parent_object_id   = netbox_fhrp_group.test.id
 }
 
 # Optional: seed owned custom fields during import

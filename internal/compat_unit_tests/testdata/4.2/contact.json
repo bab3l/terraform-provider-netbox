@@ -1,0 +1,28 @@
+{
+  "address": "",
+  "comments": "",
+  "created": "2026-12-26T07:05:48.166059Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-w1v7p3",
+  "display_url": "http://netbox.example/tenancy/contacts/24/",
+  "email": "",
+  "group": {
+    "_depth": 0,
+    "contact_count": 0,
+    "description": "",
+    "display": "rec-w1v7p3-1",
+    "id": 18,
+    "name": "rec-w1v7p3-1",
+    "slug": "rec-w1v7p3-1",
+    "url": "http://netbox.example/api/tenancy/contact-groups/18/"
+  },
+  "id": 24,
+  "last_updated": "2026-12-26T07:05:48.166098Z",
+  "link": "",
+  "name": "rec-w1v7p3",
+  "phone": "",
+  "tags": [],
+  "title": "Engineer",
+  "url": "http://netbox.example/api/tenancy/contacts/24/"
+}

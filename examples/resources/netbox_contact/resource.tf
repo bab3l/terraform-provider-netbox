@@ -16,6 +16,24 @@ resource "netbox_contact" "full" {
   comments    = "Available Mon-Fri, 9am-5pm"
 }
 
+# Example: Contact in groups
+# More than one group requires NetBox 4.3 or later
+resource "netbox_contact_group" "network" {
+  name = "Network Team"
+  slug = "network-team"
+}
+
+resource "netbox_contact_group" "on_call" {
+  name = "On Call"
+  slug = "on-call"
+}
+
+resource "netbox_contact" "in_groups" {
+  name   = "Alex Jones"
+  email  = "alex.jones@example.com"
+  groups = [netbox_contact_group.network.id, netbox_contact_group.on_call.id]
+}
+
 # Example: Contact with tags
 # Note: netbox_contact resource only supports tags, not custom_fields
 resource "netbox_contact" "with_tags" {

@@ -26,8 +26,8 @@ output "contact_email" {
   value = data.netbox_contact.by_email.email
 }
 
-output "contact_group" {
-  value = data.netbox_contact.by_id.group
+output "contact_groups" {
+  value = data.netbox_contact.by_id.groups
 }
 
 output "contact_title" {

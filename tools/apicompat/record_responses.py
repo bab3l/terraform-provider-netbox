@@ -100,6 +100,32 @@ def record(nb, out_dir, only=""):
         ip = create("/api/ipam/ip-addresses/", {"address": f"10.250.{octet}.10/24", "status": "active",
                                                 "assigned_object_type": "dcim.interface", "assigned_object_id": eth0["id"]})
         vlan = create("/api/ipam/vlans/", {"vid": random.randint(2, 4094), "name": name, "status": "active"})
+        # NetBox 4.3 replaced device/virtual_machine on services with a parent
+        # object, and group on contacts with a list of groups.
+        ctype = create("/api/virtualization/cluster-types/", {"name": name, "slug": name})
+        cluster = create("/api/virtualization/clusters/", {"name": name, "type": ctype["id"]})
+        vm = create("/api/virtualization/virtual-machines/", {"name": name, "cluster": cluster["id"]})
+        groups = [create("/api/tenancy/contact-groups/", {"name": f"{name}-{i}", "slug": f"{name}-{i}"})["id"] for i in (1, 2)]
+        service_body = {"name": name, "protocol": "tcp", "ports": [443]}
+        contact_body = {"name": name, "title": "Engineer"}
+        since_4_3 = {}
+        if (major, minor) >= (4, 3):
+            fhrp = create("/api/ipam/fhrp-groups/", {"protocol": "vrrp2", "group_id": random.randint(1, 32767), "name": name})
+            device_parent = {"parent_object_type": "dcim.device", "parent_object_id": device["id"]}
+            vm_parent = {"parent_object_type": "virtualization.virtualmachine", "parent_object_id": vm["id"]}
+            contact_group = {"groups": groups[:1]}
+            service_fhrp = create("/api/ipam/services/", {**service_body, "parent_object_type": "ipam.fhrpgroup",
+                                                          "parent_object_id": fhrp["id"]})
+            contact_two = create("/api/tenancy/contacts/", {**contact_body, "name": name + "-two", "groups": groups})
+            since_4_3 = {"service_fhrp_group": f"/api/ipam/services/{service_fhrp['id']}/",
+                         "contact_two_groups": f"/api/tenancy/contacts/{contact_two['id']}/"}
+        else:
+            device_parent = {"device": device["id"]}
+            vm_parent = {"virtual_machine": vm["id"]}
+            contact_group = {"group": groups[0]}
+        service_device = create("/api/ipam/services/", {**service_body, **device_parent})
+        service_vm = create("/api/ipam/services/", {**service_body, **vm_parent})
+        contact = create("/api/tenancy/contacts/", {**contact_body, **contact_group})
         choice_set = create("/api/extras/custom-field-choice-sets/", {
             "name": name, "extra_choices": [["alpha", "Alpha"], ["bravo", "Bravo"]]})
         cf_select = create("/api/extras/custom-fields/", {
@@ -157,10 +183,14 @@ def record(nb, out_dir, only=""):
             "prefix": f"/api/ipam/prefixes/{prefix['id']}/",
             "ip_address": f"/api/ipam/ip-addresses/{ip['id']}/",
             "vlan": f"/api/ipam/vlans/{vlan['id']}/",
+            "service_device": f"/api/ipam/services/{service_device['id']}/",
+            "service_virtual_machine": f"/api/ipam/services/{service_vm['id']}/",
+            "contact": f"/api/tenancy/contacts/{contact['id']}/",
+            **since_4_3,
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
             **circuit_fixtures,
         }
-        fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(only)}
+        fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(tuple(only.split(",")))}
         target = os.path.join(out_dir, series)
         os.makedirs(target, exist_ok=True)
         for fixture, path in fixtures.items():
@@ -185,8 +215,8 @@ def main():
     parser.add_argument("--url", required=True, help="NetBox base URL, e.g. http://localhost:8047")
     parser.add_argument("--token", default=os.environ.get("NETBOX_API_TOKEN", DEV_TOKEN))
     parser.add_argument("--out", required=True, help="directory holding one sub-directory per NetBox series")
-    parser.add_argument("--only", default="", metavar="PREFIX",
-                        help="record only the fixtures whose name starts with PREFIX, and leave VERSION alone")
+    parser.add_argument("--only", default="", metavar="PREFIXES",
+                        help="record only the fixtures whose names start with one of these comma-separated prefixes, and leave VERSION alone")
     args = parser.parse_args()
     record(NetBox(args.url, args.token), args.out, args.only)
 
