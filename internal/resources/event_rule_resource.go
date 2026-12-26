@@ -3,14 +3,17 @@ package resources
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
+	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -98,6 +101,8 @@ func (r *EventRuleResource) Schema(ctx context.Context, req resource.SchemaReque
 			"conditions": schema.StringAttribute{
 				MarkdownDescription: "A JSON object defining conditions which determine whether the event will be generated. Leave empty for no conditions.",
 				Optional:            true,
+				Validators:          []validator.String{validators.JSONObject()},
+				PlanModifiers:       []planmodifier.String{planmodifiers.IgnoreJSONFormatting()},
 			},
 			"action_type": schema.StringAttribute{
 				MarkdownDescription: "The type of action to execute. Valid values: `webhook`, `script`, `notification`.",
@@ -234,12 +239,9 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 		request.Enabled = &enabled
 	}
 
-	if !data.Conditions.IsNull() && !data.Conditions.IsUnknown() {
-		// Parse conditions as JSON
-		conditionsStr := data.Conditions.ValueString()
-		if conditionsStr != "" {
-			request.Conditions = conditionsStr
-		}
+	setEventRuleConditions(request, data.Conditions, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	if utils.IsSet(data.ActionObjectID) {
@@ -404,16 +406,9 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 		request.Enabled = &enabled
 	}
 
-	if !plan.Conditions.IsNull() && !plan.Conditions.IsUnknown() {
-		conditionsStr := plan.Conditions.ValueString()
-		if conditionsStr != "" {
-			request.Conditions = conditionsStr
-		}
-	} else if plan.Conditions.IsNull() {
-		if request.AdditionalProperties == nil {
-			request.AdditionalProperties = map[string]interface{}{}
-		}
-		request.AdditionalProperties["conditions"] = nil // go-netbox omits a nil Conditions; send an explicit null
+	setEventRuleConditions(request, plan.Conditions, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	if utils.IsSet(plan.ActionObjectID) {
@@ -576,6 +571,25 @@ func (r *EventRuleResource) ImportState(ctx context.Context, req resource.Import
 	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
 }
 
+// setEventRuleConditions sends the conditions as a JSON object, or an explicit
+// null when there are none, because NetBox keeps the current ones otherwise.
+func setEventRuleConditions(request *netbox.WritableEventRuleRequest, conditions types.String, diags *diag.Diagnostics) {
+	if conditions.IsUnknown() {
+		return
+	}
+	if conditions.ValueString() == "" {
+		// go-netbox leaves out a nil Conditions.
+		utils.SetLegacyField(&request.AdditionalProperties, "conditions", nil)
+		return
+	}
+	var object map[string]any
+	if err := json.Unmarshal([]byte(conditions.ValueString()), &object); err != nil {
+		diags.AddAttributeError(path.Root("conditions"), "Invalid conditions", fmt.Sprintf("conditions must be a JSON object: %s", err))
+		return
+	}
+	request.Conditions = object
+}
+
 // mapToState maps the API response to the Terraform state.
 func (r *EventRuleResource) mapToState(ctx context.Context, result *netbox.EventRule, data *EventRuleResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", result.GetId()))
@@ -604,17 +618,15 @@ func (r *EventRuleResource) mapToState(ctx context.Context, result *netbox.Event
 	}
 
 	// Map conditions
-	if result.HasConditions() && result.GetConditions() != nil {
-		// Conditions is an interface{}, serialize to JSON string
-		conditionsJSON, err := utils.ToJSONString(result.GetConditions())
-		if err == nil && conditionsJSON != "" && conditionsJSON != "null" {
-			data.Conditions = types.StringValue(conditionsJSON)
-		} else {
-			data.Conditions = types.StringNull()
+	conditions := utils.ConditionsFromAPI(result.GetConditions())
+	if conditions != nil || data.Conditions.ValueString() != "" || data.Conditions.IsUnknown() {
+		value, err := utils.JSONFromAPI(conditions, data.Conditions)
+		if err != nil {
+			diags.AddError("Failed to serialize conditions", fmt.Sprintf("Unable to serialize conditions to JSON: %s", err))
+			return
 		}
-	} else {
-		data.Conditions = types.StringNull()
-	}
+		data.Conditions = value
+	} // else both have no conditions: keep null or "" as configured
 
 	// Map action type - always present (not optional)
 	actionType := result.GetActionType()
