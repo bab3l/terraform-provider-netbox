@@ -39,10 +39,6 @@ func withAttribute(config, resourceType, attribute, expression string) string {
 	return strings.Replace(config, header, header+"\n  "+attribute+" = "+expression, 1)
 }
 
-func expectAction(name string, action plancheck.ResourceActionType) resource.ConfigPlanChecks {
-	return resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(name, action)}}
-}
-
 // checkRemoteJSON compares what NetBox holds for the resource with want.
 func checkRemoteJSON(name, want string, get func(ctx context.Context, client *netbox.APIClient, id int64) (any, error)) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
