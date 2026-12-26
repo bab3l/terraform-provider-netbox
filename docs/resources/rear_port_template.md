@@ -70,9 +70,9 @@ import {
 
 - `color` (String) Color of the rear port in hex format (e.g., `aa1409`).
 - `description` (String) Description of the rear port template.
-- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified.
+- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `label` (String) Physical label of the rear port template.
-- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified.
+- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `positions` (Number) Number of front ports that may be mapped to this rear port (1-1024). Default is 1.
 
 ### Read-Only

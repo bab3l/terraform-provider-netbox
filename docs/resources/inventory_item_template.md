@@ -61,7 +61,7 @@ import {
 
 ### Required
 
-- `device_type` (String) The device type this inventory item template belongs to (ID or model name).
+- `device_type` (String) The device type this inventory item template belongs to (ID or model name). Changing it to another object replaces the template.
 - `name` (String) The name of the inventory item template. {module} is accepted as a substitution for the module bay position when attached to a module type.
 
 ### Optional

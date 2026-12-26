@@ -72,7 +72,7 @@ func (r *InventoryItemTemplateResource) Schema(ctx context.Context, req resource
 			},
 			"device_type": nbschema.RequiredReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type this inventory item template belongs to (ID or model name).",
+				"The device type this inventory item template belongs to (ID or model name). Changing it to another object replaces the template.",
 			),
 			"parent": schema.StringAttribute{
 				MarkdownDescription: "Parent inventory item template (ID).",

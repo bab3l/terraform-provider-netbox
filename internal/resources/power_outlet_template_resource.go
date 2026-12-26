@@ -69,11 +69,11 @@ func (r *PowerOutletTemplateResource) Schema(ctx context.Context, req resource.S
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type ID or slug. Either device_type or module_type must be specified.",
+				"The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.",
 			),
 			"module_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"module_type",
-				"The module type ID or model name. Either device_type or module_type must be specified.",
+				"The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.",
 			),
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the power outlet template. Use {module} as a substitution for the module bay position when attached to a module type.",

@@ -68,11 +68,11 @@ func (r *ModuleBayTemplateResource) Schema(ctx context.Context, req resource.Sch
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required.",
+				"The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.",
 			),
 			"module_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"module_type",
-				"The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required.",
+				"The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.",
 			),
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the module bay template. {module} is accepted as a substitution for the module bay position when attached to a module type.",
