@@ -201,7 +201,7 @@ func (d *InventoryItemTemplateDataSource) mapToState(result *netbox.InventoryIte
 	data.DeviceType = types.StringValue(deviceType.GetModel())
 	data.DeviceTypeID = types.StringValue(fmt.Sprintf("%d", deviceType.GetId()))
 
-	// Map parent (NullableInt32 - just the ID, not a nested object)
+	// Map parent (NullableInt64 - just the ID, not a nested object)
 	// Check if the value is set and non-nil (parent: null in JSON means no parent)
 	if parentID, ok := result.GetParentOk(); ok && parentID != nil {
 		data.ParentID = types.StringValue(fmt.Sprintf("%d", *parentID))

@@ -12,7 +12,7 @@ License: This project is licensed under the Mozilla Public License 2.0 (MPL-2.0)
 - [Go](https://golang.org/doc/install) >= 1.26 (to build from source)
 - [Netbox](https://github.com/netbox-community/netbox) **v4.1.11**
 
-> **Supported NetBox version: 4.1.11.** The provider is built on [go-netbox](https://github.com/bab3l/go-netbox) v0.1.x, which is generated from the NetBox 4.1.11 API schema, and the acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. The provider warns when it connects to a NetBox outside the 4.1 series, because later releases changed parts of the API it uses. Support for newer NetBox versions is planned.
+> **Supported NetBox version: 4.1.11.** The provider is built on [go-netbox](https://github.com/bab3l/go-netbox) v0.7.x, which is generated from the NetBox 4.7 API schema, and the acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. The provider warns when it connects to a NetBox outside the 4.1 series, because later releases changed parts of the API it uses. Support for newer NetBox versions is planned.
 
 ## Building the Provider
 

@@ -605,7 +605,7 @@ func (r *InventoryItemResource) mapResponseToModel(ctx context.Context, item *ne
 		data.Label = types.StringNull()
 	}
 
-	// Map parent (NullableInt32 - just an ID, not a nested object)
+	// Map parent (NullableInt64 - just an ID, not a nested object)
 	if item.Parent.IsSet() && item.Parent.Get() != nil {
 		data.Parent = types.StringValue(fmt.Sprintf("%d", *item.Parent.Get()))
 	} else {

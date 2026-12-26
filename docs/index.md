@@ -2,14 +2,14 @@
 page_title: "Provider: netbox"
 description: |-
   The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
-  Supported NetBox version: 4.1.11. The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
+  Supported NetBox version: 4.1.11. The provider is built on go-netbox, which is generated from the NetBox 4.7.7 API schema, and is tested against NetBox 4.1.11. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
 ---
 
 # netbox Provider
 
 The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.
 
-**Supported NetBox version: 4.1.11.** The provider is built on go-netbox, which is generated from the NetBox 4.1.11 API schema, and is tested against that release. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
+**Supported NetBox version: 4.1.11.** The provider is built on go-netbox, which is generated from the NetBox 4.7.7 API schema, and is tested against NetBox 4.1.11. Other 4.1.x releases are expected to work; the provider warns when it connects to a NetBox outside the 4.1 series.
 
 ## Authentication
 
@@ -30,7 +30,7 @@ All provider settings can also come from environment variables, which take effec
 
 ## Supported NetBox Version
 
-This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://github.com/bab3l/go-netbox), which is generated from the NetBox 4.1.11 API schema, and its acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. When the provider connects to a NetBox outside the 4.1 series, it reports a warning, because later releases changed parts of the API this provider uses. Support for newer NetBox versions is planned.
+This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://github.com/bab3l/go-netbox), which is generated from the NetBox 4.7 API schema, and its acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. When the provider connects to a NetBox outside the 4.1 series, it reports a warning, because later releases changed parts of the API this provider uses. Support for newer NetBox versions is planned.
 
 ## Timeouts and Retries
 

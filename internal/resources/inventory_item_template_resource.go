@@ -484,7 +484,7 @@ func (r *InventoryItemTemplateResource) mapToState(result *netbox.InventoryItemT
 	deviceType := result.GetDeviceType()
 	data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, deviceType.GetSlug(), deviceType.GetModel(), deviceType.GetId())
 
-	// Map parent (NullableInt32 - just the ID)
+	// Map parent (NullableInt64 - just the ID)
 	// Check if the value is set and non-nil (parent: null in JSON means no parent)
 	if parentID, ok := result.GetParentOk(); ok && parentID != nil {
 		data.Parent = types.StringValue(fmt.Sprintf("%d", *parentID))
