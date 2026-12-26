@@ -117,8 +117,8 @@ func (r *L2VPNTerminationResource) Create(ctx context.Context, req resource.Crea
 	}
 
 	// Parse L2VPN ID
-	var l2vpnID int64
-	if _, err := fmt.Sscanf(data.L2VPN.ValueString(), "%d", &l2vpnID); err != nil {
+	l2vpnID, err := utils.ParseID(data.L2VPN.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid L2VPN ID format",
 			fmt.Sprintf("Could not parse L2VPN ID '%s': %s", data.L2VPN.ValueString(), err.Error()),
@@ -185,8 +185,8 @@ func (r *L2VPNTerminationResource) Read(ctx context.Context, req resource.ReadRe
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN termination ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -233,8 +233,8 @@ func (r *L2VPNTerminationResource) Update(ctx context.Context, req resource.Upda
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN termination ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -243,8 +243,8 @@ func (r *L2VPNTerminationResource) Update(ctx context.Context, req resource.Upda
 	}
 
 	// Parse L2VPN ID
-	var l2vpnID int64
-	if _, err := fmt.Sscanf(data.L2VPN.ValueString(), "%d", &l2vpnID); err != nil {
+	l2vpnID, err := utils.ParseID(data.L2VPN.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid L2VPN ID format",
 			fmt.Sprintf("Could not parse L2VPN ID '%s': %s", data.L2VPN.ValueString(), err.Error()),
@@ -309,8 +309,8 @@ func (r *L2VPNTerminationResource) Delete(ctx context.Context, req resource.Dele
 	}
 
 	// Parse ID
-	var idInt int64
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN termination ID '%s': %s", data.ID.ValueString(), err.Error()),

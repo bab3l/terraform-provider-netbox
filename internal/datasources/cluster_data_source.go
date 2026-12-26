@@ -121,8 +121,8 @@ func (d *ClusterDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		tflog.Debug(ctx, "Reading cluster by ID", map[string]interface{}{
 			"id": clusterID,
 		})
-		var clusterIDInt int64
-		if _, parseErr := fmt.Sscanf(clusterID, "%d", &clusterIDInt); parseErr != nil {
+		clusterIDInt, parseErr := utils.ParseID(clusterID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Cluster ID",
 				fmt.Sprintf("Cluster ID must be a number, got: %s", clusterID),

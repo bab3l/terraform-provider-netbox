@@ -247,8 +247,7 @@ func (r *VirtualDeviceContextResource) Read(ctx context.Context, req resource.Re
 	originalCustomFields := data.CustomFields
 
 	// Parse ID
-	var id int64
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing virtual device context ID",
@@ -307,8 +306,7 @@ func (r *VirtualDeviceContextResource) Update(ctx context.Context, req resource.
 	}
 
 	// Parse ID
-	var id int64
-	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing virtual device context ID",
@@ -437,8 +435,7 @@ func (r *VirtualDeviceContextResource) Delete(ctx context.Context, req resource.
 	}
 
 	// Parse ID
-	var id int64
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing virtual device context ID",
@@ -477,8 +474,8 @@ func (r *VirtualDeviceContextResource) ImportState(ctx context.Context, req reso
 			return
 		}
 
-		var id int64
-		if _, err := fmt.Sscanf(parsed.ID, "%d", &id); err != nil {
+		id, err := utils.ParseID(parsed.ID)
+		if err != nil {
 			resp.Diagnostics.AddError("Error parsing virtual device context ID", fmt.Sprintf("Could not parse ID '%s': %s", parsed.ID, err.Error()))
 			return
 		}
