@@ -1,0 +1,49 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "circuit": {
+    "cid": "rec-gzjj88-region",
+    "description": "",
+    "display": "rec-gzjj88-region",
+    "id": 42,
+    "provider": {
+      "description": "",
+      "display": "rec-gzjj88",
+      "id": 78,
+      "name": "rec-gzjj88",
+      "slug": "rec-gzjj88",
+      "url": "http://netbox.example/api/circuits/providers/78/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/42/"
+  },
+  "created": "2026-12-26T07:01:16.037141Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-gzjj88-region: Termination A",
+  "display_url": "http://netbox.example/circuits/circuit-terminations/3/",
+  "id": 3,
+  "last_updated": "2026-12-26T07:01:16.037156Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "port_speed": null,
+  "pp_info": "",
+  "tags": [],
+  "term_side": "A",
+  "termination": {
+    "_depth": 0,
+    "description": "",
+    "display": "rec-gzjj88",
+    "id": 24,
+    "name": "rec-gzjj88",
+    "site_count": 0,
+    "slug": "rec-gzjj88",
+    "url": "http://netbox.example/api/dcim/regions/24/"
+  },
+  "termination_id": 24,
+  "termination_type": "dcim.region",
+  "upstream_speed": null,
+  "url": "http://netbox.example/api/circuits/circuit-terminations/3/",
+  "xconnect_id": ""
+}
