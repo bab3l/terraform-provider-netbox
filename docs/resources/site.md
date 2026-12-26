@@ -30,18 +30,22 @@ resource "netbox_site" "example" {
   custom_fields = [
     {
       name  = "datacenter_tier"
+      type  = "text"
       value = "tier-3"
     },
     {
       name  = "power_capacity_kw"
+      type  = "integer"
       value = "500"
     },
     {
       name  = "cooling_type"
+      type  = "text"
       value = "evaporative"
     },
     {
       name  = "primary_contact"
+      type  = "text"
       value = "dc-ops@example.com"
     }
   ]
@@ -55,9 +59,9 @@ resource "netbox_site" "example" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_site.example
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "datacenter_tier:text",
       "power_capacity_kw:integer",

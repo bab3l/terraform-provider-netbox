@@ -15,7 +15,7 @@ Manages an IPSec Proposal in Netbox. IPSec proposals define the security paramet
 resource "netbox_ipsec_proposal" "test" {
   name                     = "Test IPSec Proposal"
   encryption_algorithm     = "aes-256-cbc"
-  authentication_algorithm = "sha-256"
+  authentication_algorithm = "hmac-sha256"
 }
 
 import {

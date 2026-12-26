@@ -46,11 +46,12 @@ resource "netbox_device" "test" {
 }
 
 resource "netbox_service" "test" {
-  name        = "Test Service DS"
-  device      = netbox_device.test.id
-  ports       = [80]
-  protocol    = "tcp"
-  description = "Test service for data source"
+  name               = "Test Service DS"
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
+  ports              = [80]
+  protocol           = "tcp"
+  description        = "Test service for data source"
 }
 
 # Test: Lookup service by ID

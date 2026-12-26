@@ -41,8 +41,8 @@ output "contact_email" {
   value = data.netbox_contact.by_email.email
 }
 
-output "contact_group" {
-  value = data.netbox_contact.by_id.group
+output "contact_groups" {
+  value = data.netbox_contact.by_id.groups
 }
 
 output "contact_title" {
@@ -83,7 +83,8 @@ output "contact_on_call" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the contact.
 - `display_name` (String) The display name of the contact.
-- `group` (String) ID of the contact group this contact belongs to.
+- `group` (String, Deprecated) Name of the contact group this contact belongs to. Null if it belongs to more than one.
+- `groups` (Set of String) IDs of the contact groups this contact belongs to. NetBox before 4.3 supports only one.
 - `link` (String) URL link associated with the contact.
 - `phone` (String) Phone number of the contact.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
@@ -95,7 +96,7 @@ output "contact_on_call" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.
 
 

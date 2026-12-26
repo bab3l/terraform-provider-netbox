@@ -16,14 +16,17 @@ resource "netbox_vlan_group" "test" {
   custom_fields = [
     {
       name  = "vlan_range"
+      type  = "text"
       value = "100-199"
     },
     {
       name  = "group_purpose"
+      type  = "text"
       value = "production"
     },
     {
       name  = "max_vlans"
+      type  = "integer"
       value = "100"
     }
   ]
@@ -37,9 +40,9 @@ resource "netbox_vlan_group" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_vlan_group.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "vlan_range:text",
       "group_purpose:text",

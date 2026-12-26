@@ -23,18 +23,9 @@ resource "netbox_site" "main_datacenter" {
 
   # Tags for categorization
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "datacenter"
-      slug = "datacenter"
-    },
-    {
-      name = "critical"
-      slug = "critical"
-    }
+    "production",
+    "datacenter",
+    "critical",
   ]
 
   # Custom fields for additional metadata
@@ -78,10 +69,7 @@ resource "netbox_site" "branch_office" {
   slug = "branch-nyc"
 
   tags = [
-    {
-      name = "branch"
-      slug = "branch"
-    }
+    "branch",
   ]
 
   custom_fields = [

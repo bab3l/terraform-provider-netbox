@@ -22,14 +22,12 @@ func TestAccVirtualDeviceContextDataSource_IDPreservation(t *testing.T) {
 	roleSlug := testutil.RandomSlug("device-role-id")
 	deviceName := testutil.RandomName("device-id")
 	vdcName := testutil.RandomName("vdc-id")
-	vdcID := int64(1)
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterManufacturerCleanup(mfgSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterDeviceRoleCleanup(roleSlug)
 	cleanup.RegisterDeviceCleanup(deviceName)
-	cleanup.RegisterVirtualDeviceContextCleanup(vdcID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -39,6 +37,7 @@ func TestAccVirtualDeviceContextDataSource_IDPreservation(t *testing.T) {
 			testutil.CheckSiteDestroy,
 			testutil.CheckDeviceRoleDestroy,
 			testutil.CheckDeviceDestroy,
+			testutil.CheckVirtualDeviceContextDestroy,
 		),
 		Steps: []resource.TestStep{
 			{
@@ -66,14 +65,12 @@ func TestAccVirtualDeviceContextDataSource_byID(t *testing.T) {
 	roleSlug := testutil.RandomSlug("device-role")
 	deviceName := testutil.RandomName("device")
 	vdcName := testutil.RandomName("vdc")
-	vdcID := int64(1) // VDC ID will be auto-assigned
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterManufacturerCleanup(mfgSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterDeviceRoleCleanup(roleSlug)
 	cleanup.RegisterDeviceCleanup(deviceName)
-	cleanup.RegisterVirtualDeviceContextCleanup(vdcID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -83,6 +80,7 @@ func TestAccVirtualDeviceContextDataSource_byID(t *testing.T) {
 			testutil.CheckSiteDestroy,
 			testutil.CheckDeviceRoleDestroy,
 			testutil.CheckDeviceDestroy,
+			testutil.CheckVirtualDeviceContextDestroy,
 		),
 		Steps: []resource.TestStep{
 			{

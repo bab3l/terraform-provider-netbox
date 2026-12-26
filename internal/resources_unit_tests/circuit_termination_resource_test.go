@@ -37,8 +37,8 @@ func TestCircuitTerminationResourceSchema(t *testing.T) {
 
 	validation := testutil.SchemaValidation{
 		Required: []string{"circuit", "term_side"},
-		Optional: []string{"site", "provider_network", "port_speed", "upstream_speed", "xconnect_id", "pp_info", "description", "mark_connected", "tags", "custom_fields"},
-		Computed: []string{"id"},
+		Optional: []string{"termination_type", "termination_id", "site", "provider_network", "port_speed", "upstream_speed", "xconnect_id", "pp_info", "description", "mark_connected", "tags", "custom_fields"},
+		Computed: []string{"id", "termination_type", "termination_id", "site", "provider_network"},
 	}
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, validation)

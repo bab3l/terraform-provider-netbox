@@ -2,6 +2,7 @@ package datasources_acceptance_tests
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
@@ -223,4 +224,70 @@ data "netbox_module_bay" "by_name" {
   name      = netbox_module_bay.test.name
 }
 `, siteName, siteSlug, deviceRoleName, deviceRoleSlug, mfgName, mfgSlug, deviceTypeModel, deviceTypeSlug, deviceName, moduleBayName)
+}
+
+// NetBox 4.7 made installed_module read-only. The data source must still return
+// it, and updating a bay that holds a module must neither send nor clear it.
+func TestAccModuleBayDataSource_installedModule(t *testing.T) {
+	t.Parallel()
+
+	name := testutil.RandomName("tf-test-installed")
+	slug := testutil.RandomSlug("tf-test-installed")
+
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterSiteCleanup(slug)
+	cleanup.RegisterDeviceRoleCleanup(slug)
+	cleanup.RegisterManufacturerCleanup(slug)
+	cleanup.RegisterDeviceTypeCleanup(slug)
+	cleanup.RegisterDeviceCleanup(name)
+
+	bay := testAccModuleBayDataSourceConfig(name, slug, name, slug, name, slug, name, slug, name, name)
+	installed := func(description string) string {
+		const header = `resource "netbox_module_bay" "test" {`
+		return strings.Replace(bay, header, header+fmt.Sprintf("\n  description = %q", description), 1) + fmt.Sprintf(`
+resource "netbox_module_type" "test" {
+  manufacturer = netbox_manufacturer.test.id
+  model        = %q
+}
+
+resource "netbox_module" "test" {
+  device      = netbox_device.test.id
+  module_bay  = netbox_module_bay.test.id
+  module_type = netbox_module_type.test.id
+}
+
+data "netbox_module_bay" "installed" {
+  id         = netbox_module_bay.test.id
+  depends_on = [netbox_module.test, netbox_module_bay.test]
+}
+`, name)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy: testutil.ComposeCheckDestroy(
+			testutil.CheckSiteDestroy,
+			testutil.CheckManufacturerDestroy,
+			testutil.CheckDeviceDestroy,
+			testutil.CheckModuleBayDestroy,
+		),
+		Steps: []resource.TestStep{
+			{
+				Config: bay,
+				Check:  resource.TestCheckNoResourceAttr("data.netbox_module_bay.test", "installed_module"),
+			},
+			{
+				Config: installed("before"),
+				Check:  resource.TestCheckResourceAttrPair("data.netbox_module_bay.installed", "installed_module", "netbox_module.test", "id"),
+			},
+			{
+				Config: installed("after"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.netbox_module_bay.installed", "description", "after"),
+					resource.TestCheckResourceAttrPair("data.netbox_module_bay.installed", "installed_module", "netbox_module.test", "id"),
+				),
+			},
+		},
+	})
 }

@@ -49,14 +49,6 @@ output "vlan_group_scope_id" {
   value = data.netbox_vlan_group.by_id.scope_id
 }
 
-output "vlan_group_min_vid" {
-  value = data.netbox_vlan_group.by_slug.min_vid
-}
-
-output "vlan_group_max_vid" {
-  value = data.netbox_vlan_group.by_slug.max_vid
-}
-
 # Access all custom fields
 output "vlan_group_custom_fields" {
   value       = data.netbox_vlan_group.by_id.custom_fields
@@ -99,5 +91,5 @@ output "vlan_group_managed" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
 - `value` (String) Value of the custom field.

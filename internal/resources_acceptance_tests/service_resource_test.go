@@ -10,7 +10,6 @@ import (
 )
 
 func TestAccServiceResource_basic(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site")
@@ -66,7 +65,6 @@ func TestAccServiceResource_basic(t *testing.T) {
 }
 
 func TestAccServiceResource_full(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site-full")
@@ -129,7 +127,6 @@ func TestAccServiceResource_full(t *testing.T) {
 }
 
 func TestAccServiceResource_tagLifecycle(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site-tags")
@@ -194,7 +191,6 @@ func TestAccServiceResource_tagLifecycle(t *testing.T) {
 }
 
 func TestAccServiceResource_tagOrderInvariance(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site-tag-order")
@@ -244,7 +240,6 @@ func TestAccServiceResource_tagOrderInvariance(t *testing.T) {
 }
 
 func TestAccConsistency_Service(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	serviceName := testutil.RandomName("service")
@@ -273,7 +268,6 @@ func TestAccConsistency_Service(t *testing.T) {
 }
 
 func TestAccConsistency_Service_LiteralNames(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	serviceName := testutil.RandomName("service")
@@ -302,7 +296,6 @@ func TestAccConsistency_Service_LiteralNames(t *testing.T) {
 }
 
 func TestAccServiceResource_update(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site-upd")
@@ -352,7 +345,6 @@ func TestAccServiceResource_update(t *testing.T) {
 }
 
 func TestAccServiceResource_externalDeletion(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-site-ext")
@@ -743,7 +735,6 @@ resource "netbox_service" "test" {
 }
 
 func TestAccServiceResource_removeOptionalFields(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	// Unique names and slugs

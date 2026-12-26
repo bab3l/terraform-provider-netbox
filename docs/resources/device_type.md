@@ -31,18 +31,22 @@ resource "netbox_device_type" "test" {
   custom_fields = [
     {
       name  = "power_supply_type"
+      type  = "text"
       value = "redundant-ac"
     },
     {
       name  = "max_power_draw_watts"
+      type  = "integer"
       value = "150"
     },
     {
       name  = "port_count"
+      type  = "integer"
       value = "48"
     },
     {
       name  = "end_of_life_date"
+      type  = "date"
       value = "2028-12-31"
     }
   ]
@@ -56,9 +60,9 @@ resource "netbox_device_type" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_device_type.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "power_supply_type:text",
       "max_power_draw_watts:integer",

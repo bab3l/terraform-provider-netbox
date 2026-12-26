@@ -22,14 +22,8 @@ resource "netbox_site" "valid_site" {
   comments    = "24/7 operations center"      # Valid: under 1000 chars
 
   tags = [
-    {
-      name = "production" # Valid: 1-100 chars
-      slug = "production" # Valid: slug format
-    },
-    {
-      name = "critical"
-      slug = "critical"
-    }
+    "production",
+    "critical",
   ]
 
   custom_fields = [

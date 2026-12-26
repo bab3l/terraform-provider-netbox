@@ -14,6 +14,14 @@ type LegacyObject struct {
 	attributes map[string]interface{}
 }
 
+// NewLegacyObject wraps an object go-netbox declares without a type, such as the
+// target of a generic relation. Anything but an object, including null, gives an
+// object without attributes.
+func NewLegacyObject(value interface{}) *LegacyObject {
+	attributes, _ := value.(map[string]interface{})
+	return &LegacyObject{attributes: attributes}
+}
+
 // GetId returns the object's primary key, or 0 if the response has none.
 func (o *LegacyObject) GetId() int64 {
 	id, _ := GetLegacyInt64(o.attributes, "id")

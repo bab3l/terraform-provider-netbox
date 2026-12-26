@@ -23,14 +23,8 @@ resource "netbox_site" "primary_datacenter" {
   comments    = "Primary site for all production workloads"
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "datacenter"
-      slug = "datacenter"
-    }
+    "production",
+    "datacenter",
   ]
 
   custom_fields = [

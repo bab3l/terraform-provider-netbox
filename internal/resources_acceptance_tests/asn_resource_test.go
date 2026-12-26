@@ -336,7 +336,7 @@ resource "netbox_asn" "test" {
 func TestAccConsistency_ASN_LiteralNames(t *testing.T) {
 	t.Parallel()
 
-	asn := int64(65100)
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	rirName := testutil.RandomName("rir")
 	rirSlug := testutil.RandomSlug("rir")
 	tenantName := testutil.RandomName("tenant")

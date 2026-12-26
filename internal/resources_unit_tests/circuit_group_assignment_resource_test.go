@@ -49,11 +49,11 @@ func TestCircuitGroupAssignmentResourceSchema(t *testing.T) {
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, testutil.SchemaValidation{
 
-		Required: []string{"group_id", "circuit_id"},
+		Required: []string{"group_id"},
 
-		Optional: []string{"priority", "tags", "custom_fields"},
+		Optional: []string{"member_type", "member_id", "circuit_id", "priority", "tags", "custom_fields"},
 
-		Computed: []string{"id"},
+		Computed: []string{"id", "member_type", "member_id", "circuit_id"},
 	})
 
 }
