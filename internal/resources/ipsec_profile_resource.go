@@ -85,11 +85,11 @@ func (r *IPSecProfileResource) Schema(ctx context.Context, req resource.SchemaRe
 				},
 			},
 			"ike_policy": schema.StringAttribute{
-				MarkdownDescription: "The name of the IKE policy to use. Required.",
+				MarkdownDescription: "The ID of the IKE policy to use. Required.",
 				Required:            true,
 			},
 			"ipsec_policy": schema.StringAttribute{
-				MarkdownDescription: "The name of the IPSec policy to use. Required.",
+				MarkdownDescription: "The ID of the IPSec policy to use. Required.",
 				Required:            true,
 			},
 		},
@@ -136,8 +136,10 @@ func (r *IPSecProfileResource) Create(ctx context.Context, req resource.CreateRe
 	mode := netbox.IPSecProfileModeValue(data.Mode.ValueString())
 
 	// Parse policy IDs
-	ikePolicyID, _ := utils.ParseID(data.IKEPolicy.ValueString())
-	ipsecPolicyID, _ := utils.ParseID(data.IPSecPolicy.ValueString())
+	ikePolicyID, ipsecPolicyID := parseIPSecProfilePolicies(&data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	ipsecRequest := netbox.NewWritableIPSecProfileRequest(
 		data.Name.ValueString(),
@@ -183,6 +185,21 @@ func (r *IPSecProfileResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// parseIPSecProfilePolicies returns the IDs of the IKE and IPSec policies.
+func parseIPSecProfilePolicies(data *IPSecProfileResourceModel, diags *diag.Diagnostics) (ikePolicyID, ipsecPolicyID int64) {
+	ikePolicyID, err := utils.ParseID(data.IKEPolicy.ValueString())
+	if err != nil {
+		diags.AddAttributeError(path.Root("ike_policy"), "Invalid IKE policy ID",
+			fmt.Sprintf("The IKE policy must be given by ID: %s", err))
+	}
+	ipsecPolicyID, err = utils.ParseID(data.IPSecPolicy.ValueString())
+	if err != nil {
+		diags.AddAttributeError(path.Root("ipsec_policy"), "Invalid IPSec policy ID",
+			fmt.Sprintf("The IPSec policy must be given by ID: %s", err))
+	}
+	return ikePolicyID, ipsecPolicyID
 }
 
 // Read refreshes the Terraform state with the latest data.
@@ -283,8 +300,10 @@ func (r *IPSecProfileResource) Update(ctx context.Context, req resource.UpdateRe
 	mode := netbox.IPSecProfileModeValue(plan.Mode.ValueString())
 
 	// Parse policy IDs
-	ikePolicyID, _ := utils.ParseID(plan.IKEPolicy.ValueString())
-	ipsecPolicyID, _ := utils.ParseID(plan.IPSecPolicy.ValueString())
+	ikePolicyID, ipsecPolicyID := parseIPSecProfilePolicies(&plan, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	ipsecRequest := netbox.NewWritableIPSecProfileRequest(
 		plan.Name.ValueString(),
