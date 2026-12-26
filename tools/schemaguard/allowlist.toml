@@ -1,0 +1,26 @@
+# Configuration and allowlist of the provider schema guard (see README.md).
+
+# The provider line this branch builds. The guard compares with the newest
+# release of this line, or with first_baseline until the line has a release.
+# Change both when a new line starts.
+line = "0.2"
+first_baseline = "v0.1.1"
+
+# Breaking changes that are intended. Each entry needs:
+#   baseline  the release the change is relative to; the entry stops applying
+#             once a newer release becomes the baseline, and can then be deleted
+#   path      as printed by the guard
+#   kind      as printed by the guard, in brackets
+#   reason    why existing configurations may break, and where users move to
+
+[[allow]]
+baseline = "v0.1.1"
+path = "resource.netbox_interface.mac_address"
+kind = "read-only"
+reason = "NetBox 4.2 made MAC addresses separate objects; users move to netbox_mac_address and primary_mac_address (docs/ROADMAP.md, schema changes in 0.2.0)"
+
+[[allow]]
+baseline = "v0.1.1"
+path = "resource.netbox_vm_interface.mac_address"
+kind = "read-only"
+reason = "NetBox 4.2 made MAC addresses separate objects; users move to netbox_mac_address and primary_mac_address (docs/ROADMAP.md, schema changes in 0.2.0)"
