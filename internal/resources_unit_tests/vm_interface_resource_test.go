@@ -2,13 +2,11 @@ package resources_unit_tests
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
-	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -62,7 +60,7 @@ func TestVMInterfaceResourceSchema(t *testing.T) {
 
 	}
 
-	computedAttrs := []string{"id"}
+	computedAttrs := []string{"id", "mac_address", "primary_mac_address"}
 
 	for _, attr := range computedAttrs {
 
@@ -74,7 +72,7 @@ func TestVMInterfaceResourceSchema(t *testing.T) {
 
 	}
 
-	optionalAttrs := []string{"enabled", "mtu", "mac_address", "description", "mode"}
+	optionalAttrs := []string{"enabled", "mtu", "description", "mode"}
 
 	for _, attr := range optionalAttrs {
 
@@ -86,12 +84,7 @@ func TestVMInterfaceResourceSchema(t *testing.T) {
 
 	}
 
-	testutil.ValidateStringAttributeHasValidatorType(
-		t,
-		schemaResponse.Schema.Attributes["mac_address"],
-		"mac_address",
-		reflect.TypeOf(validators.MACAddressValidator{}),
-	)
+	testMACAddressAttributesReadOnly(t, schemaResponse.Schema.Attributes)
 
 }
 

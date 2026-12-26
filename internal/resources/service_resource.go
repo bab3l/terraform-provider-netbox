@@ -10,9 +10,9 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
-	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -44,17 +45,19 @@ type ServiceResource struct {
 
 // ServiceResourceModel describes the resource data model.
 type ServiceResourceModel struct {
-	ID             types.String `tfsdk:"id"`
-	Device         types.String `tfsdk:"device"`
-	VirtualMachine types.String `tfsdk:"virtual_machine"`
-	Name           types.String `tfsdk:"name"`
-	Protocol       types.String `tfsdk:"protocol"`
-	Ports          types.List   `tfsdk:"ports"`
-	IPAddresses    types.List   `tfsdk:"ipaddresses"`
-	Description    types.String `tfsdk:"description"`
-	Comments       types.String `tfsdk:"comments"`
-	Tags           types.Set    `tfsdk:"tags"`
-	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	ID               types.String `tfsdk:"id"`
+	ParentObjectType types.String `tfsdk:"parent_object_type"`
+	ParentObjectID   types.Int64  `tfsdk:"parent_object_id"`
+	Device           types.String `tfsdk:"device"`
+	VirtualMachine   types.String `tfsdk:"virtual_machine"`
+	Name             types.String `tfsdk:"name"`
+	Protocol         types.String `tfsdk:"protocol"`
+	Ports            types.List   `tfsdk:"ports"`
+	IPAddresses      types.List   `tfsdk:"ipaddresses"`
+	Description      types.String `tfsdk:"description"`
+	Comments         types.String `tfsdk:"comments"`
+	Tags             types.Set    `tfsdk:"tags"`
+	CustomFields     types.Set    `tfsdk:"custom_fields"`
 }
 
 // Metadata returns the resource type name.
@@ -65,7 +68,7 @@ func (r *ServiceResource) Metadata(ctx context.Context, req resource.MetadataReq
 // Schema defines the schema for the resource.
 func (r *ServiceResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a network service in NetBox. Services represent TCP/UDP services running on devices or virtual machines.",
+		MarkdownDescription: "Manages a network service in NetBox. Services represent TCP/UDP services running on devices, virtual machines or FHRP groups.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The unique numeric ID of the service.",
@@ -74,8 +77,31 @@ func (r *ServiceResource) Schema(ctx context.Context, req resource.SchemaRequest
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"device":          nbschema.ReferenceAttributeWithDiffSuppress("device", "The device this service runs on (ID or name). Mutually exclusive with virtual_machine."),
-			"virtual_machine": nbschema.ReferenceAttributeWithDiffSuppress("virtual_machine", "The virtual machine this service runs on (ID or name). Mutually exclusive with device."),
+			"parent_object_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Must be set together with `parent_object_id`. Mutually exclusive with `device` and `virtual_machine`.",
+				Optional:            true,
+				Computed:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(utils.ServiceParentDevice, utils.ServiceParentVirtualMachine, utils.ServiceParentFHRPGroup),
+				},
+			},
+			"parent_object_id": schema.Int64Attribute{
+				MarkdownDescription: "The ID of the object this service belongs to. Must be set together with `parent_object_type`.",
+				Optional:            true,
+				Computed:            true,
+			},
+			"device": schema.StringAttribute{
+				MarkdownDescription: "The device this service runs on (ID or name). Null if the parent isn't a device. Mutually exclusive with `virtual_machine` and `parent_object_type`.",
+				DeprecationMessage:  "Use parent_object_type = \"dcim.device\" and parent_object_id instead. This attribute will be removed in version 0.3.",
+				Optional:            true,
+				Computed:            true,
+			},
+			"virtual_machine": schema.StringAttribute{
+				MarkdownDescription: "The virtual machine this service runs on (ID or name). Null if the parent isn't a virtual machine. Mutually exclusive with `device` and `parent_object_type`.",
+				DeprecationMessage:  "Use parent_object_type = \"virtualization.virtualmachine\" and parent_object_id instead. This attribute will be removed in version 0.3.",
+				Optional:            true,
+				Computed:            true,
+			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the service (e.g., 'ssh', 'http', 'https').",
 				Required:            true,
@@ -155,32 +181,9 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 	apiReq.SetProtocol(netbox.ServiceProtocolValue(data.Protocol.ValueString()))
 	apiReq.SetPorts(portsInt32)
 
-	// Set device or virtual_machine. NetBox 4.3 replaced them with
-	// parent_object_type and parent_object_id; older releases ignore those.
-	if !data.Device.IsNull() && !data.Device.IsUnknown() {
-		device, diags := lookup.LookupDevice(ctx, r.client, data.Device.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", *device)
-		apiReq.SetParentObjectType("dcim.device")
-		apiReq.SetParentObjectId(*device)
-	} else if data.Device.IsNull() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", nil)
-	}
-
-	if !data.VirtualMachine.IsNull() && !data.VirtualMachine.IsUnknown() {
-		vm, diags := lookup.LookupVirtualMachine(ctx, r.client, data.VirtualMachine.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", *vm)
-		apiReq.SetParentObjectType("virtualization.virtualmachine")
-		apiReq.SetParentObjectId(*vm)
-	} else if data.VirtualMachine.IsNull() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", nil)
+	r.setServiceParent(ctx, apiReq, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Set IP addresses
@@ -348,32 +351,9 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 	apiReq.SetProtocol(netbox.ServiceProtocolValue(plan.Protocol.ValueString()))
 	apiReq.SetPorts(portsInt32)
 
-	// Set device or virtual_machine. NetBox 4.3 replaced them with
-	// parent_object_type and parent_object_id; older releases ignore those.
-	if !plan.Device.IsNull() && !plan.Device.IsUnknown() {
-		device, diags := lookup.LookupDevice(ctx, r.client, plan.Device.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", *device)
-		apiReq.SetParentObjectType("dcim.device")
-		apiReq.SetParentObjectId(*device)
-	} else if plan.Device.IsNull() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "device", nil)
-	}
-
-	if !plan.VirtualMachine.IsNull() && !plan.VirtualMachine.IsUnknown() {
-		vm, diags := lookup.LookupVirtualMachine(ctx, r.client, plan.VirtualMachine.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", *vm)
-		apiReq.SetParentObjectType("virtualization.virtualmachine")
-		apiReq.SetParentObjectId(*vm)
-	} else if plan.VirtualMachine.IsNull() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "virtual_machine", nil)
+	r.setServiceParent(ctx, apiReq, &plan, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Set IP addresses
@@ -559,19 +539,7 @@ func (r *ServiceResource) mapResponseToModel(ctx context.Context, svc *netbox.Se
 	data.ID = types.StringValue(fmt.Sprintf("%d", svc.GetId()))
 	data.Name = types.StringValue(svc.GetName())
 
-	// Map device - preserve user's input format
-	if device := utils.GetLegacyObject(svc.AdditionalProperties, "device"); device != nil {
-		data.Device = utils.UpdateReferenceAttribute(data.Device, device.GetName(), "", device.GetId())
-	} else {
-		data.Device = types.StringNull()
-	}
-
-	// Map virtual_machine - preserve user's input format
-	if vm := utils.GetLegacyObject(svc.AdditionalProperties, "virtual_machine"); vm != nil {
-		data.VirtualMachine = utils.UpdateReferenceAttribute(data.VirtualMachine, vm.GetName(), "", vm.GetId())
-	} else {
-		data.VirtualMachine = types.StringNull()
-	}
+	mapServiceParent(svc, data)
 
 	// Map protocol
 	if protocol, ok := svc.GetProtocolOk(); ok && protocol != nil {

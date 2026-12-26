@@ -39,9 +39,9 @@ func TestPrefixResourceSchema(t *testing.T) {
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, testutil.SchemaValidation{
 		Required:         []string{"prefix"},
-		Optional:         []string{"site", "vrf", "tenant", "vlan", "role", "description", "comments"},
+		Optional:         []string{"vrf", "tenant", "vlan", "role", "description", "comments"},
 		Computed:         []string{"id"},
-		OptionalComputed: []string{"status", "is_pool", "mark_utilized"},
+		OptionalComputed: []string{"site", "scope_type", "scope_id", "status", "is_pool", "mark_utilized"},
 	})
 
 	testutil.ValidateStringAttributeHasValidatorType(

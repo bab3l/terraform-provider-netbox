@@ -1,0 +1,34 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:06:51.495687Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-95wngt",
+  "display_url": "http://netbox.example/ipam/services/17/",
+  "id": 17,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:06:51.495722Z",
+  "name": "rec-95wngt",
+  "owner": null,
+  "parent": {
+    "description": "",
+    "display": "rec-95wngt",
+    "id": 62,
+    "name": "rec-95wngt",
+    "url": "http://netbox.example/api/virtualization/virtual-machines/62/"
+  },
+  "parent_object_id": 62,
+  "parent_object_type": "virtualization.virtualmachine",
+  "port_mappings": [
+    "tcp/443"
+  ],
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/17/"
+}

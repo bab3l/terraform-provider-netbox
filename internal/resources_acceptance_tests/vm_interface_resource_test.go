@@ -55,7 +55,6 @@ func TestAccVMInterfaceResource_basic(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_full(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-full")
@@ -127,7 +126,6 @@ func TestAccVMInterfaceResource_full(t *testing.T) {
 					testutil.ReferenceFieldCheck("netbox_vm_interface.test", "virtual_machine"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "true"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "description", description),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
@@ -175,7 +173,6 @@ func TestAccConsistency_VMInterface_LiteralNames(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_update(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-update")
@@ -452,7 +449,6 @@ func TestAccVMInterfaceResource_externalDeletion(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_import(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := "test-cluster-type-" + testutil.GenerateSlug("ct")
@@ -711,7 +707,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = true
   mtu             = 1500
-	mac_address     = "00:11:22:33:44:55"
   description     = %q
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
@@ -783,7 +778,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = true
   mtu             = 1500
-	mac_address     = "00:11:22:33:44:55"
   description     = %q
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
@@ -796,7 +790,6 @@ resource "netbox_vm_interface" "test" {
 }
 
 func TestAccConsistency_VMInterface(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	vmName := testutil.RandomName("vm")
@@ -804,7 +797,6 @@ func TestAccConsistency_VMInterface(t *testing.T) {
 	clusterTypeName := testutil.RandomName("cluster-type")
 	clusterTypeSlug := testutil.RandomSlug("cluster-type")
 	interfaceName := vmInterfaceNameEth0
-	macAddress := "AA:BB:CC:DD:EE:FF" // Uppercase to test case sensitivity
 	vlanName := testutil.RandomName("vlan")
 	vlanVid := testutil.RandomVID()
 	siteName := testutil.RandomName("site")
@@ -823,23 +815,22 @@ func TestAccConsistency_VMInterface(t *testing.T) {
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug),
+				Config: testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", interfaceName),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", macAddress),
 					testutil.ReferenceFieldCheck("netbox_vm_interface.test", "untagged_vlan"),
 				),
 			},
 			{
 				// Verify no drift
 				PlanOnly: true,
-				Config:   testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug),
+				Config:   testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug),
 			},
 		},
 	})
 }
 
-func testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName string, vlanVid int32, siteName, siteSlug string) string {
+func testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName string, vlanVid int32, siteName, siteSlug string) string {
 	return fmt.Sprintf(`
 resource "netbox_cluster_type" "test" {
   name = "%[3]s"
@@ -847,8 +838,8 @@ resource "netbox_cluster_type" "test" {
 }
 
 resource "netbox_site" "test" {
-  name = "%[9]s"
-  slug = "%[10]s"
+  name = "%[8]s"
+  slug = "%[9]s"
 }
 
 resource "netbox_cluster" "test" {
@@ -864,19 +855,18 @@ resource "netbox_virtual_machine" "test" {
 }
 
 resource "netbox_vlan" "test" {
-  name = "%[7]s"
-  vid  = %[8]d
+  name = "%[6]s"
+  vid  = %[7]d
   site = netbox_site.test.id
 }
 
 resource "netbox_vm_interface" "test" {
 	virtual_machine = netbox_virtual_machine.test.id
   name = "%[5]s"
-  mac_address = "%[6]s"
   mode = "access"
 	untagged_vlan = netbox_vlan.test.id
 }
-`, vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug)
+`, vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug)
 }
 
 func testAccVMInterfaceConsistencyLiteralNamesConfig(clusterTypeName, clusterTypeSlug, clusterName, vmName, interfaceName string) string {
@@ -1055,7 +1045,6 @@ resource "netbox_vm_interface" "test" {
 // TestAccVMInterface_UntaggedVLANNameNotID verifies that untagged_vlan uses IDs consistently
 // and remains stable after refresh.
 func TestAccVMInterface_UntaggedVLANNameNotID(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-uvlan")
@@ -1147,7 +1136,6 @@ resource "netbox_vm_interface" "test" {
 // TestAccVMInterface_UntaggedVLANByID_StoresID verifies that when untagged_vlan is specified
 // by ID (via resource reference), the ID is preserved consistently.
 func TestAccVMInterface_UntaggedVLANByID_StoresID(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-uvid")
@@ -1241,7 +1229,6 @@ resource "netbox_vm_interface" "test" {
 // This simulates the real-world scenario where netbox_vlan.test.id is unknown
 // during planning and only becomes known during apply.
 func TestAccVMInterface_UnknownValueResolution(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-unk")
@@ -1294,7 +1281,6 @@ func TestAccVMInterface_UnknownValueResolution(t *testing.T) {
 // TestAccVMInterface_SwitchFromIDToName tests that when the config is changed
 // from using an ID to using a name, the state updates correctly without drift.
 func TestAccVMInterface_SwitchFromIDToName(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-switch")
@@ -1347,7 +1333,6 @@ func TestAccVMInterface_SwitchFromIDToName(t *testing.T) {
 // TestAccVMInterface_ImportThenUseByName tests that after importing a resource,
 // if the config uses names, the state correctly updates to use names.
 func TestAccVMInterface_ImportThenUseByName(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-import")
@@ -1406,7 +1391,6 @@ func TestAccVMInterface_ImportThenUseByName(t *testing.T) {
 // but the interface has a mode in Netbox (e.g., from VLAN assignment), there is no drift.
 // This tests the bug where Terraform would show: mode = "access" -> null.
 func TestAccVMInterface_ModeNotInConfig(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-ct-mode")
@@ -1532,7 +1516,6 @@ resource "netbox_vm_interface" "test" {
 // can be successfully removed from the configuration without causing inconsistent state.
 // This verifies the bugfix for: "Provider produced inconsistent result after apply".
 func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-remove")
@@ -1583,7 +1566,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "false"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "bridge"),
@@ -1600,7 +1582,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "true"), // Should revert to default
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mtu"),
-					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mac_address"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mode"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "parent"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "bridge"),
@@ -1617,7 +1598,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "false"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "bridge"),
@@ -1691,7 +1671,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = false
   mtu             = 1500
-  mac_address     = "00:11:22:33:44:55"
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
 	bridge          = netbox_vm_interface.bridge.id

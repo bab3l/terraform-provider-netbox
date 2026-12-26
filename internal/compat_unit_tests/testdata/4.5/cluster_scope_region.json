@@ -1,0 +1,45 @@
+{
+  "allocated_disk": null,
+  "allocated_memory": null,
+  "allocated_vcpus": null,
+  "comments": "",
+  "created": "2026-12-26T07:01:04.965886Z",
+  "custom_fields": {},
+  "description": "",
+  "device_count": 0,
+  "display": "rec-nbwqid-region",
+  "display_url": "http://netbox.example/virtualization/clusters/5/",
+  "group": null,
+  "id": 5,
+  "last_updated": "2026-12-26T07:01:04.965906Z",
+  "name": "rec-nbwqid-region",
+  "owner": null,
+  "scope": {
+    "_depth": 0,
+    "description": "",
+    "display": "rec-nbwqid",
+    "id": 2,
+    "name": "rec-nbwqid",
+    "site_count": 0,
+    "slug": "rec-nbwqid",
+    "url": "http://netbox.example/api/dcim/regions/2/"
+  },
+  "scope_id": 2,
+  "scope_type": "dcim.region",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "type": {
+    "description": "",
+    "display": "rec-nbwqid",
+    "id": 4,
+    "name": "rec-nbwqid",
+    "slug": "rec-nbwqid",
+    "url": "http://netbox.example/api/virtualization/cluster-types/4/"
+  },
+  "url": "http://netbox.example/api/virtualization/clusters/5/",
+  "virtualmachine_count": 0
+}

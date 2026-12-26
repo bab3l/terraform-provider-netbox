@@ -84,6 +84,7 @@ var handWrittenValues = map[string]bool{
 	"assigned_object_type": true,
 	"interface_type":       true,
 	"member_type":          true,
+	"parent_object_type":   true,
 	"scope_type":           true,
 	"termination_type":     true,
 	// The type of a custom field value also accepts the provider's legacy names.

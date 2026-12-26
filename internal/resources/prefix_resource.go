@@ -12,6 +12,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -32,6 +33,7 @@ var (
 	_ resource.ResourceWithConfigure   = &PrefixResource{}
 	_ resource.ResourceWithImportState = &PrefixResource{}
 	_ resource.ResourceWithIdentity    = &PrefixResource{}
+	_ resource.ResourceWithModifyPlan  = &PrefixResource{}
 )
 
 // NewPrefixResource returns a new Prefix resource.
@@ -46,9 +48,10 @@ type PrefixResource struct {
 
 // PrefixResourceModel describes the resource data model.
 type PrefixResourceModel struct {
+	scope.Model // site, scope_type, scope_id
+
 	ID           types.String `tfsdk:"id"`
 	Prefix       types.String `tfsdk:"prefix"`
-	Site         types.String `tfsdk:"site"`
 	VRF          types.String `tfsdk:"vrf"`
 	Tenant       types.String `tfsdk:"tenant"`
 	VLAN         types.String `tfsdk:"vlan"`
@@ -80,7 +83,6 @@ func (r *PrefixResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"prefix": nbschema.PrefixAttribute("The IP prefix in CIDR notation (e.g., 192.168.1.0/24)."),
-			"site":   nbschema.ReferenceAttributeWithDiffSuppress("site", "ID or slug of the site this prefix is assigned to."),
 			"vrf":    nbschema.ReferenceAttributeWithDiffSuppress("VRF", "ID or name of the VRF this prefix is assigned to."),
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this prefix is assigned to."),
 			"vlan":   nbschema.ReferenceAttributeWithDiffSuppress("VLAN", "ID or VID of the VLAN this prefix is assigned to."),
@@ -109,6 +111,8 @@ func (r *PrefixResource) Schema(ctx context.Context, req resource.SchemaRequest,
 		},
 	}
 
+	maps.Copy(resp.Schema.Attributes, scope.ResourceAttributes("prefix"))
+
 	// Add common descriptive attributes (description, comments)
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("prefix"))
 
@@ -135,6 +139,11 @@ func (r *PrefixResource) Configure(ctx context.Context, req resource.ConfigureRe
 		return
 	}
 	r.client = client
+}
+
+// ModifyPlan plans the scope attributes that the configuration leaves out.
+func (r *PrefixResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	scope.ModifyPlan(ctx, req, resp)
 }
 
 // Create creates the resource and sets the initial Terraform state.
@@ -396,9 +405,6 @@ func (r *PrefixResource) ImportState(ctx context.Context, req resource.ImportSta
 		}
 
 		var data PrefixResourceModel
-		if site := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
-			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
-		}
 		if prefix.Vrf.IsSet() && prefix.Vrf.Get() != nil && prefix.Vrf.Get().Id != 0 {
 			vrf := prefix.Vrf.Get()
 			data.VRF = types.StringValue(fmt.Sprintf("%d", vrf.GetId()))
@@ -466,16 +472,10 @@ func (r *PrefixResource) ImportState(ctx context.Context, req resource.ImportSta
 // setOptionalFields sets optional fields on the prefix request from the resource model.
 // state parameter: pass nil during Create, pass state during Update for merge-aware custom_fields.
 func (r *PrefixResource) setOptionalFields(ctx context.Context, prefixRequest *netbox.WritablePrefixRequest, data *PrefixResourceModel, state *PrefixResourceModel, diags *diag.Diagnostics) {
-	// Site
-	if utils.IsSet(data.Site) {
-		site, siteDiags := netboxlookup.LookupSite(ctx, r.client, data.Site.ValueString())
-		diags.Append(siteDiags...)
-		if diags.HasError() {
-			return
-		}
-		utils.SetLegacyField(&prefixRequest.AdditionalProperties, "site", *site)
-	} else if data.Site.IsNull() {
-		utils.SetLegacyField(&prefixRequest.AdditionalProperties, "site", nil)
+	// Scope (or its deprecated alias, site)
+	data.ApplyScope(ctx, r.client, prefixRequest, diags)
+	if diags.HasError() {
+		return
 	}
 
 	// VRF
@@ -597,12 +597,8 @@ func (r *PrefixResource) mapPrefixToState(ctx context.Context, prefix *netbox.Pr
 		data.Prefix = types.StringValue(apiPrefix)
 	}
 
-	// Site (NetBox 4.2 replaced it with a scope)
-	if siteObj := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); siteObj != nil {
-		data.Site = utils.UpdateReferenceAttribute(data.Site, siteObj.GetName(), siteObj.GetSlug(), siteObj.GetId())
-	} else {
-		data.Site = types.StringNull()
-	}
+	// Scope (and its deprecated alias, site)
+	data.ReadScope(prefix)
 
 	// VRF
 	if prefix.Vrf.IsSet() && prefix.Vrf.Get() != nil {

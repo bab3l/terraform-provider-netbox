@@ -1,0 +1,49 @@
+{
+  "bridge": null,
+  "count_fhrp_groups": 0,
+  "count_ipaddresses": 0,
+  "created": "2026-12-26T07:14:13.787552Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "mac0",
+  "display_url": "http://netbox.example/virtualization/interfaces/74/",
+  "enabled": true,
+  "id": 74,
+  "l2vpn_termination": null,
+  "last_updated": "2026-12-26T07:14:14.109472Z",
+  "mac_address": "00:1B:44:11:3A:B7",
+  "mac_addresses": [
+    {
+      "description": "",
+      "display": "00:1B:44:11:3A:B7",
+      "id": 33,
+      "mac_address": "00:1B:44:11:3A:B7",
+      "url": "http://netbox.example/api/dcim/mac-addresses/33/"
+    }
+  ],
+  "mode": null,
+  "mtu": null,
+  "name": "mac0",
+  "parent": null,
+  "primary_mac_address": {
+    "description": "",
+    "display": "00:1B:44:11:3A:B7",
+    "id": 33,
+    "mac_address": "00:1B:44:11:3A:B7",
+    "url": "http://netbox.example/api/dcim/mac-addresses/33/"
+  },
+  "qinq_svlan": null,
+  "tagged_vlans": [],
+  "tags": [],
+  "untagged_vlan": null,
+  "url": "http://netbox.example/api/virtualization/interfaces/74/",
+  "virtual_machine": {
+    "description": "",
+    "display": "rec-qmnze3-mac",
+    "id": 90,
+    "name": "rec-qmnze3-mac",
+    "url": "http://netbox.example/api/virtualization/virtual-machines/90/"
+  },
+  "vlan_translation_policy": null,
+  "vrf": null
+}

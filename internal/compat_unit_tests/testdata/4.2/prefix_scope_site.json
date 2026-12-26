@@ -1,0 +1,39 @@
+{
+  "_depth": 0,
+  "children": 0,
+  "comments": "",
+  "created": "2026-12-26T07:01:00.030741Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.251.45.64/26",
+  "display_url": "http://netbox.example/ipam/prefixes/24/",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 24,
+  "is_pool": false,
+  "last_updated": "2026-12-26T07:01:00.030771Z",
+  "mark_utilized": false,
+  "prefix": "10.251.45.64/26",
+  "role": null,
+  "scope": {
+    "description": "",
+    "display": "rec-oesmri",
+    "id": 397,
+    "name": "rec-oesmri",
+    "slug": "rec-oesmri",
+    "url": "http://netbox.example/api/dcim/sites/397/"
+  },
+  "scope_id": 397,
+  "scope_type": "dcim.site",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/prefixes/24/",
+  "vlan": null,
+  "vrf": null
+}

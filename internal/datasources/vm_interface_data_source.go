@@ -46,6 +46,8 @@ type VMInterfaceDataSourceModel struct {
 	VRF            types.String `tfsdk:"vrf"`
 	Tags           types.List   `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+
+	PrimaryMACAddress types.String `tfsdk:"primary_mac_address"`
 }
 
 // Metadata returns the data source type name.
@@ -71,7 +73,7 @@ func (d *VMInterfaceDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 			"enabled":       nbschema.DSComputedBoolAttribute("Whether the interface is enabled."),
 			"mtu":           nbschema.DSComputedInt64Attribute("The Maximum Transmission Unit (MTU) size for the interface."),
-			"mac_address":   nbschema.DSComputedStringAttribute("The MAC address of the interface."),
+			"mac_address":   nbschema.DSComputedStringAttribute("The address of the interface's primary MAC address."),
 			"description":   nbschema.DSComputedStringAttribute("Detailed description of the VM interface."),
 			"display_name":  nbschema.DSComputedStringAttribute("Display name for the VM interface."),
 			"mode":          nbschema.DSComputedStringAttribute("The 802.1Q mode of the interface (" + choices.List(netbox.AllowedVMInterfaceModeValueEnumValues) + ")."),
@@ -90,6 +92,8 @@ func (d *VMInterfaceDataSource) Schema(ctx context.Context, req datasource.Schem
 				ElementType:         types.StringType,
 			},
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
+
+			"primary_mac_address": nbschema.DSComputedStringAttribute("ID of the interface's primary MAC address (a `netbox_mac_address`)."),
 		},
 	}
 }
@@ -222,6 +226,11 @@ func (d *VMInterfaceDataSource) Read(ctx context.Context, req datasource.ReadReq
 		data.MACAddress = types.StringValue(*iface.MacAddress.Get())
 	} else {
 		data.MACAddress = types.StringNull()
+	}
+	if primary := iface.PrimaryMacAddress.Get(); primary != nil {
+		data.PrimaryMACAddress = types.StringValue(fmt.Sprintf("%d", primary.GetId()))
+	} else {
+		data.PrimaryMACAddress = types.StringNull()
 	}
 
 	// Description
