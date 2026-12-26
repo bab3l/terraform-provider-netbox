@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"sort"
@@ -248,6 +249,10 @@ const (
 	cfTypeJSON        = "json"
 	cfTypeSelect      = "select"
 	cfTypeMultiselect = "multiselect"
+	cfTypeDecimal     = "decimal"
+	cfTypeDatetime    = "datetime"
+	cfTypeObject      = "object"
+	cfTypeMultiobject = "multiobject"
 )
 
 // CustomFieldModel represents a custom field in Terraform schema.
@@ -300,8 +305,17 @@ func CustomFieldsToMap(customFields []CustomFieldModel) map[string]interface{} {
 			}
 			result[name] = values
 
+		case cfTypeDecimal:
+			result[name] = decimalForAPI(value)
+
+		case cfTypeObject:
+			result[name] = objectIDForAPI(value)
+
+		case cfTypeMultiobject:
+			result[name] = objectIDsForAPI(value)
+
 		default:
-			// text, longtext, date, url, select, etc.
+			// text, longtext, date, datetime, url, select, etc.
 			result[name] = value
 		}
 
@@ -399,8 +413,8 @@ func BuildCustomFieldModelsFromAPI(customFields map[string]interface{}) []Custom
 				cf.Type = types.StringValue("integer")
 				cf.Value = types.StringValue(fmt.Sprintf("%d", int64(v)))
 			} else {
-				cf.Type = types.StringValue("decimal")
-				cf.Value = types.StringValue(fmt.Sprintf("%f", v))
+				cf.Type = types.StringValue(cfTypeDecimal)
+				cf.Value = types.StringValue(formatDecimal(v))
 			}
 		case string:
 			// Could be text, longtext, date, url, or select - default to text
@@ -488,6 +502,18 @@ func MapToCustomFieldModels(customFields map[string]interface{}, stateCustomFiel
 					cf.Value = types.StringValue("")
 				}
 
+			case cfTypeDecimal:
+				cf.Value = types.StringValue(decimalFromAPI(value, stateCF.Value.ValueString()))
+
+			case cfTypeDatetime:
+				cf.Value = types.StringValue(datetimeFromAPI(value, stateCF.Value.ValueString()))
+
+			case cfTypeObject:
+				cf.Value = types.StringValue(objectIDFromAPI(value, stateCF.Value.ValueString()))
+
+			case cfTypeMultiobject:
+				cf.Value = types.StringValue(objectIDsFromAPI(value, stateCF.Value.ValueString()))
+
 			default:
 				if s, ok := value.(string); ok {
 					s = strings.TrimSpace(s)
@@ -547,17 +573,26 @@ func MapAllCustomFieldsToModels(customFields map[string]interface{}) []CustomFie
 			}
 
 		case []interface{}:
-			// Multiselect type
-			cf.Type = types.StringValue(cfTypeMultiselect)
-			var stringValues []string
+			// A list of strings is a multiselect. Anything else (the objects of a
+			// multiobject field, or a json field) is given as JSON, like a single
+			// object above.
+			stringValues := make([]string, 0, len(v))
 			for _, item := range v {
 				if s, ok := item.(string); ok {
 					stringValues = append(stringValues, strings.TrimSpace(s))
-				} else {
-					stringValues = append(stringValues, fmt.Sprintf("%v", item))
 				}
 			}
-			cf.Value = types.StringValue(strings.Join(stringValues, ","))
+			if len(stringValues) == len(v) {
+				cf.Type = types.StringValue(cfTypeMultiselect)
+				cf.Value = types.StringValue(strings.Join(stringValues, ","))
+			} else {
+				cf.Type = types.StringValue(cfTypeJSON)
+				if jsonBytes, err := json.Marshal(v); err == nil {
+					cf.Value = types.StringValue(string(jsonBytes))
+				} else {
+					cf.Value = types.StringValue("")
+				}
+			}
 
 		case bool:
 			// Boolean type
@@ -566,8 +601,14 @@ func MapAllCustomFieldsToModels(customFields map[string]interface{}) []CustomFie
 
 		case float64:
 			// Number type (JSON unmarshals numbers as float64)
-			cf.Type = types.StringValue("integer")
-			cf.Value = types.StringValue(fmt.Sprintf("%.0f", v))
+			// A whole number in a decimal field looks the same as an integer.
+			if v == math.Trunc(v) {
+				cf.Type = types.StringValue("integer")
+				cf.Value = types.StringValue(fmt.Sprintf("%.0f", v))
+			} else {
+				cf.Type = types.StringValue(cfTypeDecimal)
+				cf.Value = types.StringValue(formatDecimal(v))
+			}
 
 		case string:
 			// Text/URL/select type (we'll default to text)
