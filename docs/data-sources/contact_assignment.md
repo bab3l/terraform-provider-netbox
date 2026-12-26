@@ -72,7 +72,7 @@ output "assignment_escalation_level" {
 - `display_name` (String) The display name of the contact assignment.
 - `object_id` (String) ID of the assigned object.
 - `object_type` (String) Content type of the assigned object (e.g., dcim.site, dcim.device).
-- `priority` (String) Priority value (primary, secondary, tertiary, inactive).
+- `priority` (String) Priority value (`primary`, `secondary`, `tertiary`, `inactive`).
 - `priority_name` (String) Display name for the priority.
 - `role_id` (String) ID of the contact role.
 - `role_name` (String) Name of the contact role.

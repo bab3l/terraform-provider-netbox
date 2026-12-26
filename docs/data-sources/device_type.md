@@ -85,11 +85,11 @@ output "device_type_end_of_life" {
 - `is_full_depth` (Boolean) Whether the device type consumes both front and rear rack faces.
 - `manufacturer` (String) The manufacturer of this device type. Returns the manufacturer slug.
 - `part_number` (String) Discrete part number for this device type.
-- `subdevice_role` (String) Subdevice role (parent or child).
+- `subdevice_role` (String) Subdevice role (`parent`, `child`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `u_height` (Number) Height of the device type in rack units.
 - `weight` (Number) Weight of the device type.
-- `weight_unit` (String) Unit of weight (kg, g, lb, oz).
+- `weight_unit` (String) Unit of weight (`kg`, `g`, `lb`, `oz`).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

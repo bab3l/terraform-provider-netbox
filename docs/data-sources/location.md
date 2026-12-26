@@ -86,7 +86,7 @@ output "location_climate_controlled" {
 - `parent_id` (String) ID of the parent location.
 - `site` (String) Name of the site where this location resides.
 - `site_id` (String) ID of the site where this location resides.
-- `status` (String) Operational status of the location (e.g., `planned`, `staging`, `active`, `decommissioning`, `retired`).
+- `status` (String) Operational status of the location (`planned`, `staging`, `active`, `decommissioning`, `retired`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant that owns this location.
 - `tenant_id` (String) ID of the tenant that owns this location.

@@ -56,7 +56,7 @@ output "journal_entry_note" {
 - `comments` (String) The content of the journal entry.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `display_name` (String) The display name of the journal entry.
-- `kind` (String) The kind/severity of the journal entry (info, success, warning, danger).
+- `kind` (String) The kind/severity of the journal entry (`info`, `success`, `warning`, `danger`).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

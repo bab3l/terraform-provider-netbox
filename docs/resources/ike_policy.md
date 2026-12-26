@@ -48,7 +48,7 @@ import {
 - `preshared_key` (String, Sensitive) The pre-shared key for IKE authentication. Optional.
 - `proposals` (Set of Number) A set of IKE proposal IDs to associate with this policy.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
-- `version` (Number) The IKE version. Valid values: `1` (IKEv1), `2` (IKEv2). Defaults to 1.
+- `version` (Number) The IKE version (IKEv1 or IKEv2). Valid values: `1`, `2`. Defaults to 1.
 
 ### Read-Only
 

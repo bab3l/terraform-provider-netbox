@@ -106,7 +106,7 @@ output "vlan_dhcp_enabled" {
 - `role_id` (Number) The ID of the role assigned to this VLAN.
 - `site` (String) The name of the site this VLAN is assigned to.
 - `site_id` (Number) The ID of the site this VLAN is assigned to.
-- `status` (String) The status of the VLAN (active, reserved, deprecated).
+- `status` (String) The status of the VLAN (`active`, `reserved`, `deprecated`).
 - `tags` (List of String) The tags assigned to this VLAN.
 - `tenant` (String) The name of the tenant this VLAN is assigned to.
 - `tenant_id` (Number) The ID of the tenant this VLAN is assigned to.

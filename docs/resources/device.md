@@ -116,14 +116,14 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: 'front-to-rear', 'rear-to-front', 'left-to-right', 'right-to-left', 'side-to-rear', 'passive', 'mixed'.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`.
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `cluster` (String) ID or name of the cluster this device belongs to.
 - `comments` (String) Additional comments or notes about the device. Supports Markdown formatting.
 - `config_template` (String) ID or name of the config template assigned to this device.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the device.
-- `face` (String) Which face of the rack the device is mounted on. Valid values: 'front', 'rear'.
+- `face` (String) Which face of the rack the device is mounted on. Valid values: `front`, `rear`.
 - `latitude` (Number) GPS latitude coordinate in decimal format (xx.yyyyyy).
 - `local_context_data` (String) Local config context data for this device, serialized as JSON.
 - `location` (String) ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.
@@ -133,7 +133,7 @@ import {
 - `position` (Number) Position in the rack (in rack units from the bottom). Must be a positive number.
 - `rack` (String) ID or name of the rack where this device is mounted.
 - `serial` (String) Serial number, assigned by the manufacturer.
-- `status` (String) Operational status of the device. Valid values: 'offline', 'active', 'planned', 'staged', 'failed', 'inventory', 'decommissioning'.
+- `status` (String) Operational status of the device. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `inventory`, `decommissioning`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this device.
 - `vc_position` (Number) Position within a virtual chassis (0-255).

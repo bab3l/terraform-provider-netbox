@@ -92,7 +92,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the rack. Valid values: `front-to-rear`, `rear-to-front`, `passive`, `mixed`.
+- `airflow` (String) Direction of airflow through the rack. Valid values: `front-to-rear`, `rear-to-front`.
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `comments` (String) Additional comments or notes about the rack. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
@@ -110,7 +110,7 @@ import {
 - `role` (String) ID or slug of the functional role of the rack.
 - `serial` (String) Serial number, assigned by the manufacturer.
 - `starting_unit` (String) Starting unit number for the rack (bottom). Defaults to 1.
-- `status` (String) Operational status of the rack. Defaults to `active`.
+- `status` (String) Operational status of the rack. Valid values: `reserved`, `available`, `planned`, `active`, `deprecated`. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this rack.
 - `u_height` (String) Height of the rack in rack units. Defaults to 42.

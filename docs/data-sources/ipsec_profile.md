@@ -79,7 +79,7 @@ output "profile_priority" {
 - `display_name` (String) The display name of the IPSec profile.
 - `ike_policy` (String) The name of the IKE policy used by this profile.
 - `ipsec_policy` (String) The name of the IPSec policy used by this profile.
-- `mode` (String) The IPSec mode. Values: `esp` (Encapsulating Security Payload), `ah` (Authentication Header).
+- `mode` (String) The IPSec mode: Encapsulating Security Payload (ESP) or Authentication Header (AH). Values: `esp`, `ah`.
 - `tags` (List of String) The tags assigned to this IPSec profile.
 
 <a id="nestedatt--custom_fields"></a>

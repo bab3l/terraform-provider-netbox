@@ -55,7 +55,7 @@ output "choice_set_description" {
 
 ### Read-Only
 
-- `base_choices` (String) Base choice set. Values: IATA, ISO_3166, UN_LOCODE.
+- `base_choices` (String) Base choice set. Values: `IATA`, `ISO_3166`, `UN_LOCODE`.
 - `choices_count` (Number) Total number of choices available.
 - `description` (String) Description of the choice set.
 - `extra_choices` (Attributes List) List of extra choices. (see [below for nested schema](#nestedatt--extra_choices))

@@ -102,7 +102,7 @@ output "vm_backup_enabled" {
 - `role` (String) The device role for this virtual machine.
 - `serial` (String) The serial number assigned to this virtual machine.
 - `site` (String) The site where this virtual machine is located.
-- `status` (String) The status of the virtual machine (offline, active, planned, staged, failed, decommissioning).
+- `status` (String) The status of the virtual machine (`offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`, `paused`).
 - `tags` (List of String) Tags assigned to this virtual machine.
 - `tenant` (String) The tenant this virtual machine is assigned to.
 - `vcpus` (Number) The number of virtual CPUs allocated to this virtual machine.

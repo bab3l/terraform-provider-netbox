@@ -88,7 +88,7 @@ output "site_datacenter_tier" {
 - `group_id` (String) ID of the site group.
 - `region` (String) Name of the region where this site is located.
 - `region_id` (String) ID of the region where this site is located.
-- `status` (String) Operational status of the site (e.g., `planned`, `staging`, `active`, `decommissioning`, `retired`).
+- `status` (String) Operational status of the site (`planned`, `staging`, `active`, `decommissioning`, `retired`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant that owns this site.
 - `tenant_id` (String) ID of the tenant that owns this site.

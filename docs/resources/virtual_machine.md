@@ -115,7 +115,7 @@ import {
 - `role` (String) ID or slug of the device role for this virtual machine.
 - `serial` (String) Serial number, assigned by the manufacturer.
 - `site` (String) ID or slug of the site where this virtual machine is located.
-- `status` (String) The status of the virtual machine. Valid values are: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`. Defaults to `active`.
+- `status` (String) The status of the virtual machine. Valid values are: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`, `paused`. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant this virtual machine is assigned to.
 - `vcpus` (Number) The number of virtual CPUs allocated to this virtual machine.

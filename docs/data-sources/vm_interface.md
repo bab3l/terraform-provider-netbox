@@ -92,7 +92,7 @@ output "interface_is_management" {
 - `display_name` (String) Display name for the VM interface.
 - `enabled` (Boolean) Whether the interface is enabled.
 - `mac_address` (String) The address of the interface's primary MAC address.
-- `mode` (String) The 802.1Q mode of the interface (access, tagged, tagged-all).
+- `mode` (String) The 802.1Q mode of the interface (`access`, `tagged`, `tagged-all`, `q-in-q`).
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
 - `parent` (String) The parent interface (for sub-interfaces).
 - `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).

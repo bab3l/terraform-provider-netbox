@@ -83,7 +83,7 @@ output "ike_policy_lifetime_seconds" {
 - `mode` (String) The IKE negotiation mode. Values: `aggressive`, `main`. Only applicable for IKEv1.
 - `proposals` (List of Number) The list of IKE proposal IDs associated with this policy.
 - `tags` (List of String) The tags assigned to this IKE policy.
-- `version` (Number) The IKE version. Values: `1` (IKEv1), `2` (IKEv2).
+- `version` (Number) The IKE version (IKEv1 or IKEv2). Values: `1`, `2`.
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

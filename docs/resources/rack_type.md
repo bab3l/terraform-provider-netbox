@@ -54,18 +54,18 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending). Default is false.
 - `description` (String) Description of the rack type.
-- `form_factor` (String) Form factor of the rack type. Valid values include: 2-post-frame, 4-post-frame, 4-post-cabinet, wall-frame, wall-frame-vertical, wall-cabinet, wall-cabinet-vertical.
+- `form_factor` (String) Form factor of the rack type. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`.
 - `max_weight` (Number) Maximum load capacity for the rack.
 - `mounting_depth` (Number) Maximum depth of a mounted device, in millimeters. For four-post racks, this is the distance between the front and rear rails.
 - `outer_depth` (Number) Outer dimension of rack (depth) in millimeters or inches.
-- `outer_unit` (String) Unit for outer dimensions. Valid values: mm (millimeters), in (inches).
+- `outer_unit` (String) Unit for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (Number) Outer dimension of rack (width) in millimeters or inches.
 - `starting_unit` (Number) Starting unit number for the rack. Default is 1.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `u_height` (Number) Height in rack units (U). Default is 42.
 - `weight` (Number) Weight of the rack.
-- `weight_unit` (String) Unit for weight. Valid values: kg (kilograms), g (grams), lb (pounds), oz (ounces).
-- `width` (Number) Rail-to-rail width in inches. Common values: 10, 19, 21, 23.
+- `weight_unit` (String) Unit for weight. Valid values: `kg`, `g`, `lb`, `oz`.
+- `width` (Number) Rail-to-rail width in inches. Valid values: `10`, `19`, `21`, `23`.
 
 ### Read-Only
 

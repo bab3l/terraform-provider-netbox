@@ -114,7 +114,7 @@ import {
 
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `outside_ip` (String) ID of the outside IP address for this tunnel termination.
-- `role` (String) Role of this tunnel termination. Valid values: `peer`, `hub`.
+- `role` (String) Role of this tunnel termination. Valid values: `peer`, `hub`, `spoke`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `termination_id` (Number) ID of the termination object (interface, VM interface, device or virtual machine).
 

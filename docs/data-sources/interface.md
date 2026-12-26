@@ -80,14 +80,14 @@ output "interface_uplink" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Brief description of the interface.
 - `display_name` (String) The display name of the interface.
-- `duplex` (String) Duplex mode (half, full, auto).
+- `duplex` (String) Duplex mode (`half`, `full`, `auto`).
 - `enabled` (Boolean) Whether the interface is enabled.
 - `label` (String) Physical label on the interface.
 - `lag` (String) ID of the LAG this interface is a member of.
 - `mac_address` (String) The address of the interface's primary MAC address.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
 - `mgmt_only` (Boolean) Interface is used only for out-of-band management.
-- `mode` (String) 802.1Q mode (access, tagged, tagged-all).
+- `mode` (String) 802.1Q mode (`access`, `tagged`, `tagged-all`, `q-in-q`).
 - `mtu` (Number) Maximum transmission unit (MTU) size.
 - `parent` (String) ID of the parent interface (for sub-interfaces).
 - `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).

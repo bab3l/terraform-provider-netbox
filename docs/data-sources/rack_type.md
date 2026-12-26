@@ -88,7 +88,7 @@ output "rack_type_seismic_rated" {
 - `max_weight` (Number) Maximum load capacity for the rack.
 - `mounting_depth` (Number) Maximum depth of a mounted device, in millimeters.
 - `outer_depth` (Number) Outer dimension of rack (depth).
-- `outer_unit` (String) Unit for outer dimensions (mm or in).
+- `outer_unit` (String) Unit for outer dimensions (`mm`, `in`).
 - `outer_width` (Number) Outer dimension of rack (width).
 - `starting_unit` (Number) Starting unit number for the rack.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))

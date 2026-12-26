@@ -81,7 +81,7 @@ output "cluster_ha_enabled" {
 - `scope_id` (Number) The ID of the object this cluster is scoped to. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this cluster is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
 - `site` (String, Deprecated) The name of the site this cluster is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.
-- `status` (String) The status of the cluster (planned, staging, active, decommissioning, offline).
+- `status` (String) The status of the cluster (`planned`, `staging`, `active`, `decommissioning`, `offline`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) The tenant this cluster is assigned to.
 - `type` (String) The cluster type (e.g., 'VMware vSphere', 'Proxmox').

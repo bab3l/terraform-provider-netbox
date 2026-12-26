@@ -76,7 +76,7 @@ output "rack_pdu_count" {
 
 ### Read-Only
 
-- `airflow` (String) Direction of airflow through the rack (`front-to-rear`, `rear-to-front`, `passive`, `mixed`).
+- `airflow` (String) Direction of airflow through the rack (`front-to-rear`, `rear-to-front`).
 - `asset_tag` (String) Unique asset tag for the rack.
 - `comments` (String) Additional comments or notes about the rack.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
