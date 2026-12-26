@@ -11,6 +11,8 @@ Provider 0.2 supports NetBox 4.2 to 4.7. Provider 0.1 supports NetBox 4.1 only, 
 
 Most configurations written for 0.1 work unchanged. The exception is `mac_address` on interfaces, which [has to be rewritten](#mac-addresses-of-interfaces).
 
+~> **Deleting a site now deletes more.** From NetBox 4.2 on, deleting a site also deletes the prefixes, clusters and wireless LANs that are scoped to it, and those scoped to a location inside it. NetBox 4.1 refused to delete a site while a prefix or cluster used it. Check any plan that destroys or replaces a `netbox_site`: the plan doesn't show the objects that NetBox deletes along with it.
+
 ## Steps
 
 1. **Start from a clean plan.** With provider 0.1 and NetBox 4.1, run `terraform plan` and apply or resolve whatever it shows.
@@ -50,6 +52,16 @@ NetBox replaced these attributes. The old ones still work in 0.2, with a depreca
 | `netbox_contact` | `group` | `groups` | the contact has one group |
 | `netbox_front_port`, `netbox_front_port_template` | `rear_port`, `rear_port_position` | `rear_ports` | the port has one mapping |
 
+The data sources have the same deprecated attributes, and a few more. Using one in an expression gives the warning too.
+
+| Data source | Deprecated | Use instead |
+|---|---|---|
+| `netbox_prefix` | `site_id` | `scope_type` and `scope_id` |
+| `netbox_circuit_termination` | `site_name` | the `netbox_site` data source with `termination_id` |
+| `netbox_circuit_group_assignment` | `circuit_cid` | the `netbox_circuit` data source with `member_id` |
+| `netbox_front_port` | `rear_port_id`, `rear_port_name` | `rear_ports` |
+| `netbox_front_port_template` | `rear_port_id` | `rear_ports` |
+
 The new ID attributes are numbers, and Terraform converts an `id` for you. For example:
 
 ```terraform
@@ -65,6 +77,7 @@ If someone changes such an object in NetBox so that the old attribute can't desc
 ## What the first plan can show
 
 - **Custom fields with a `json` default** get one in-place update. Provider 0.1 stored the default as text instead of JSON, and the update repairs that.
+- **Custom fields with a text `default` in extra quotes.** The documentation of 0.1 said to write `default = "\"value\""`. NetBox stored those quotes as part of the text. Provider 0.2 still sends what you write, so remove the extra quotes if you don't want them; the plan then shows the change.
 - **References that were read wrongly.** Provider 0.1.0 and 0.1.1 took a slug or name that starts with digits, such as `9200-switch`, for the ID 9200. If that left an object pointing to the wrong one, the plan shows the correction.
 - **Resources marked as tainted.** If creating a resource failed with "Provider produced inconsistent result after apply", Terraform plans to replace it. To update it in place where possible, run `terraform untaint` on it first.
 - **Front ports without a mapping,** if you used provider 0.1 with NetBox 4.5 or later. It created them without their rear port and without an error. The plan shows the missing mapping, and applying it adds the mapping in place. Devices built from a template that had no mapping have unmapped front ports as well. Terraform only sees the ones it manages, so check the others in NetBox.
@@ -93,15 +106,11 @@ If someone changes such an object in NetBox so that the old attribute can't desc
 
 - `netbox_device_type` returns null instead of `""` for `subdevice_role`, `airflow` and `weight_unit` when they aren't set.
 - `is_staff` of `netbox_user` is null on NetBox 4.5 and later, which removed the field.
-- Custom field values: fractions are no longer rounded and have the type `decimal`; lists of anything but text have the type `json`; and select values have the type `select` on NetBox 4.7.
+- Custom field values: fractions are no longer rounded and have the type `decimal`; lists of anything but text have the type `json`; and selections have the type `select` or `multiselect` on NetBox 4.7.
 
 ## API tokens
 
 Provider 0.2 accepts v2 API tokens (`nbt_...`), which NetBox has from 4.5 on. v1 tokens keep working on every supported release. NetBox has deprecated them, and plans to remove them in NetBox 5.
-
-## A NetBox change to know about
-
-From NetBox 4.2 on, deleting a site also deletes the prefixes that are scoped to it.
 
 ## Going back
 

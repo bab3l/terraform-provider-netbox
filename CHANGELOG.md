@@ -9,6 +9,7 @@ Supports NetBox 4.2 to 4.7. For NetBox 4.1, stay on 0.1.x, which gets security u
 **Follow the [upgrade guide](docs/guides/upgrade-0.2.md).** In short: back up the state, upgrade NetBox to 4.2 or later first, then the provider, and pin `version = "~> 0.2.0"`. Read the first plan before you apply it.
 
 - **Breaking:** `mac_address` on `netbox_interface` and `netbox_vm_interface` is read-only. Use `netbox_mac_address` with `netbox_interface_primary_mac_address` or `netbox_vm_interface_primary_mac_address`; see the [MAC address guide](docs/guides/mac-addresses.md).
+- **NetBox deletes more along with a site.** From NetBox 4.2 on, deleting a site also deletes the prefixes, clusters and wireless LANs scoped to it or to a location inside it. NetBox 4.1 refused to delete a site that a prefix or cluster used. The plan doesn't show these deletions.
 - Attributes that NetBox replaced still work, with a deprecation warning, until 0.3. They are listed under Deprecated.
 - Provider 0.1 can't read a `netbox_custom_field` from a state that 0.2 has saved.
 
@@ -43,6 +44,9 @@ To be removed in 0.3:
 - **Custom field values in data sources:** decimals are no longer rounded and have the type `decimal`. Lists that contain anything but text have the type `json`. On NetBox 4.7, selections have the type `select` or `multiselect`.
 - **`netbox_custom_field` data source:** `default` is valid JSON for `json`, `multiselect` and `multiobject` fields.
 - **`netbox_device_type` data source:** `subdevice_role`, `airflow` and `weight_unit` are null instead of `""` when they aren't set.
+- **`netbox_user` data source:** `is_staff` is null on NetBox 4.5 and later, which removed the field.
+- **`netbox_circuit_termination`:** errors show NetBox's own message.
+- Partial updates (`PATCH`) are retried after a `502`, `503` or `504` response or a connection error, as other updates already were.
 - **`netbox_front_port_template`:** a `rear_port` name is looked up within the template's device type or module type.
 - A circuit termination without a target and a service without a parent are reported at validation.
 - The warning about an unsupported NetBox version is shorter, and a version the provider can't interpret has its own warning.
@@ -59,7 +63,7 @@ To be removed in 0.3:
 - **Custom fields:**
   - Values of type `object` (an ID) and `multiobject` (a JSON list of IDs) can be managed.
   - Integer values of 1000000 or more no longer cause an error.
-  - `default` works for every type, and a `json` default is stored as JSON. Existing `json` defaults show a one-time update.
+  - `default` works for every type, and a `json` default is stored as JSON. Existing `json` defaults show a one-time update. Write a text default without extra quotes; the documentation of 0.1 was wrong.
   - Removing `validation_minimum` or `validation_maximum` clears it in NetBox.
   - Selections and URLs without a scheme are read correctly from NetBox 4.7.
 - **`netbox_tag` and `netbox_custom_link`:** the order of `object_types` no longer matters.
