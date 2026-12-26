@@ -27,18 +27,22 @@ resource "netbox_power_panel" "test" {
   custom_fields = [
     {
       name  = "panel_voltage"
+      type  = "integer"
       value = "208"
     },
     {
       name  = "panel_amperage"
+      type  = "integer"
       value = "200"
     },
     {
       name  = "panel_type"
+      type  = "text"
       value = "3-phase"
     },
     {
       name  = "breaker_count"
+      type  = "integer"
       value = "42"
     }
   ]
@@ -52,9 +56,9 @@ resource "netbox_power_panel" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_power_panel.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "panel_voltage:integer",
       "panel_amperage:integer",

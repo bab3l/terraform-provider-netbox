@@ -9,6 +9,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -30,6 +31,7 @@ var (
 	_ resource.ResourceWithConfigure   = &EventRuleResource{}
 	_ resource.ResourceWithImportState = &EventRuleResource{}
 	_ resource.ResourceWithIdentity    = &EventRuleResource{}
+	_ resource.ResourceWithModifyPlan  = &EventRuleResource{}
 )
 
 // NewEventRuleResource returns a new resource implementing the event rule resource.
@@ -109,8 +111,20 @@ func (r *EventRuleResource) Schema(ctx context.Context, req resource.SchemaReque
 				Required:            true,
 			},
 			"action_object_id": schema.StringAttribute{
-				MarkdownDescription: "The ID of the action object (webhook, script, or notification group).",
+				MarkdownDescription: "The ID of the action object (webhook, script, or notification group). NetBox 4.5 and later require it. On earlier releases, removing it from the configuration replaces the event rule.",
 				Optional:            true,
+				PlanModifiers: []planmodifier.String{
+					// The provider never sends a null action_object_id, and NetBox
+					// keeps the current one when an update leaves it out. A new
+					// event rule is the only way to end up without one.
+					stringplanmodifier.RequiresReplaceIf(
+						func(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+							resp.RequiresReplace = !req.StateValue.IsNull() && req.PlanValue.IsNull()
+						},
+						"Replaces the event rule when the action object is removed.",
+						"Replaces the event rule when the action object is removed.",
+					),
+				},
 			},
 		},
 	}
@@ -143,6 +157,33 @@ func (r *EventRuleResource) Configure(ctx context.Context, req resource.Configur
 	}
 
 	r.client = client
+}
+
+// ModifyPlan reports a missing action_object_id at plan time where NetBox
+// requires one. It leaves an unchanged event rule alone: a rule created without
+// an action object before NetBox was upgraded to 4.5 still plans no changes.
+func (r *EventRuleResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || req.Plan.Raw.Equal(req.State.Raw) {
+		return
+	}
+	attribute := path.Root("action_object_id")
+	var actionObjectID types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, attribute, &actionObjectID)...)
+	if resp.Diagnostics.HasError() || !actionObjectID.IsNull() {
+		return
+	}
+	// With an unknown version, let NetBox decide: an earlier release accepts it.
+	server, known := netboxversion.Of(r.client)
+	if !known || !netboxversion.Supports(r.client, netboxversion.RequiredEventRuleAction) {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		attribute,
+		"Missing action_object_id",
+		fmt.Sprintf("NetBox %s and later require action_object_id, the ID of the webhook, script or notification group that the event rule runs. "+
+			"The NetBox server runs %s. Set action_object_id, or remove the event rule if it is no longer needed.",
+			netboxversion.RequiredEventRuleAction.Since(), server),
+	)
 }
 
 // Create creates the resource.
@@ -208,9 +249,6 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 			return
 		}
 		request.ActionObjectId = *netbox.NewNullableInt64(&actionObjectID)
-	} else if data.ActionObjectID.IsNull() {
-		// Explicitly set to null (not strictly necessary for Create, but consistent)
-		request.ActionObjectId = *netbox.NewNullableInt64(nil)
 	}
 
 	// Apply description
@@ -385,9 +423,6 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 			return
 		}
 		request.ActionObjectId = *netbox.NewNullableInt64(&actionObjectID)
-	} else if plan.ActionObjectID.IsNull() {
-		// Explicitly clear the field by setting it to null
-		request.ActionObjectId = *netbox.NewNullableInt64(nil)
 	}
 
 	// Apply description

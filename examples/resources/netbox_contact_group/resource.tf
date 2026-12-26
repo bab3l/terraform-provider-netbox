@@ -9,14 +9,17 @@ resource "netbox_contact_group" "basic" {
   custom_fields = [
     {
       name  = "department_code"
+      type  = "text"
       value = "IT-100"
     },
     {
       name  = "team_size"
+      type  = "integer"
       value = "15"
     },
     {
       name  = "escalation_email"
+      type  = "text"
       value = "it-escalation@example.com"
     }
   ]
@@ -30,9 +33,9 @@ resource "netbox_contact_group" "basic" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_contact_group.basic
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "department_code:text",
       "team_size:integer",

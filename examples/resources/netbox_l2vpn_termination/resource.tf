@@ -27,10 +27,12 @@ resource "netbox_l2vpn_termination" "test" {
   custom_fields = [
     {
       name  = "termination_side"
+      type  = "text"
       value = "A"
     },
     {
       name  = "bandwidth_mbps"
+      type  = "integer"
       value = "1000"
     }
   ]
@@ -44,9 +46,9 @@ resource "netbox_l2vpn_termination" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_l2vpn_termination.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "termination_side:text",
       "bandwidth_mbps:integer",

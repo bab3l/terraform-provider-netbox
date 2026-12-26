@@ -39,11 +39,6 @@ output "config_template_description" {
   description = "Description of the config template"
 }
 
-output "config_template_environment_vars" {
-  value       = data.netbox_config_template.by_name.environment_vars
-  description = "Environment variables available in this template"
-}
-
 output "config_template_template_code" {
   value       = data.netbox_config_template.by_name.template_code
   description = "The Jinja2 template code for device configuration"

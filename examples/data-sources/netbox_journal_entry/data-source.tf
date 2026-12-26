@@ -20,14 +20,6 @@ output "journal_object_type" {
   value = data.netbox_journal_entry.by_id.assigned_object_type
 }
 
-output "journal_created_by" {
-  value = data.netbox_journal_entry.by_id.created_by
-}
-
-output "journal_created" {
-  value = data.netbox_journal_entry.by_id.created
-}
-
 # Note: Journal entries do not support custom fields in NetBox API
 output "journal_entry_note" {
   value       = "Journal entry data is read-only and does not support custom fields"

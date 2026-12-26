@@ -75,10 +75,12 @@ resource "netbox_device" "test" {
   custom_fields = [
     {
       name  = "environment"
+      type  = "text"
       value = "production"
     },
     {
       name  = "owner_team"
+      type  = "text"
       value = "network-ops"
     }
   ]
@@ -92,9 +94,9 @@ resource "netbox_device" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_device.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "environment:text",
       "owner_team:text",

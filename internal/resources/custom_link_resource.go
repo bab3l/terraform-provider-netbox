@@ -357,12 +357,7 @@ func (r *CustomLinkResource) mapToState(ctx context.Context, result *netbox.Cust
 	data.LinkURL = types.StringValue(result.GetLinkUrl())
 
 	// Handle object_types
-	if len(result.GetObjectTypes()) > 0 {
-		objectTypesValue, _ := types.ListValueFrom(ctx, types.StringType, result.GetObjectTypes())
-		data.ObjectTypes = objectTypesValue
-	} else {
-		data.ObjectTypes = types.ListNull(types.StringType)
-	}
+	data.ObjectTypes = utils.UnorderedStringListFromAPI(ctx, result.GetObjectTypes(), data.ObjectTypes)
 
 	if result.HasEnabled() {
 		data.Enabled = types.BoolValue(result.GetEnabled())

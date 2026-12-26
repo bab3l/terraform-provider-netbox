@@ -56,10 +56,12 @@ resource "netbox_rear_port" "test" {
   custom_fields = [
     {
       name  = "cable_id"
+      type  = "text"
       value = "CAB-001"
     },
     {
       name  = "termination_type"
+      type  = "text"
       value = "110-block"
     }
   ]
@@ -73,9 +75,9 @@ resource "netbox_rear_port" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rear_port.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "cable_id:text",
       "termination_type:text",

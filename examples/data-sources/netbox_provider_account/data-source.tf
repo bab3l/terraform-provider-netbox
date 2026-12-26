@@ -17,7 +17,7 @@ output "by_account" {
 }
 
 output "account_provider" {
-  value = data.netbox_provider_account.by_id.provider
+  value = data.netbox_provider_account.by_id.provider_name
 }
 
 output "account_description" {

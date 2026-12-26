@@ -38,9 +38,9 @@ resource "netbox_virtual_device_context" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_virtual_device_context.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "environment:text",
       "owner:text",

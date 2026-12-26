@@ -20,14 +20,8 @@ resource "netbox_site_group" "production_sites" {
   description = "All production data centers and facilities"
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "critical"
-      slug = "critical"
-    }
+    "production",
+    "critical",
   ]
 }
 
@@ -41,14 +35,8 @@ resource "netbox_site" "primary_datacenter" {
   facility    = "Building A"
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "primary"
-      slug = "primary"
-    }
+    "production",
+    "primary",
   ]
 }
 
