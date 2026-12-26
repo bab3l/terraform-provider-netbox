@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
@@ -154,23 +155,6 @@ func TestInsecureSkipsCertificateVerification(t *testing.T) {
 	_ = resp.Body.Close()
 }
 
-func TestSupportedNetBoxVersion(t *testing.T) {
-	for v, want := range map[string]bool{
-		netbox.NetBoxVersion:             true,
-		netbox.NetBoxSeries + ".0":       true,
-		"v" + netbox.NetBoxSeries + ".3": true,
-		netbox.NetBoxSeries + ".2-beta1": true,
-		netbox.NetBoxSeries + "0.1":      false, // e.g. 4.10.1 is not 4.1
-		"4.7.7":                          false,
-		"3.7.8":                          false,
-		"":                               false,
-	} {
-		if got := supportedNetBoxVersion(v); got != want {
-			t.Errorf("supportedNetBoxVersion(%q) = %v, want %v", v, got, want)
-		}
-	}
-}
-
 func statusServer(t *testing.T, version string) *netbox.APIClient {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -187,20 +171,61 @@ func statusServer(t *testing.T, version string) *netbox.APIClient {
 	return netbox.NewAPIClient(cfg)
 }
 
-func TestCheckNetBoxVersionWarnsOutsideSupportedSeries(t *testing.T) {
+func TestCheckNetBoxVersionRecordsVersionAndWarnsOutsideSupportedRange(t *testing.T) {
+	supported := netboxversion.Supported
+	before := netboxversion.Version{Major: supported.Min.Major, Minor: supported.Min.Minor - 1}
+	after := netboxversion.Version{Major: supported.Max.Major, Minor: supported.Max.Minor + 1}
+	for _, tc := range []struct {
+		reported string
+		want     netboxversion.Version
+		warn     bool
+	}{
+		{supported.Min.String() + ".0", supported.Min, false},
+		{supported.Max.String() + ".9-Docker-5.1.2", supported.Max, false},
+		{"v" + supported.Max.String() + ".2-beta1", supported.Max, false},
+		{before.String() + ".3", before, true},
+		{after.String() + ".0", after, true},
+		{"3.7.8", netboxversion.Version{Major: 3, Minor: 7}, true},
+	} {
+		t.Run(tc.reported, func(t *testing.T) {
+			var diags diag.Diagnostics
+			client := statusServer(t, tc.reported)
+			checkNetBoxVersion(context.Background(), client, &diags)
+			if got, known := netboxversion.Of(client); !known || got != tc.want {
+				t.Errorf("recorded version %s, %v; want %s", got, known, tc.want)
+			}
+			if !tc.warn {
+				if len(diags) != 0 {
+					t.Fatalf("supported version produced diagnostics: %v", diags)
+				}
+				return
+			}
+			if diags.WarningsCount() != 1 || diags.HasError() {
+				t.Fatalf("diagnostics %v, want exactly one warning", diags)
+			}
+			detail := diags.Warnings()[0].Detail()
+			if !strings.Contains(detail, tc.reported) || !strings.Contains(detail, supported.String()) {
+				t.Fatalf("warning should name the server's and the supported version: %s", detail)
+			}
+		})
+	}
+}
+
+func TestCheckNetBoxVersionWarnsAboutUnrecognisedVersion(t *testing.T) {
 	var diags diag.Diagnostics
-	checkNetBoxVersion(context.Background(), statusServer(t, "4.7.7"), &diags)
+	client := statusServer(t, "development")
+	checkNetBoxVersion(context.Background(), client, &diags)
 	if diags.WarningsCount() != 1 || diags.HasError() {
 		t.Fatalf("diagnostics %v, want exactly one warning", diags)
 	}
-	if !strings.Contains(diags.Warnings()[0].Detail(), netbox.NetBoxVersion) {
-		t.Fatalf("warning should name the supported version: %s", diags.Warnings()[0].Detail())
+	if _, known := netboxversion.Of(client); known {
+		t.Fatal("an unrecognised version must stay unknown")
 	}
 
 	diags = nil
-	checkNetBoxVersion(context.Background(), statusServer(t, netbox.NetBoxVersion), &diags)
+	checkNetBoxVersion(context.Background(), statusServer(t, ""), &diags)
 	if len(diags) != 0 {
-		t.Fatalf("supported version produced diagnostics: %v", diags)
+		t.Fatalf("a missing version produced diagnostics: %v", diags)
 	}
 }
 
@@ -213,7 +238,11 @@ func TestCheckNetBoxVersionNeverFailsWhenStatusUnavailable(t *testing.T) {
 	cfg.Servers = netbox.ServerConfigurations{{URL: srv.URL}}
 
 	var diags diag.Diagnostics
-	checkNetBoxVersion(context.Background(), netbox.NewAPIClient(cfg), &diags)
+	client := netbox.NewAPIClient(cfg)
+	checkNetBoxVersion(context.Background(), client, &diags)
+	if _, known := netboxversion.Of(client); known {
+		t.Fatal("the version must stay unknown")
+	}
 	if len(diags) != 0 {
 		t.Fatalf("unavailable status endpoint produced diagnostics: %v", diags)
 	}

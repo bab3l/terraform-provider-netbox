@@ -2,18 +2,17 @@ package testutil
 
 import (
 	"context"
-	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 )
 
 var (
-	serverVersionOnce  sync.Once
-	serverVersionMajor int
-	serverVersionMinor int
-	serverVersionErr   string
+	serverVersionOnce sync.Once
+	serverVersion     netboxversion.Version
+	serverVersionErr  string
 )
 
 // NetBoxAtLeast reports whether the NetBox server under test (NETBOX_SERVER_URL)
@@ -42,29 +41,12 @@ func NetBoxAtLeast(t *testing.T, major, minor int) bool {
 			return
 		}
 		version, _ := status["netbox-version"].(string)
-		var ok bool
-		serverVersionMajor, serverVersionMinor, ok = parseMajorMinor(version)
-		if !ok {
-			serverVersionErr = "unrecognised netbox-version " + strconv.Quote(version)
+		if serverVersion, err = netboxversion.Parse(version); err != nil {
+			serverVersionErr = err.Error()
 		}
 	})
 	if serverVersionErr != "" {
 		t.Fatalf("Could not read the NetBox version from /api/status/: %s", serverVersionErr)
 	}
-	return serverVersionMajor > major || (serverVersionMajor == major && serverVersionMinor >= minor)
-}
-
-// parseMajorMinor extracts major and minor from versions such as "4.5.10",
-// "4.5" or "4.5.0-beta1".
-func parseMajorMinor(version string) (int, int, bool) {
-	parts := strings.SplitN(version, ".", 3)
-	if len(parts) < 2 {
-		return 0, 0, false
-	}
-	major, err1 := strconv.Atoi(parts[0])
-	minor, err2 := strconv.Atoi(strings.SplitN(parts[1], "-", 2)[0])
-	if err1 != nil || err2 != nil {
-		return 0, 0, false
-	}
-	return major, minor, true
+	return serverVersion.AtLeast(netboxversion.Version{Major: major, Minor: minor})
 }

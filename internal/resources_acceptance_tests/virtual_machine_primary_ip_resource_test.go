@@ -12,6 +12,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -374,7 +375,7 @@ func supportsIPv6(t *testing.T) bool {
 
 	cfg := netbox.NewConfiguration()
 	cfg.Servers = netbox.ServerConfigurations{{URL: serverURL}}
-	cfg.DefaultHeader = map[string]string{"Authorization": "Token " + apiToken}
+	cfg.DefaultHeader = map[string]string{"Authorization": utils.AuthorizationHeader(apiToken)}
 	client := netbox.NewAPIClient(cfg)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
