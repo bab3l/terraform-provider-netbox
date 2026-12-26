@@ -128,7 +128,7 @@ func (d *VMInterfaceDataSource) Read(ctx context.Context, req datasource.ReadReq
 		tflog.Debug(ctx, "Reading VM interface by ID", map[string]interface{}{
 			"id": ifaceID,
 		})
-		var ifaceIDInt int32
+		var ifaceIDInt int64
 		if _, parseErr := fmt.Sscanf(ifaceID, "%d", &ifaceIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid VM Interface ID",

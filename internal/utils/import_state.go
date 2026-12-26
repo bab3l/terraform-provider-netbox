@@ -14,7 +14,7 @@ import (
 //
 // Behavior:
 // - Rejects empty IDs with a clear error message.
-// - Optionally enforces numeric IDs (int32).
+// - Optionally enforces numeric IDs.
 // - Reuses custom_fields identity parsing for import blocks.
 func ImportStatePassthroughIDWithValidation(
 	ctx context.Context,

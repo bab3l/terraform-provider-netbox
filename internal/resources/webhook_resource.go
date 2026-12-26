@@ -178,7 +178,7 @@ func (r *WebhookResource) Create(ctx context.Context, req resource.CreateRequest
 
 	// Set HTTP method
 	if !data.HTTPMethod.IsNull() && !data.HTTPMethod.IsUnknown() {
-		method := netbox.PatchedWebhookRequestHttpMethod(data.HTTPMethod.ValueString())
+		method := netbox.WebhookHttpMethodValue(data.HTTPMethod.ValueString())
 		webhookRequest.HttpMethod = &method
 	}
 
@@ -317,11 +317,11 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Set HTTP method
 	if !data.HTTPMethod.IsNull() && !data.HTTPMethod.IsUnknown() {
-		method := netbox.PatchedWebhookRequestHttpMethod(data.HTTPMethod.ValueString())
+		method := netbox.WebhookHttpMethodValue(data.HTTPMethod.ValueString())
 		webhookRequest.HttpMethod = &method
 	} else if data.HTTPMethod.IsNull() {
 		// Clear by setting to empty string (will use API default)
-		emptyMethod := netbox.PatchedWebhookRequestHttpMethod("")
+		emptyMethod := netbox.WebhookHttpMethodValue("")
 		webhookRequest.HttpMethod = &emptyMethod
 	}
 

@@ -46,14 +46,14 @@ type NotificationGroupDataSourceModel struct {
 
 // GroupModel represents a group in the data source.
 type GroupModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
 	Description types.String `tfsdk:"description"`
 }
 
 // UserModel represents a user in the data source.
 type UserModel struct {
-	ID       types.Int32  `tfsdk:"id"`
+	ID       types.Int64  `tfsdk:"id"`
 	Username types.String `tfsdk:"username"`
 }
 
@@ -87,14 +87,14 @@ func (d *NotificationGroupDataSource) Schema(ctx context.Context, req datasource
 			"group_ids": schema.SetAttribute{
 				MarkdownDescription: "Set of user group IDs included in this notification group.",
 				Computed:            true,
-				ElementType:         types.Int32Type,
+				ElementType:         types.Int64Type,
 			},
 			"groups": schema.SetNestedAttribute{
 				MarkdownDescription: "The user groups included in this notification group.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int32Attribute{
+						"id": schema.Int64Attribute{
 							MarkdownDescription: "The unique numeric ID of the group.",
 							Computed:            true,
 						},
@@ -112,14 +112,14 @@ func (d *NotificationGroupDataSource) Schema(ctx context.Context, req datasource
 			"user_ids": schema.SetAttribute{
 				MarkdownDescription: "Set of user IDs included in this notification group.",
 				Computed:            true,
-				ElementType:         types.Int32Type,
+				ElementType:         types.Int64Type,
 			},
 			"users": schema.SetNestedAttribute{
 				MarkdownDescription: "The users included in this notification group.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int32Attribute{
+						"id": schema.Int64Attribute{
 							MarkdownDescription: "The unique numeric ID of the user.",
 							Computed:            true,
 						},
@@ -217,12 +217,12 @@ func (d *NotificationGroupDataSource) mapToDataSourceModel(ctx context.Context, 
 	// Map groups
 	if result.HasGroups() {
 		groups := result.GetGroups()
-		groupIDs := make([]int32, len(groups))
+		groupIDs := make([]int64, len(groups))
 		groupModels := make([]GroupModel, len(groups))
 		for i, g := range groups {
 			groupIDs[i] = g.GetId()
 			groupModels[i] = GroupModel{
-				ID:   types.Int32Value(g.GetId()),
+				ID:   types.Int64Value(g.GetId()),
 				Name: types.StringValue(g.GetName()),
 			}
 			if g.HasDescription() && g.GetDescription() != "" {
@@ -231,13 +231,13 @@ func (d *NotificationGroupDataSource) mapToDataSourceModel(ctx context.Context, 
 				groupModels[i].Description = types.StringNull()
 			}
 		}
-		groupIDsValue, groupIDDiags := types.SetValueFrom(ctx, types.Int32Type, groupIDs)
+		groupIDsValue, groupIDDiags := types.SetValueFrom(ctx, types.Int64Type, groupIDs)
 		diags.Append(groupIDDiags...)
 		data.GroupIDs = groupIDsValue
 
 		groupObjectType := types.ObjectType{
 			AttrTypes: map[string]attr.Type{
-				"id":          types.Int32Type,
+				"id":          types.Int64Type,
 				"name":        types.StringType,
 				"description": types.StringType,
 			},
@@ -246,10 +246,10 @@ func (d *NotificationGroupDataSource) mapToDataSourceModel(ctx context.Context, 
 		diags.Append(groupsDiags...)
 		data.Groups = groupsValue
 	} else {
-		data.GroupIDs = types.SetNull(types.Int32Type)
+		data.GroupIDs = types.SetNull(types.Int64Type)
 		groupObjectType := types.ObjectType{
 			AttrTypes: map[string]attr.Type{
-				"id":          types.Int32Type,
+				"id":          types.Int64Type,
 				"name":        types.StringType,
 				"description": types.StringType,
 			},
@@ -260,22 +260,22 @@ func (d *NotificationGroupDataSource) mapToDataSourceModel(ctx context.Context, 
 	// Map users
 	if result.HasUsers() {
 		users := result.GetUsers()
-		userIDs := make([]int32, len(users))
+		userIDs := make([]int64, len(users))
 		userModels := make([]UserModel, len(users))
 		for i, u := range users {
 			userIDs[i] = u.GetId()
 			userModels[i] = UserModel{
-				ID:       types.Int32Value(u.GetId()),
+				ID:       types.Int64Value(u.GetId()),
 				Username: types.StringValue(u.GetUsername()),
 			}
 		}
-		userIDsValue, userIDDiags := types.SetValueFrom(ctx, types.Int32Type, userIDs)
+		userIDsValue, userIDDiags := types.SetValueFrom(ctx, types.Int64Type, userIDs)
 		diags.Append(userIDDiags...)
 		data.UserIDs = userIDsValue
 
 		userObjectType := types.ObjectType{
 			AttrTypes: map[string]attr.Type{
-				"id":       types.Int32Type,
+				"id":       types.Int64Type,
 				"username": types.StringType,
 			},
 		}
@@ -283,10 +283,10 @@ func (d *NotificationGroupDataSource) mapToDataSourceModel(ctx context.Context, 
 		diags.Append(usersDiags...)
 		data.Users = usersValue
 	} else {
-		data.UserIDs = types.SetNull(types.Int32Type)
+		data.UserIDs = types.SetNull(types.Int64Type)
 		userObjectType := types.ObjectType{
 			AttrTypes: map[string]attr.Type{
-				"id":       types.Int32Type,
+				"id":       types.Int64Type,
 				"username": types.StringType,
 			},
 		}

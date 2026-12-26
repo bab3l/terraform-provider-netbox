@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32default"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -40,7 +40,7 @@ type RearPortTemplateResource struct {
 
 // RearPortTemplateResourceModel describes the resource data model.
 type RearPortTemplateResourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	DeviceType  types.String `tfsdk:"device_type"`
 	ModuleType  types.String `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
@@ -61,11 +61,11 @@ func (r *RearPortTemplateResource) Schema(ctx context.Context, req resource.Sche
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a rear port template in NetBox. Rear port templates define the default rear ports that will be created on new devices of a specific device type or modules of a module type.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the rear port template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
@@ -131,7 +131,7 @@ func (r *RearPortTemplateResource) Create(ctx context.Context, req resource.Crea
 	}
 
 	// Build the API request
-	apiReq := netbox.NewWritableRearPortTemplateRequest(data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()))
+	apiReq := netbox.NewWritableRearPortTemplateRequest(data.Name.ValueString(), netbox.RearPortTemplateTypeValue(data.Type.ValueString()))
 
 	// Set device type or module type
 	if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
@@ -185,7 +185,7 @@ func (r *RearPortTemplateResource) Create(ctx context.Context, req resource.Crea
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created rear port template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -197,7 +197,7 @@ func (r *RearPortTemplateResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading rear port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -234,10 +234,10 @@ func (r *RearPortTemplateResource) Update(ctx context.Context, req resource.Upda
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
-	apiReq := netbox.NewWritableRearPortTemplateRequest(data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()))
+	apiReq := netbox.NewWritableRearPortTemplateRequest(data.Name.ValueString(), netbox.RearPortTemplateTypeValue(data.Type.ValueString()))
 
 	// Set device type or module type
 	if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
@@ -304,7 +304,7 @@ func (r *RearPortTemplateResource) Delete(ctx context.Context, req resource.Dele
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting rear port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -329,7 +329,7 @@ func (r *RearPortTemplateResource) Delete(ctx context.Context, req resource.Dele
 // ImportState imports the resource state from Terraform.
 func (r *RearPortTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -344,7 +344,7 @@ func (r *RearPortTemplateResource) ImportState(ctx context.Context, req resource
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *RearPortTemplateResource) mapResponseToModel(template *netbox.RearPortTemplate, data *RearPortTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type - preserve user's input format

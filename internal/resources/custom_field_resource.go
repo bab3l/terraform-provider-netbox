@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -438,7 +439,7 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 	createReq := netbox.NewWritableCustomFieldRequest(objectTypes, data.Name.ValueString())
 
 	// Build the custom field type
-	cfType := netbox.PatchedWritableCustomFieldRequestType(data.Type.ValueString())
+	cfType := netbox.CustomFieldTypeValue(data.Type.ValueString())
 	createReq.SetType(cfType)
 
 	// Handle related_object_type (optional, for object/multiobject types)
@@ -480,19 +481,19 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 
 	// Handle filter_logic (optional)
 	if !data.FilterLogic.IsNull() && !data.FilterLogic.IsUnknown() {
-		filterLogic := netbox.PatchedWritableCustomFieldRequestFilterLogic(data.FilterLogic.ValueString())
+		filterLogic := netbox.CustomFieldFilterLogicValue(data.FilterLogic.ValueString())
 		createReq.SetFilterLogic(filterLogic)
 	}
 
 	// Handle ui_visible (optional)
 	if !data.UIVisible.IsNull() && !data.UIVisible.IsUnknown() {
-		uiVisible := netbox.PatchedWritableCustomFieldRequestUiVisible(data.UIVisible.ValueString())
+		uiVisible := netbox.CustomFieldUiVisibleValue(data.UIVisible.ValueString())
 		createReq.SetUiVisible(uiVisible)
 	}
 
 	// Handle ui_editable (optional)
 	if !data.UIEditable.IsNull() && !data.UIEditable.IsUnknown() {
-		uiEditable := netbox.PatchedWritableCustomFieldRequestUiEditable(data.UIEditable.ValueString())
+		uiEditable := netbox.CustomFieldUiEditableValue(data.UIEditable.ValueString())
 		createReq.SetUiEditable(uiEditable)
 	}
 
@@ -519,12 +520,12 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 
 	// Handle validation_minimum (optional)
 	if !data.ValidationMinimum.IsNull() && !data.ValidationMinimum.IsUnknown() {
-		createReq.SetValidationMinimum(data.ValidationMinimum.ValueInt64())
+		createReq.SetValidationMinimum(float64(data.ValidationMinimum.ValueInt64()))
 	}
 
 	// Handle validation_maximum (optional)
 	if !data.ValidationMaximum.IsNull() && !data.ValidationMaximum.IsUnknown() {
-		createReq.SetValidationMaximum(data.ValidationMaximum.ValueInt64())
+		createReq.SetValidationMaximum(float64(data.ValidationMaximum.ValueInt64()))
 	}
 
 	// Handle validation_regex (optional)
@@ -536,8 +537,12 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 
 	// Handle choice_set (optional) - lookup by name
 	if !data.ChoiceSet.IsNull() && !data.ChoiceSet.IsUnknown() {
-		choiceSetReq := netbox.NewBriefCustomFieldChoiceSetRequest(data.ChoiceSet.ValueString())
-		createReq.SetChoiceSet(*choiceSetReq)
+		choiceSetID, choiceSetDiags := netboxlookup.LookupCustomFieldChoiceSetByName(ctx, r.client, data.ChoiceSet.ValueString())
+		diags.Append(choiceSetDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+		createReq.SetChoiceSet(*choiceSetID)
 	}
 
 	return createReq, diags
@@ -649,14 +654,14 @@ func (r *CustomFieldResource) mapResponseToModel(ctx context.Context, customFiel
 
 	// Map validation_minimum
 	if valMin, ok := customField.GetValidationMinimumOk(); ok && valMin != nil {
-		data.ValidationMinimum = types.Int64Value(*valMin)
+		data.ValidationMinimum = types.Int64Value(int64(*valMin))
 	} else {
 		data.ValidationMinimum = types.Int64Null()
 	}
 
 	// Map validation_maximum
 	if valMax, ok := customField.GetValidationMaximumOk(); ok && valMax != nil {
-		data.ValidationMaximum = types.Int64Value(*valMax)
+		data.ValidationMaximum = types.Int64Value(int64(*valMax))
 	} else {
 		data.ValidationMaximum = types.Int64Null()
 	}

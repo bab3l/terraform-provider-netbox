@@ -293,145 +293,145 @@ func mapConfigContextDataSourceResponse(ctx context.Context, result *netbox.Conf
 }
 
 // Helper functions to convert API response arrays to types.Set.
-func dsRegionsToSet(ctx context.Context, regions []netbox.Region) types.Set {
+func dsRegionsToSet(ctx context.Context, regions []netbox.BriefRegion) types.Set {
 	if len(regions) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(regions))
 	for i, r := range regions {
-		values[i] = int64(r.GetId())
+		values[i] = r.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsSiteGroupsToSet(ctx context.Context, siteGroups []netbox.SiteGroup) types.Set {
+func dsSiteGroupsToSet(ctx context.Context, siteGroups []netbox.BriefSiteGroup) types.Set {
 	if len(siteGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(siteGroups))
 	for i, sg := range siteGroups {
-		values[i] = int64(sg.GetId())
+		values[i] = sg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsSitesToSet(ctx context.Context, sites []netbox.Site) types.Set {
+func dsSitesToSet(ctx context.Context, sites []netbox.BriefSite) types.Set {
 	if len(sites) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(sites))
 	for i, s := range sites {
-		values[i] = int64(s.GetId())
+		values[i] = s.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsLocationsToSet(ctx context.Context, locations []netbox.Location) types.Set {
+func dsLocationsToSet(ctx context.Context, locations []netbox.BriefLocation) types.Set {
 	if len(locations) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(locations))
 	for i, l := range locations {
-		values[i] = int64(l.GetId())
+		values[i] = l.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsDeviceTypesToSet(ctx context.Context, deviceTypes []netbox.DeviceType) types.Set {
+func dsDeviceTypesToSet(ctx context.Context, deviceTypes []netbox.BriefDeviceType) types.Set {
 	if len(deviceTypes) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(deviceTypes))
 	for i, dt := range deviceTypes {
-		values[i] = int64(dt.GetId())
+		values[i] = dt.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsRolesToSet(ctx context.Context, roles []netbox.DeviceRole) types.Set {
+func dsRolesToSet(ctx context.Context, roles []netbox.BriefDeviceRole) types.Set {
 	if len(roles) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(roles))
 	for i, r := range roles {
-		values[i] = int64(r.GetId())
+		values[i] = r.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsPlatformsToSet(ctx context.Context, platforms []netbox.Platform) types.Set {
+func dsPlatformsToSet(ctx context.Context, platforms []netbox.BriefPlatform) types.Set {
 	if len(platforms) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(platforms))
 	for i, p := range platforms {
-		values[i] = int64(p.GetId())
+		values[i] = p.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsClusterTypesToSet(ctx context.Context, clusterTypes []netbox.ClusterType) types.Set {
+func dsClusterTypesToSet(ctx context.Context, clusterTypes []netbox.BriefClusterType) types.Set {
 	if len(clusterTypes) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusterTypes))
 	for i, ct := range clusterTypes {
-		values[i] = int64(ct.GetId())
+		values[i] = ct.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsClusterGroupsToSet(ctx context.Context, clusterGroups []netbox.ClusterGroup) types.Set {
+func dsClusterGroupsToSet(ctx context.Context, clusterGroups []netbox.BriefClusterGroup) types.Set {
 	if len(clusterGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusterGroups))
 	for i, cg := range clusterGroups {
-		values[i] = int64(cg.GetId())
+		values[i] = cg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsClustersToSet(ctx context.Context, clusters []netbox.Cluster) types.Set {
+func dsClustersToSet(ctx context.Context, clusters []netbox.BriefCluster) types.Set {
 	if len(clusters) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusters))
 	for i, c := range clusters {
-		values[i] = int64(c.GetId())
+		values[i] = c.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsTenantGroupsToSet(ctx context.Context, tenantGroups []netbox.TenantGroup) types.Set {
+func dsTenantGroupsToSet(ctx context.Context, tenantGroups []netbox.BriefTenantGroup) types.Set {
 	if len(tenantGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(tenantGroups))
 	for i, tg := range tenantGroups {
-		values[i] = int64(tg.GetId())
+		values[i] = tg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func dsTenantsToSet(ctx context.Context, tenants []netbox.Tenant) types.Set {
+func dsTenantsToSet(ctx context.Context, tenants []netbox.BriefTenant) types.Set {
 	if len(tenants) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(tenants))
 	for i, t := range tenants {
-		values[i] = int64(t.GetId())
+		values[i] = t.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set

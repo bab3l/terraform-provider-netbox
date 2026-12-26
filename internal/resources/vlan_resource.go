@@ -190,7 +190,7 @@ func (r *VLANResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 
 	// Parse the ID
 	vlanID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN ID", fmt.Sprintf("VLAN ID must be a number, got: %s", vlanID))
@@ -260,7 +260,7 @@ func (r *VLANResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	// Parse the ID
 	data := plan
 	vlanID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN ID", fmt.Sprintf("VLAN ID must be a number, got: %s", vlanID))
@@ -331,7 +331,7 @@ func (r *VLANResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 
 	// Parse the ID
 	vlanID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vlanID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VLAN ID", fmt.Sprintf("VLAN ID must be a number, got: %s", vlanID))
@@ -454,7 +454,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 		if diags.HasError() {
 			return
 		}
-		vlanRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		vlanRequest.Site = *netbox.NewNullableInt64(site)
 	} else if data.Site.IsNull() {
 		vlanRequest.SetSiteNil()
 	}
@@ -466,7 +466,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 		if diags.HasError() {
 			return
 		}
-		vlanRequest.Group = *netbox.NewNullableBriefVLANGroupRequest(group)
+		vlanRequest.Group = *netbox.NewNullableInt64(group)
 	} else if data.Group.IsNull() {
 		vlanRequest.SetGroupNil()
 	}
@@ -478,7 +478,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 		if diags.HasError() {
 			return
 		}
-		vlanRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		vlanRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		vlanRequest.SetTenantNil()
 	}
@@ -488,7 +488,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
 		statusValue = data.Status.ValueString()
 	}
-	status := netbox.PatchedWritableVLANRequestStatus(statusValue)
+	status := netbox.VLANStatusValue(statusValue)
 	vlanRequest.Status = &status
 
 	// Role
@@ -498,7 +498,7 @@ func (r *VLANResource) setOptionalFields(ctx context.Context, vlanRequest *netbo
 		if diags.HasError() {
 			return
 		}
-		vlanRequest.Role = *netbox.NewNullableBriefRoleRequest(role)
+		vlanRequest.Role = *netbox.NewNullableInt64(role)
 	} else if data.Role.IsNull() {
 		vlanRequest.SetRoleNil()
 	}

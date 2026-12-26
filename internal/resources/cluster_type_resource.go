@@ -181,7 +181,7 @@ func (r *ClusterTypeResource) Read(ctx context.Context, req resource.ReadRequest
 
 	// Parse the ID
 	clusterTypeID := data.ID.ValueString()
-	var clusterTypeIDInt int32
+	var clusterTypeIDInt int64
 	clusterTypeIDInt, err := utils.ParseID(clusterTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -246,7 +246,7 @@ func (r *ClusterTypeResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Parse the ID
 	clusterTypeID := plan.ID.ValueString()
-	var clusterTypeIDInt int32
+	var clusterTypeIDInt int64
 	clusterTypeIDInt, err := utils.ParseID(clusterTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -320,7 +320,7 @@ func (r *ClusterTypeResource) Delete(ctx context.Context, req resource.DeleteReq
 
 	// Parse the ID
 	clusterTypeID := data.ID.ValueString()
-	var clusterTypeIDInt int32
+	var clusterTypeIDInt int64
 	clusterTypeIDInt, err := utils.ParseID(clusterTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(

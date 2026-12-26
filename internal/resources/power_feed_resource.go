@@ -195,22 +195,22 @@ func (r *PowerFeedResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
-		status := netbox.PatchedWritablePowerFeedRequestStatus(data.Status.ValueString())
+		status := netbox.PowerFeedStatusValue(data.Status.ValueString())
 		apiReq.SetStatus(status)
 	}
 
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		feedType := netbox.PatchedWritablePowerFeedRequestType(data.Type.ValueString())
+		feedType := netbox.PowerFeedTypeValue(data.Type.ValueString())
 		apiReq.SetType(feedType)
 	}
 
 	if !data.Supply.IsNull() && !data.Supply.IsUnknown() {
-		supply := netbox.PatchedWritablePowerFeedRequestSupply(data.Supply.ValueString())
+		supply := netbox.PowerFeedSupplyValue(data.Supply.ValueString())
 		apiReq.SetSupply(supply)
 	}
 
 	if !data.Phase.IsNull() && !data.Phase.IsUnknown() {
-		phase := netbox.PatchedWritablePowerFeedRequestPhase(data.Phase.ValueString())
+		phase := netbox.PowerFeedPhaseValue(data.Phase.ValueString())
 		apiReq.SetPhase(phase)
 	}
 
@@ -410,7 +410,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	if !plan.Status.IsNull() && !plan.Status.IsUnknown() {
-		status := netbox.PatchedWritablePowerFeedRequestStatus(plan.Status.ValueString())
+		status := netbox.PowerFeedStatusValue(plan.Status.ValueString())
 		apiReq.SetStatus(status)
 	} else if plan.Status.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
@@ -421,7 +421,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	if !plan.Type.IsNull() && !plan.Type.IsUnknown() {
-		feedType := netbox.PatchedWritablePowerFeedRequestType(plan.Type.ValueString())
+		feedType := netbox.PowerFeedTypeValue(plan.Type.ValueString())
 		apiReq.SetType(feedType)
 	} else if plan.Type.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
@@ -432,7 +432,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	if !plan.Supply.IsNull() && !plan.Supply.IsUnknown() {
-		supply := netbox.PatchedWritablePowerFeedRequestSupply(plan.Supply.ValueString())
+		supply := netbox.PowerFeedSupplyValue(plan.Supply.ValueString())
 		apiReq.SetSupply(supply)
 	} else if plan.Supply.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
@@ -443,7 +443,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	if !plan.Phase.IsNull() && !plan.Phase.IsUnknown() {
-		phase := netbox.PatchedWritablePowerFeedRequestPhase(plan.Phase.ValueString())
+		phase := netbox.PowerFeedPhaseValue(plan.Phase.ValueString())
 		apiReq.SetPhase(phase)
 	} else if plan.Phase.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client

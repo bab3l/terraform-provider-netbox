@@ -438,9 +438,9 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 	}
 
 	// Form factor is required for WritableRackTypeRequest
-	formFactor := netbox.PatchedWritableRackTypeRequestFormFactor("")
+	formFactor := netbox.RackTypeFormFactorValue("")
 	if !plan.FormFactor.IsNull() && !plan.FormFactor.IsUnknown() {
-		formFactor = netbox.PatchedWritableRackTypeRequestFormFactor(plan.FormFactor.ValueString())
+		formFactor = netbox.RackTypeFormFactorValue(plan.FormFactor.ValueString())
 	}
 	rackTypeRequest := netbox.NewWritableRackTypeRequest(
 		*manufacturerRequest,
@@ -458,7 +458,7 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 			diags.AddError("Invalid value", fmt.Sprintf("Width value overflow: %s", err))
 			return nil, diags
 		}
-		width := netbox.PatchedWritableRackRequestWidth(widthVal)
+		width := netbox.RackTypeWidthValue(widthVal)
 		rackTypeRequest.SetWidth(width)
 	}
 
@@ -515,7 +515,7 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 	}
 
 	if !plan.OuterUnit.IsNull() && !plan.OuterUnit.IsUnknown() {
-		outerUnit := netbox.PatchedWritableRackRequestOuterUnit(plan.OuterUnit.ValueString())
+		outerUnit := netbox.RackTypeOuterUnitValue(plan.OuterUnit.ValueString())
 		rackTypeRequest.SetOuterUnit(outerUnit)
 	} else if plan.OuterUnit.IsNull() {
 		// Use AdditionalProperties to send null because of omitempty in the generated client
@@ -551,7 +551,7 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 	}
 
 	if !plan.WeightUnit.IsNull() && !plan.WeightUnit.IsUnknown() {
-		weightUnit := netbox.DeviceTypeWeightUnitValue(plan.WeightUnit.ValueString())
+		weightUnit := netbox.RackTypeWeightUnitValue(plan.WeightUnit.ValueString())
 		rackTypeRequest.SetWeightUnit(weightUnit)
 	}
 	// Note: Don't send explicit null for weight_unit - NetBox has a default value (kg)
@@ -597,7 +597,7 @@ func (r *RackTypeResource) mapResponseToModel(ctx context.Context, rackType *net
 	}
 
 	// Map form_factor
-	if ff, ok := rackType.GetFormFactorOk(); ok && ff != nil {
+	if ff := rackType.GetFormFactor(); ff.GetValue() != "" {
 		data.FormFactor = types.StringValue(string(ff.GetValue()))
 	} else {
 		data.FormFactor = types.StringNull()

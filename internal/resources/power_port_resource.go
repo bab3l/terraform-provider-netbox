@@ -153,7 +153,7 @@ func (r *PowerPortResource) Create(ctx context.Context, req resource.CreateReque
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		portType := netbox.PatchedWritablePowerPortRequestType(data.Type.ValueString())
+		portType := netbox.PowerPortTypeValue(data.Type.ValueString())
 		apiReq.SetType(portType)
 	}
 	if !data.MaximumDraw.IsNull() && !data.MaximumDraw.IsUnknown() {
@@ -296,7 +296,7 @@ func (r *PowerPortResource) Update(ctx context.Context, req resource.UpdateReque
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		portType := netbox.PatchedWritablePowerPortRequestType(data.Type.ValueString())
+		portType := netbox.PowerPortTypeValue(data.Type.ValueString())
 		apiReq.SetType(portType)
 	} else {
 		apiReq.SetType("")

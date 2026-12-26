@@ -293,7 +293,7 @@ func (d *RackTypeDataSource) mapResponseToModel(ctx context.Context, rackType *n
 	}
 
 	// Map form_factor
-	if ff, ok := rackType.GetFormFactorOk(); ok && ff != nil {
+	if ff := rackType.GetFormFactor(); ff.GetValue() != "" {
 		data.FormFactor = types.StringValue(string(ff.GetValue()))
 	} else {
 		data.FormFactor = types.StringNull()

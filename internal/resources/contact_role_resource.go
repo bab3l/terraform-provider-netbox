@@ -164,7 +164,7 @@ func (r *ContactRoleResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 	contactRoleID := data.ID.ValueString()
-	contactRoleIDInt := utils.ParseInt32FromString(contactRoleID)
+	contactRoleIDInt := utils.ParseIDFromString(contactRoleID)
 	if contactRoleIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Role ID", fmt.Sprintf("Contact Role ID must be a number, got: %s", contactRoleID))
 		return
@@ -203,7 +203,7 @@ func (r *ContactRoleResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	contactRoleID := plan.ID.ValueString()
-	contactRoleIDInt := utils.ParseInt32FromString(contactRoleID)
+	contactRoleIDInt := utils.ParseIDFromString(contactRoleID)
 	if contactRoleIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Role ID", fmt.Sprintf("Contact Role ID must be a number, got: %s", contactRoleID))
 		return
@@ -257,7 +257,7 @@ func (r *ContactRoleResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 	contactRoleID := data.ID.ValueString()
-	contactRoleIDInt := utils.ParseInt32FromString(contactRoleID)
+	contactRoleIDInt := utils.ParseIDFromString(contactRoleID)
 	if contactRoleIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Role ID", fmt.Sprintf("Contact Role ID must be a number, got: %s", contactRoleID))
 		return
@@ -288,7 +288,7 @@ func (r *ContactRoleResource) ImportState(ctx context.Context, req resource.Impo
 			return
 		}
 
-		contactRoleIDInt := utils.ParseInt32FromString(parsed.ID)
+		contactRoleIDInt := utils.ParseIDFromString(parsed.ID)
 		if contactRoleIDInt == 0 {
 			resp.Diagnostics.AddError("Invalid Contact Role ID", fmt.Sprintf("Contact Role ID must be a number, got: %s", parsed.ID))
 			return

@@ -461,15 +461,15 @@ func (r *IPSecProposalResource) ImportState(ctx context.Context, req resource.Im
 func (r *IPSecProposalResource) setOptionalFields(ctx context.Context, ipsecRequest *netbox.WritableIPSecProposalRequest, plan *IPSecProposalResourceModel, state *IPSecProposalResourceModel, diags *diag.Diagnostics) {
 	// Encryption Algorithm
 	if utils.IsSet(plan.EncryptionAlgorithm) {
-		encAlg := netbox.Encryption(plan.EncryptionAlgorithm.ValueString())
-		ipsecRequest.EncryptionAlgorithm = &encAlg
+		encAlg := netbox.IPSecProposalEncryptionAlgorithmValue(plan.EncryptionAlgorithm.ValueString())
+		ipsecRequest.EncryptionAlgorithm = *netbox.NewNullableIPSecProposalEncryptionAlgorithmValue(&encAlg)
 	}
 	// Note: encryption_algorithm cannot be cleared once set in NetBox (sticky field)
 
 	// Authentication Algorithm
 	if utils.IsSet(plan.AuthenticationAlgorithm) {
-		authAlg := netbox.Authentication(plan.AuthenticationAlgorithm.ValueString())
-		ipsecRequest.AuthenticationAlgorithm = &authAlg
+		authAlg := netbox.IPSecProposalAuthenticationAlgorithmValue(plan.AuthenticationAlgorithm.ValueString())
+		ipsecRequest.AuthenticationAlgorithm = *netbox.NewNullableIPSecProposalAuthenticationAlgorithmValue(&authAlg)
 	}
 	// Note: authentication_algorithm cannot be cleared once set in NetBox (sticky field)
 

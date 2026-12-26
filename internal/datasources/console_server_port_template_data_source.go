@@ -29,9 +29,9 @@ type ConsoleServerPortTemplateDataSource struct {
 
 // ConsoleServerPortTemplateDataSourceModel describes the data source data model.
 type ConsoleServerPortTemplateDataSourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
-	DeviceType  types.Int32  `tfsdk:"device_type"`
-	ModuleType  types.Int32  `tfsdk:"module_type"`
+	ID          types.Int64  `tfsdk:"id"`
+	DeviceType  types.Int64  `tfsdk:"device_type"`
+	ModuleType  types.Int64  `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
 	Label       types.String `tfsdk:"label"`
 	Type        types.String `tfsdk:"type"`
@@ -48,17 +48,17 @@ func (d *ConsoleServerPortTemplateDataSource) Schema(ctx context.Context, req da
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a console server port template in NetBox. You can identify the template using `id` or the combination of `name` with `device_type` or `module_type`.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the console server port template.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_type": schema.Int32Attribute{
+			"device_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"module_type": schema.Int32Attribute{
+			"module_type": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the module type. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -111,7 +111,7 @@ func (d *ConsoleServerPortTemplateDataSource) Read(ctx context.Context, req data
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		templateID := data.ID.ValueInt32()
+		templateID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading console server port template by ID", map[string]interface{}{
 			"id": templateID,
 		})
@@ -134,12 +134,12 @@ func (d *ConsoleServerPortTemplateDataSource) Read(ctx context.Context, req data
 		})
 		listReq := d.client.DcimAPI.DcimConsoleServerPortTemplatesList(ctx).Name([]string{name})
 		if !data.DeviceType.IsNull() && !data.DeviceType.IsUnknown() {
-			deviceTypeID := data.DeviceType.ValueInt32()
-			listReq = listReq.DeviceTypeId([]*int32{&deviceTypeID})
+			deviceTypeID := data.DeviceType.ValueInt64()
+			listReq = listReq.DeviceTypeId([]*int64{&deviceTypeID})
 		}
 		if !data.ModuleType.IsNull() && !data.ModuleType.IsUnknown() {
-			moduleTypeID := data.ModuleType.ValueInt32()
-			listReq = listReq.ModuleTypeId([]*int32{&moduleTypeID})
+			moduleTypeID := data.ModuleType.ValueInt64()
+			listReq = listReq.ModuleTypeId([]*int64{&moduleTypeID})
 		}
 		response, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -182,21 +182,21 @@ func (d *ConsoleServerPortTemplateDataSource) Read(ctx context.Context, req data
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ConsoleServerPortTemplateDataSource) mapResponseToModel(template *netbox.ConsoleServerPortTemplate, data *ConsoleServerPortTemplateDataSourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type
 	if template.DeviceType.IsSet() && template.DeviceType.Get() != nil {
-		data.DeviceType = types.Int32Value(template.DeviceType.Get().Id)
+		data.DeviceType = types.Int64Value(template.DeviceType.Get().Id)
 	} else {
-		data.DeviceType = types.Int32Null()
+		data.DeviceType = types.Int64Null()
 	}
 
 	// Map module type
 	if template.ModuleType.IsSet() && template.ModuleType.Get() != nil {
-		data.ModuleType = types.Int32Value(template.ModuleType.Get().Id)
+		data.ModuleType = types.Int64Value(template.ModuleType.Get().Id)
 	} else {
-		data.ModuleType = types.Int32Null()
+		data.ModuleType = types.Int64Null()
 	}
 
 	// Map label

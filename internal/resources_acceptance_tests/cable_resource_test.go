@@ -585,7 +585,7 @@ func TestAccCableResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("failed to parse created cable ID %q: %v", createdCableID, err)
 					}
-					cableID := int32(cableID64)
+					cableID := cableID64
 					client, err := testutil.GetSharedClient()
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)

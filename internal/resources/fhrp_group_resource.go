@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -39,7 +39,7 @@ type FHRPGroupResource struct {
 
 // FHRPGroupResourceModel describes the resource data model.
 type FHRPGroupResourceModel struct {
-	ID           types.Int32  `tfsdk:"id"`
+	ID           types.Int64  `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
 	Protocol     types.String `tfsdk:"protocol"`
 	GroupID      types.Int32  `tfsdk:"group_id"`
@@ -59,11 +59,11 @@ func (r *FHRPGroupResource) Schema(ctx context.Context, req resource.SchemaReque
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages an FHRP (First Hop Redundancy Protocol) group in Netbox. FHRP groups represent virtual IP configurations for protocols like VRRP, HSRP, CARP, GLBP, and others that provide gateway redundancy.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the FHRP group.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"name": schema.StringAttribute{
@@ -126,7 +126,7 @@ func (r *FHRPGroupResource) Create(ctx context.Context, req resource.CreateReque
 	})
 
 	// Prepare the FHRP Group request
-	protocol, err := netbox.NewBriefFHRPGroupProtocolFromValue(data.Protocol.ValueString())
+	protocol, err := netbox.NewFHRPGroupProtocolValueFromValue(data.Protocol.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Protocol", fmt.Sprintf("Invalid FHRP protocol value: %s", data.Protocol.ValueString()))
 		return
@@ -167,7 +167,7 @@ func (r *FHRPGroupResource) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt32())), data.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -182,7 +182,7 @@ func (r *FHRPGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	originalCustomFields := data.CustomFields
 
 	// Get the FHRP Group via API
-	id := data.ID.ValueInt32()
+	id := data.ID.ValueInt64()
 	fhrpGroup, httpResp, err := r.client.IpamAPI.IpamFhrpGroupsRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -219,7 +219,7 @@ func (r *FHRPGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 		})
 		data.CustomFields = originalCustomFields
 	}
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt32())), data.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -232,13 +232,13 @@ func (r *FHRPGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	id := plan.ID.ValueInt32()
+	id := plan.ID.ValueInt64()
 	tflog.Debug(ctx, "Updating FHRP Group", map[string]interface{}{
 		"id": id,
 	})
 
 	// Prepare the FHRP Group request
-	protocol, err := netbox.NewBriefFHRPGroupProtocolFromValue(plan.Protocol.ValueString())
+	protocol, err := netbox.NewFHRPGroupProtocolValueFromValue(plan.Protocol.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Protocol", fmt.Sprintf("Invalid FHRP protocol value: %s", plan.Protocol.ValueString()))
 		return
@@ -282,7 +282,7 @@ func (r *FHRPGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", plan.ID.ValueInt32())), plan.CustomFields, &resp.Diagnostics)
+	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", plan.ID.ValueInt64())), plan.CustomFields, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -293,7 +293,7 @@ func (r *FHRPGroupResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 
-	id := data.ID.ValueInt32()
+	id := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting FHRP Group", map[string]interface{}{
 		"id": id,
 	})
@@ -419,16 +419,16 @@ func (r *FHRPGroupResource) setOptionalFields(ctx context.Context, fhrpGroupRequ
 
 	// Auth Type
 	if !plan.AuthType.IsNull() && !plan.AuthType.IsUnknown() {
-		authType, err := netbox.NewAuthenticationTypeFromValue(plan.AuthType.ValueString())
+		authType, err := netbox.NewFHRPGroupAuthTypeValueFromValue(plan.AuthType.ValueString())
 		if err != nil {
 			diags.AddError("Invalid Auth Type", fmt.Sprintf("Invalid authentication type value: %s", plan.AuthType.ValueString()))
 			return
 		}
-		fhrpGroupRequest.AuthType = authType
+		fhrpGroupRequest.AuthType = *netbox.NewNullableFHRPGroupAuthTypeValue(authType)
 	} else if plan.AuthType.IsNull() {
 		// Explicitly clear the auth type by setting to empty value
-		emptyAuthType := netbox.AUTHENTICATIONTYPE_EMPTY
-		fhrpGroupRequest.AuthType = &emptyAuthType
+		emptyAuthType := netbox.FHRPGROUPAUTHTYPEVALUE_EMPTY
+		fhrpGroupRequest.AuthType = *netbox.NewNullableFHRPGroupAuthTypeValue(&emptyAuthType)
 	}
 
 	// Auth Key
@@ -453,7 +453,7 @@ func (r *FHRPGroupResource) setOptionalFields(ctx context.Context, fhrpGroupRequ
 
 // mapFHRPGroupToState maps an FHRP Group API response to the Terraform state model.
 func (r *FHRPGroupResource) mapFHRPGroupToState(ctx context.Context, fhrpGroup *netbox.FHRPGroup, data *FHRPGroupResourceModel, diags *diag.Diagnostics) {
-	data.ID = types.Int32Value(fhrpGroup.GetId())
+	data.ID = types.Int64Value(fhrpGroup.GetId())
 	data.Protocol = types.StringValue(string(fhrpGroup.Protocol))
 	data.GroupID = types.Int32Value(fhrpGroup.GetGroupId())
 
@@ -465,8 +465,8 @@ func (r *FHRPGroupResource) mapFHRPGroupToState(ctx context.Context, fhrpGroup *
 	}
 
 	// Auth Type
-	if fhrpGroup.AuthType != nil {
-		authTypeValue := string(*fhrpGroup.AuthType)
+	if authType := fhrpGroup.AuthType.Get(); authType != nil {
+		authTypeValue := string(*authType)
 		if authTypeValue != "" {
 			data.AuthType = types.StringValue(authTypeValue)
 		} else {

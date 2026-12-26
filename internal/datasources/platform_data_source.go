@@ -82,7 +82,7 @@ func (d *PlatformDataSource) Read(ctx context.Context, req datasource.ReadReques
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		platformID := data.ID.ValueString()
-		var platformIDInt int32
+		var platformIDInt int64
 		if _, parseErr := fmt.Sscanf(platformID, "%d", &platformIDInt); parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Platform ID", "Platform ID must be a number.")
 			return

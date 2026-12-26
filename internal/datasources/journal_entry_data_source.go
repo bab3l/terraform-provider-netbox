@@ -30,7 +30,7 @@ type JournalEntryDataSource struct {
 
 // JournalEntryDataSourceModel describes the data source data model.
 type JournalEntryDataSourceModel struct {
-	ID                 types.Int32  `tfsdk:"id"`
+	ID                 types.Int64  `tfsdk:"id"`
 	DisplayName        types.String `tfsdk:"display_name"`
 	AssignedObjectType types.String `tfsdk:"assigned_object_type"`
 	AssignedObjectID   types.Int64  `tfsdk:"assigned_object_id"`
@@ -49,7 +49,7 @@ func (d *JournalEntryDataSource) Schema(ctx context.Context, req datasource.Sche
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a journal entry in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the journal entry. Required for lookup.",
 				Required:            true,
 			},
@@ -101,7 +101,7 @@ func (d *JournalEntryDataSource) Read(ctx context.Context, req datasource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	id := data.ID.ValueInt32()
+	id := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Looking up journal entry by ID", map[string]interface{}{
 		"id": id,
 	})
@@ -123,7 +123,7 @@ func (d *JournalEntryDataSource) Read(ctx context.Context, req datasource.ReadRe
 	}
 
 	// Map response to state
-	data.ID = types.Int32Value(journalEntry.GetId())
+	data.ID = types.Int64Value(journalEntry.GetId())
 
 	// Display Name
 	if journalEntry.GetDisplay() != "" {
@@ -146,7 +146,7 @@ func (d *JournalEntryDataSource) Read(ctx context.Context, req datasource.ReadRe
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, journalEntry.HasCustomFields(), journalEntry.GetCustomFields(), &resp.Diagnostics)
 
 	tflog.Debug(ctx, "Read journal entry", map[string]interface{}{
-		"id":                   data.ID.ValueInt32(),
+		"id":                   data.ID.ValueInt64(),
 		"assigned_object_type": data.AssignedObjectType.ValueString(),
 	})
 

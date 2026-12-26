@@ -147,7 +147,7 @@ func (d *ASNRangeDataSource) Read(ctx context.Context, req datasource.ReadReques
 	// Check if we're looking up by ID
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -159,12 +159,7 @@ func (d *ASNRangeDataSource) Read(ctx context.Context, req datasource.ReadReques
 		tflog.Debug(ctx, "Reading ASNRange by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamAsnRangesRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamAsnRangesRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(

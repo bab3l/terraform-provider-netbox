@@ -159,9 +159,8 @@ func (r *ClusterResource) mapClusterToState(cluster *netbox.Cluster, data *Clust
 		data.Tenant = types.StringNull()
 	}
 
-	// Site (optional)
-	if cluster.Site.IsSet() && cluster.Site.Get() != nil {
-		site := cluster.Site.Get()
+	// Site (optional; NetBox 4.2 replaced it with a scope)
+	if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
 		data.Site = utils.PreserveOptionalReferenceFormat(data.Site, true, site.GetId(), site.GetName(), site.GetSlug())
 	} else {
 		data.Site = types.StringNull()
@@ -198,7 +197,7 @@ func (r *ClusterResource) buildClusterRequest(ctx context.Context, data *Cluster
 
 	// Group
 	if group := utils.ResolveOptionalReference(ctx, r.client, data.Group, netboxlookup.LookupClusterGroup, diags); group != nil {
-		clusterRequest.Group = *netbox.NewNullableBriefClusterGroupRequest(group)
+		clusterRequest.Group = *netbox.NewNullableInt64(group)
 	} else if data.Group.IsNull() {
 		clusterRequest.SetGroupNil()
 	}
@@ -211,16 +210,16 @@ func (r *ClusterResource) buildClusterRequest(ctx context.Context, data *Cluster
 
 	// Tenant
 	if tenant := utils.ResolveOptionalReference(ctx, r.client, data.Tenant, netboxlookup.LookupTenant, diags); tenant != nil {
-		clusterRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		clusterRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		clusterRequest.SetTenantNil()
 	}
 
 	// Site
 	if site := utils.ResolveOptionalReference(ctx, r.client, data.Site, netboxlookup.LookupSite, diags); site != nil {
-		clusterRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", *site)
 	} else if data.Site.IsNull() {
-		clusterRequest.SetSiteNil()
+		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", nil)
 	}
 
 	// Apply description and comments
@@ -251,7 +250,7 @@ func (r *ClusterResource) buildClusterRequestWithState(ctx context.Context, plan
 
 	// Group
 	if group := utils.ResolveOptionalReference(ctx, r.client, plan.Group, netboxlookup.LookupClusterGroup, diags); group != nil {
-		clusterRequest.Group = *netbox.NewNullableBriefClusterGroupRequest(group)
+		clusterRequest.Group = *netbox.NewNullableInt64(group)
 	} else if plan.Group.IsNull() {
 		clusterRequest.SetGroupNil()
 	}
@@ -264,16 +263,16 @@ func (r *ClusterResource) buildClusterRequestWithState(ctx context.Context, plan
 
 	// Tenant
 	if tenant := utils.ResolveOptionalReference(ctx, r.client, plan.Tenant, netboxlookup.LookupTenant, diags); tenant != nil {
-		clusterRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		clusterRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if plan.Tenant.IsNull() {
 		clusterRequest.SetTenantNil()
 	}
 
 	// Site
 	if site := utils.ResolveOptionalReference(ctx, r.client, plan.Site, netboxlookup.LookupSite, diags); site != nil {
-		clusterRequest.Site = *netbox.NewNullableBriefSiteRequest(site)
+		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", *site)
 	} else if plan.Site.IsNull() {
-		clusterRequest.SetSiteNil()
+		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", nil)
 	}
 
 	// Apply description and comments
@@ -351,7 +350,7 @@ func (r *ClusterResource) Read(ctx context.Context, req resource.ReadRequest, re
 
 	// Parse the ID
 	clusterID := data.ID.ValueString()
-	var clusterIDInt int32
+	var clusterIDInt int64
 	clusterIDInt, err := utils.ParseID(clusterID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -416,7 +415,7 @@ func (r *ClusterResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Parse the ID
 	clusterID := plan.ID.ValueString()
-	var clusterIDInt int32
+	var clusterIDInt int64
 	clusterIDInt, err := utils.ParseID(clusterID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -479,7 +478,7 @@ func (r *ClusterResource) Delete(ctx context.Context, req resource.DeleteRequest
 
 	// Parse the ID
 	clusterID := data.ID.ValueString()
-	var clusterIDInt int32
+	var clusterIDInt int64
 	clusterIDInt, err := utils.ParseID(clusterID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -556,8 +555,8 @@ func (r *ClusterResource) ImportState(ctx context.Context, req resource.ImportSt
 		if cluster.Tenant.IsSet() && cluster.Tenant.Get() != nil {
 			data.Tenant = types.StringValue(fmt.Sprintf("%d", cluster.Tenant.Get().GetId()))
 		}
-		if cluster.Site.IsSet() && cluster.Site.Get() != nil {
-			data.Site = types.StringValue(fmt.Sprintf("%d", cluster.Site.Get().GetId()))
+		if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
+			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, cluster.HasTags(), cluster.GetTags(), data.Tags)
 		if parsed.HasCustomFields {

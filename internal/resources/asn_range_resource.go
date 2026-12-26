@@ -499,7 +499,7 @@ func (r *ASNRangeResource) setOptionalFields(ctx context.Context, asnRangeReques
 		if diags.HasError() {
 			return
 		}
-		asnRangeRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		asnRangeRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to null to clear the field
 		asnRangeRequest.SetTenantNil()

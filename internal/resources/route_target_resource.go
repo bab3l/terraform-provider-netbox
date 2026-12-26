@@ -414,7 +414,7 @@ func (r *RouteTargetResource) setOptionalFields(ctx context.Context, rtRequest *
 		if diags.HasError() {
 			return
 		}
-		rtRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		rtRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to null to clear the field
 		rtRequest.SetTenantNil()

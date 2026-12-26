@@ -30,10 +30,10 @@ type ModuleTypeDataSource struct {
 
 // ModuleTypeDataSourceModel describes the data source data model.
 type ModuleTypeDataSourceModel struct {
-	ID             types.Int32   `tfsdk:"id"`
+	ID             types.Int64   `tfsdk:"id"`
 	DisplayName    types.String  `tfsdk:"display_name"`
 	Model          types.String  `tfsdk:"model"`
-	ManufacturerID types.Int32   `tfsdk:"manufacturer_id"`
+	ManufacturerID types.Int64   `tfsdk:"manufacturer_id"`
 	Manufacturer   types.String  `tfsdk:"manufacturer"`
 	PartNumber     types.String  `tfsdk:"part_number"`
 	Airflow        types.String  `tfsdk:"airflow"`
@@ -54,7 +54,7 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a module type in NetBox. Module types define hardware module specifications (model, manufacturer, etc.) that can be instantiated as modules within devices.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the module type.",
 				Optional:            true,
 				Computed:            true,
@@ -68,7 +68,7 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 				Optional:            true,
 				Computed:            true,
 			},
-			"manufacturer_id": schema.Int32Attribute{
+			"manufacturer_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the manufacturer. Used with model for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -134,7 +134,7 @@ func (d *ModuleTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		typeID := data.ID.ValueInt32()
+		typeID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading module type by ID", map[string]interface{}{
 			"id": typeID,
 		})
@@ -157,7 +157,7 @@ func (d *ModuleTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		})
 		listReq := d.client.DcimAPI.DcimModuleTypesList(ctx).Model([]string{model})
 		if !data.ManufacturerID.IsNull() && !data.ManufacturerID.IsUnknown() {
-			listReq = listReq.ManufacturerId([]int32{data.ManufacturerID.ValueInt32()})
+			listReq = listReq.ManufacturerId([]int64{data.ManufacturerID.ValueInt64()})
 		}
 		response, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -204,7 +204,7 @@ func (d *ModuleTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ModuleTypeDataSource) mapResponseToModel(moduleType *netbox.ModuleType, data *ModuleTypeDataSourceModel) {
-	data.ID = types.Int32Value(moduleType.GetId())
+	data.ID = types.Int64Value(moduleType.GetId())
 
 	// Display Name
 	if moduleType.GetDisplay() != "" {
@@ -216,7 +216,7 @@ func (d *ModuleTypeDataSource) mapResponseToModel(moduleType *netbox.ModuleType,
 
 	// Map manufacturer
 	if mfr := moduleType.GetManufacturer(); mfr.Id != 0 {
-		data.ManufacturerID = types.Int32Value(mfr.GetId())
+		data.ManufacturerID = types.Int64Value(mfr.GetId())
 		data.Manufacturer = types.StringValue(mfr.GetName())
 	}
 

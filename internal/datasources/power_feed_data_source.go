@@ -204,7 +204,7 @@ func (d *PowerFeedDataSource) Read(ctx context.Context, req datasource.ReadReque
 				)
 				return
 			}
-			listReq = listReq.PowerPanelId([]int32{ppID})
+			listReq = listReq.PowerPanelId([]int64{ppID})
 		}
 		listResp, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)

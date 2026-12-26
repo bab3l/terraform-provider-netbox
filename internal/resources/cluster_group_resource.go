@@ -165,7 +165,7 @@ func (r *ClusterGroupResource) Read(ctx context.Context, req resource.ReadReques
 	}
 
 	clusterGroupID := data.ID.ValueString()
-	clusterGroupIDInt := utils.ParseInt32FromString(clusterGroupID)
+	clusterGroupIDInt := utils.ParseIDFromString(clusterGroupID)
 	if clusterGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Cluster Group ID", fmt.Sprintf("Cluster Group ID must be a number, got: %s", clusterGroupID))
 		return
@@ -208,7 +208,7 @@ func (r *ClusterGroupResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 	clusterGroupID := plan.ID.ValueString()
-	clusterGroupIDInt := utils.ParseInt32FromString(clusterGroupID)
+	clusterGroupIDInt := utils.ParseIDFromString(clusterGroupID)
 	if clusterGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Cluster Group ID", fmt.Sprintf("Cluster Group ID must be a number, got: %s", clusterGroupID))
 		return
@@ -264,7 +264,7 @@ func (r *ClusterGroupResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 	clusterGroupID := data.ID.ValueString()
-	clusterGroupIDInt := utils.ParseInt32FromString(clusterGroupID)
+	clusterGroupIDInt := utils.ParseIDFromString(clusterGroupID)
 	if clusterGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Cluster Group ID", fmt.Sprintf("Cluster Group ID must be a number, got: %s", clusterGroupID))
 		return
@@ -295,7 +295,7 @@ func (r *ClusterGroupResource) ImportState(ctx context.Context, req resource.Imp
 			return
 		}
 
-		clusterGroupIDInt := utils.ParseInt32FromString(parsed.ID)
+		clusterGroupIDInt := utils.ParseIDFromString(parsed.ID)
 		if clusterGroupIDInt == 0 {
 			resp.Diagnostics.AddError("Invalid Cluster Group ID", fmt.Sprintf("Cluster Group ID must be a number, got: %s", parsed.ID))
 			return

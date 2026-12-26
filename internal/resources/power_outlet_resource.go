@@ -49,7 +49,7 @@ type PowerOutletResourceModel struct {
 	Name          types.String `tfsdk:"name"`
 	Label         types.String `tfsdk:"label"`
 	Type          types.String `tfsdk:"type"`
-	PowerPort     types.Int32  `tfsdk:"power_port"`
+	PowerPort     types.Int64  `tfsdk:"power_port"`
 	FeedLeg       types.String `tfsdk:"feed_leg"`
 	Description   types.String `tfsdk:"description"`
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
@@ -90,7 +90,7 @@ func (r *PowerOutletResource) Schema(ctx context.Context, req resource.SchemaReq
 				MarkdownDescription: "Power outlet type (e.g., `iec-60320-c13`, `nema-5-15r`, etc.).",
 				Optional:            true,
 			},
-			"power_port": schema.Int32Attribute{
+			"power_port": schema.Int64Attribute{
 				MarkdownDescription: "The power port ID that feeds this outlet.",
 				Optional:            true,
 			},
@@ -157,13 +157,13 @@ func (r *PowerOutletResource) Create(ctx context.Context, req resource.CreateReq
 	utils.ApplyLabel(apiReq, data.Label)
 
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		outletType := netbox.PatchedWritablePowerOutletRequestType(data.Type.ValueString())
+		outletType := netbox.PowerOutletTypeValue(data.Type.ValueString())
 		apiReq.SetType(outletType)
 	}
 
 	if !data.PowerPort.IsNull() && !data.PowerPort.IsUnknown() {
 		// Look up the power port to get its device and name
-		powerPortID := fmt.Sprintf("%d", data.PowerPort.ValueInt32())
+		powerPortID := fmt.Sprintf("%d", data.PowerPort.ValueInt64())
 		powerPortReq, ppDiags := lookup.LookupPowerPort(ctx, r.client, powerPortID)
 		resp.Diagnostics.Append(ppDiags...)
 		if resp.Diagnostics.HasError() {
@@ -173,7 +173,7 @@ func (r *PowerOutletResource) Create(ctx context.Context, req resource.CreateReq
 	}
 
 	if !data.FeedLeg.IsNull() && !data.FeedLeg.IsUnknown() {
-		feedLeg := netbox.PatchedWritablePowerOutletRequestFeedLeg(data.FeedLeg.ValueString())
+		feedLeg := netbox.PowerOutletFeedLegValue(data.FeedLeg.ValueString())
 		apiReq.SetFeedLeg(feedLeg)
 	}
 
@@ -309,7 +309,7 @@ func (r *PowerOutletResource) Update(ctx context.Context, req resource.UpdateReq
 	utils.ApplyLabel(apiReq, data.Label)
 
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		outletType := netbox.PatchedWritablePowerOutletRequestType(data.Type.ValueString())
+		outletType := netbox.PowerOutletTypeValue(data.Type.ValueString())
 		apiReq.SetType(outletType)
 	} else if data.Type.IsNull() {
 		// Clear the type by sending empty string
@@ -318,7 +318,7 @@ func (r *PowerOutletResource) Update(ctx context.Context, req resource.UpdateReq
 
 	if !data.PowerPort.IsNull() && !data.PowerPort.IsUnknown() {
 		// Look up the power port to get its device and name
-		powerPortID := fmt.Sprintf("%d", data.PowerPort.ValueInt32())
+		powerPortID := fmt.Sprintf("%d", data.PowerPort.ValueInt64())
 		powerPortReq, ppDiags := lookup.LookupPowerPort(ctx, r.client, powerPortID)
 		resp.Diagnostics.Append(ppDiags...)
 		if resp.Diagnostics.HasError() {
@@ -331,7 +331,7 @@ func (r *PowerOutletResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	if !data.FeedLeg.IsNull() && !data.FeedLeg.IsUnknown() {
-		feedLeg := netbox.PatchedWritablePowerOutletRequestFeedLeg(data.FeedLeg.ValueString())
+		feedLeg := netbox.PowerOutletFeedLegValue(data.FeedLeg.ValueString())
 		apiReq.SetFeedLeg(feedLeg)
 	} else if data.FeedLeg.IsNull() {
 		// Clear the feed leg by sending empty string
@@ -518,9 +518,9 @@ func (r *PowerOutletResource) mapResponseToModel(ctx context.Context, powerOutle
 
 	// Map power_port
 	if powerOutlet.PowerPort.IsSet() && powerOutlet.PowerPort.Get() != nil {
-		data.PowerPort = types.Int32Value(powerOutlet.PowerPort.Get().Id)
+		data.PowerPort = types.Int64Value(powerOutlet.PowerPort.Get().Id)
 	} else {
-		data.PowerPort = types.Int32Null()
+		data.PowerPort = types.Int64Null()
 	}
 
 	// Map feed_leg
