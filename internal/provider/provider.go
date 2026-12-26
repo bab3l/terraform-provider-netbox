@@ -11,6 +11,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/datasources"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -56,7 +57,7 @@ func (p *NetboxProvider) Schema(ctx context.Context, req provider.SchemaRequest,
 				Optional:            true,
 			},
 			"api_token": schema.StringAttribute{
-				MarkdownDescription: "The API token for authenticating with Netbox. Generate this token in your Netbox user profile. Can also be set via the `NETBOX_API_TOKEN` environment variable.",
+				MarkdownDescription: "The API token for authenticating with Netbox. Generate this token in your Netbox user profile. Both token versions work: v2 tokens (`nbt_<key>.<secret>`, NetBox 4.5 and later) and v1 tokens (40 characters), which NetBox deprecated in 4.6 and removes in 5.0. Can also be set via the `NETBOX_API_TOKEN` environment variable.",
 				Optional:            true,
 				Sensitive:           true,
 			},
@@ -138,11 +139,9 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	}
 
 	ctx = tflog.SetField(ctx, "netbox_server_url", serverURL)
-	ctx = tflog.SetField(ctx, "netbox_api_token", apiToken)
 	ctx = tflog.SetField(ctx, "netbox_insecure", insecure)
 	ctx = tflog.SetField(ctx, "netbox_request_timeout", timeoutSeconds)
 	ctx = tflog.SetField(ctx, "netbox_max_retries", maxRetries)
-	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "netbox_api_token")
 	tflog.Debug(ctx, "Creating Netbox client")
 
 	// Create a new Netbox client using go-netbox
@@ -153,9 +152,9 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		},
 	}
 
-	// Set up authentication
+	// Set up authentication. Never log the token or this header.
 	cfg.DefaultHeader = map[string]string{
-		"Authorization": "Token " + apiToken,
+		"Authorization": utils.AuthorizationHeader(apiToken),
 	}
 
 	cfg.UserAgent = fmt.Sprintf("terraform-provider-netbox/%s (NetBox %s)", p.version, netbox.NetBoxVersion)
@@ -170,6 +169,9 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 
 	client := netbox.NewAPIClient(cfg)
 	checkNetBoxVersion(ctx, client, &resp.Diagnostics)
+	if utils.IsV2Token(apiToken) && !netboxversion.Require(client, netboxversion.V2Tokens, path.Root("api_token"), &resp.Diagnostics) {
+		return
+	}
 	// Make the Netbox client available during DataSource and Resource
 	// type Configure methods.
 	resp.DataSourceData = client

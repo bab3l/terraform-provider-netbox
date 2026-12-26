@@ -28,6 +28,17 @@ All provider settings can also come from environment variables, which take effec
 | `request_timeout` | `NETBOX_REQUEST_TIMEOUT` | `60` seconds |
 | `max_retries` | `NETBOX_MAX_RETRIES` | `3` |
 
+### API token versions
+
+The provider accepts both versions of NetBox API token and recognises which one it was given:
+
+| Token | Looks like | NetBox versions |
+|-------|------------|-----------------|
+| v2 | `nbt_<key>.<secret>` | 4.5 and later |
+| v1 | 40 characters, no prefix | All 4.x; deprecated in 4.6, removed in 5.0 |
+
+On NetBox 4.5 and later, use a v2 token. NetBox shows it only once, when you create it; copy all of it, including `nbt_` and the part before the dot. The REST API returns the `key` and the secret (`token`) separately; join them as `nbt_<key>.<token>`. If NetBox can't create v2 tokens, its administrator needs to set [`API_TOKEN_PEPPERS`](https://netboxlabs.com/docs/netbox/configuration/required-parameters/#api_token_peppers).
+
 ## Supported NetBox Version
 
 This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://github.com/bab3l/go-netbox), which is generated from the NetBox 4.7 API schema, and its acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. When the provider connects to a NetBox outside the 4.1 series, it reports a warning, because later releases changed parts of the API this provider uses. Support for newer NetBox versions is planned.
@@ -62,7 +73,7 @@ provider "netbox" {
 
 ### Optional
 
-- `api_token` (String, Sensitive) The API token for authenticating with Netbox. Generate this token in your Netbox user profile. Can also be set via the `NETBOX_API_TOKEN` environment variable.
+- `api_token` (String, Sensitive) The API token for authenticating with Netbox. Generate this token in your Netbox user profile. Both token versions work: v2 tokens (`nbt_<key>.<secret>`, NetBox 4.5 and later) and v1 tokens (40 characters), which NetBox deprecated in 4.6 and removes in 5.0. Can also be set via the `NETBOX_API_TOKEN` environment variable.
 - `insecure` (Boolean) Whether to skip TLS certificate verification. Defaults to false. Can also be set via the `NETBOX_INSECURE` environment variable.
 - `max_retries` (Number) How many times to retry a request NetBox did not process: `429 Too Many Requests` for every request, and `502`, `503`, `504` or a connection error for reads, updates and deletes (creates and partial updates are not retried, because the first attempt may have been applied). Waits 1, 2, 4, ... seconds between attempts, or what `Retry-After` asks for. Defaults to 3; 0 disables retries. Can also be set via the `NETBOX_MAX_RETRIES` environment variable.
 - `request_timeout` (Number) Timeout in seconds for each request to the NetBox API, including reading the response. Defaults to 60. Can also be set via the `NETBOX_REQUEST_TIMEOUT` environment variable.

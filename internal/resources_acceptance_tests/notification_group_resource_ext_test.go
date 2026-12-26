@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -118,7 +119,7 @@ func (api netboxRawAPI) doJSON(ctx context.Context, method, path string, payload
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Token "+api.apiToken)
+	req.Header.Set("Authorization", utils.AuthorizationHeader(api.apiToken))
 	req.Header.Set("Accept", "application/json")
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
