@@ -126,8 +126,8 @@ func (d *VirtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		tflog.Debug(ctx, "Reading virtual machine by ID", map[string]interface{}{
 			"id": vmID,
 		})
-		var vmIDInt int64
-		if _, parseErr := fmt.Sscanf(vmID, "%d", &vmIDInt); parseErr != nil {
+		vmIDInt, parseErr := utils.ParseID(vmID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Virtual Machine ID",
 				fmt.Sprintf("Virtual Machine ID must be a number, got: %s", vmID),

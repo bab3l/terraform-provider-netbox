@@ -95,8 +95,8 @@ func (d *TenantDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
 		tenantID := data.ID.ValueString()
-		var tenantIDInt int64
-		if _, parseErr := fmt.Sscanf(tenantID, "%d", &tenantIDInt); parseErr != nil {
+		tenantIDInt, parseErr := utils.ParseID(tenantID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Tenant ID", "Tenant ID must be a number.")
 			return
 		}

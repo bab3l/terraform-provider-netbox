@@ -50,6 +50,7 @@ func TestAccCustomLinkResource_basic(t *testing.T) {
 }
 
 func TestAccCustomLinkResource_full(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 4, "B7: NetBox returns object_types in another order")
 	t.Parallel()
 
 	name := testutil.RandomName("cl")
