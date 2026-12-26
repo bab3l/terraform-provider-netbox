@@ -43,6 +43,12 @@ On NetBox 4.5 and later, use a v2 token. NetBox shows it only once, when you cre
 
 This provider supports **NetBox 4.1.11**. It is built on [go-netbox](https://github.com/bab3l/go-netbox), which is generated from the NetBox 4.7 API schema, and its acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. When the provider connects to a NetBox outside the 4.1 series, it reports a warning, because later releases changed parts of the API this provider uses. Support for newer NetBox versions is planned.
 
+## References to Other Objects
+
+Many attributes, such as `site` or `device_type`, accept the ID of an object, or its slug or name; each attribute's description says which. A value that is only digits is always read as an ID. Anything else is a slug or name, even if it starts with digits: `9200-switch` is a slug, not ID 9200.
+
+An object whose slug or name is only digits, such as a rack named `42`, must therefore be referenced by its ID: use `netbox_rack.example.id`, not `netbox_rack.example.name`.
+
 ## Timeouts and Retries
 
 Each API request times out after `request_timeout` seconds. Requests that NetBox did not process are retried up to `max_retries` times, waiting 1, 2, 4, ... seconds (at most 30) between attempts, or as long as a `Retry-After` header asks:
