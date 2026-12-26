@@ -55,14 +55,17 @@ resource "netbox_power_outlet" "test" {
   custom_fields = [
     {
       name  = "max_load_watts"
+      type  = "integer"
       value = "1200"
     },
     {
       name  = "breaker_size_amps"
+      type  = "integer"
       value = "15"
     },
     {
       name  = "metered"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -76,9 +79,9 @@ resource "netbox_power_outlet" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_power_outlet.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "max_load_watts:integer",
       "breaker_size_amps:integer",

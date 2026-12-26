@@ -14,14 +14,17 @@ resource "netbox_asn" "test" {
   custom_fields = [
     {
       name  = "asn_type"
+      type  = "text"
       value = "private"
     },
     {
       name  = "routing_policy"
+      type  = "text"
       value = "internal-only"
     },
     {
       name  = "contact_email"
+      type  = "text"
       value = "neteng@example.com"
     }
   ]
@@ -35,9 +38,9 @@ resource "netbox_asn" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_asn.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "asn_type:text",
       "routing_policy:text",

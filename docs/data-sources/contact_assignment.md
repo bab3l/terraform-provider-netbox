@@ -20,7 +20,7 @@ data "netbox_contact_assignment" "by_id" {
 
 # Use contact assignment data in other resources
 output "assignment_contact" {
-  value = data.netbox_contact_assignment.by_id.contact
+  value = data.netbox_contact_assignment.by_id.contact_name
 }
 
 output "assignment_object_type" {
@@ -32,7 +32,7 @@ output "assignment_object_id" {
 }
 
 output "assignment_role" {
-  value = data.netbox_contact_assignment.by_id.role
+  value = data.netbox_contact_assignment.by_id.role_name
 }
 
 output "assignment_priority" {

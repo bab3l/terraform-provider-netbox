@@ -54,10 +54,12 @@ resource "netbox_module_bay" "test" {
   custom_fields = [
     {
       name  = "bay_type"
+      type  = "text"
       value = "network-interface"
     },
     {
       name  = "supported_modules"
+      type  = "text"
       value = "SFP+, QSFP"
     }
   ]
@@ -71,9 +73,9 @@ resource "netbox_module_bay" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_module_bay.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "bay_type:text",
       "supported_modules:text",
