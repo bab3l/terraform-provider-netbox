@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -55,7 +56,7 @@ func (d *ServiceTemplateDataSource) Schema(ctx context.Context, req datasource.S
 		Attributes: map[string]schema.Attribute{
 			"id":       nbschema.DSIDAttribute("service template"),
 			"name":     nbschema.DSNameAttribute("service template"),
-			"protocol": nbschema.DSComputedStringAttribute("Protocol used by the service template (tcp, udp, sctp)."),
+			"protocol": nbschema.DSComputedStringAttribute("Protocol used by the service template (" + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ")."),
 			"ports": schema.ListAttribute{
 				MarkdownDescription: "List of port numbers the service template listens on.",
 				Computed:            true,

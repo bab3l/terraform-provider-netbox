@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -95,24 +96,19 @@ func (r *CableResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 				NestedObject:        terminationNestedObject,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Type of cable. Valid values: `cat3`, `cat5`, `cat5e`, `cat6`, `cat6a`, `cat7`, `cat7a`, `cat8`, `dac-active`, `dac-passive`, `mrj21-trunk`, `coaxial`, `mmf`, `mmf-om1`, `mmf-om2`, `mmf-om3`, `mmf-om4`, `mmf-om5`, `smf`, `smf-os1`, `smf-os2`, `aoc`, `usb`, `power`.",
+				MarkdownDescription: "Type of cable. Valid values: " + choices.List(netbox.AllowedCableTypeValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf(
-						"cat3", "cat5", "cat5e", "cat6", "cat6a", "cat7", "cat7a", "cat8",
-						"dac-active", "dac-passive", "mrj21-trunk", "coaxial",
-						"mmf", "mmf-om1", "mmf-om2", "mmf-om3", "mmf-om4", "mmf-om5",
-						"smf", "smf-os1", "smf-os2", "aoc", "usb", "power", "",
-					),
+					choices.OneOf(netbox.AllowedCableTypeValueEnumValues, ""),
 				},
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Connection status. Valid values: `connected`, `planned`, `decommissioning`. Defaults to `connected`.",
+				MarkdownDescription: "Connection status. Valid values: " + choices.List(netbox.AllowedCableStatusValueEnumValues) + ". Defaults to `connected`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("connected"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("connected", "planned", "decommissioning"),
+					choices.OneOf(netbox.AllowedCableStatusValueEnumValues),
 				},
 			},
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID of the tenant that owns this cable."),
@@ -132,10 +128,10 @@ func (r *CableResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 				},
 			},
 			"length_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for cable length. Valid values: `km`, `m`, `cm`, `mi`, `ft`, `in`.",
+				MarkdownDescription: "Unit for cable length. Valid values: " + choices.List(netbox.AllowedCableLengthUnitValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("km", "m", "cm", "mi", "ft", "in", ""),
+					choices.OneOf(netbox.AllowedCableLengthUnitValueEnumValues, ""),
 				},
 			},
 		},

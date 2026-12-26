@@ -10,6 +10,7 @@ import (
 	"sort"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -128,10 +129,10 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 				},
 			},
 			"duplex": schema.StringAttribute{
-				MarkdownDescription: "Duplex mode. Valid values: `half`, `full`, `auto`.",
+				MarkdownDescription: "Duplex mode. Valid values: " + choices.List(netbox.AllowedInterfaceDuplexValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("half", "full", "auto", ""),
+					choices.OneOf(netbox.AllowedInterfaceDuplexValueEnumValues, ""),
 				},
 			},
 			"wwn": schema.StringAttribute{
@@ -145,10 +146,10 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 				Default:             booldefault.StaticBool(false),
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "802.1Q mode. Valid values: `access`, `tagged`, `tagged-all`.",
+				MarkdownDescription: "802.1Q mode. Valid values: " + choices.List(netbox.AllowedInterfaceModeValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("access", "tagged", "tagged-all", ""),
+					choices.OneOf(netbox.AllowedInterfaceModeValueEnumValues, ""),
 				},
 			},
 			"untagged_vlan": nbschema.ReferenceAttributeWithDiffSuppress(

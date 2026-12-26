@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -81,7 +82,7 @@ func (r *JournalEntryResource) Schema(ctx context.Context, req resource.SchemaRe
 				},
 			},
 			"kind": schema.StringAttribute{
-				MarkdownDescription: "The kind/severity of the journal entry. Valid values: `info`, `success`, `warning`, `danger`. Defaults to `info`.",
+				MarkdownDescription: "The kind/severity of the journal entry. Valid values: " + choices.List(netbox.AllowedJournalEntryKindValueEnumValues) + ". Defaults to `info`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("info"),

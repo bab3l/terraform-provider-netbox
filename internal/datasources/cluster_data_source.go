@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -59,7 +60,7 @@ func (d *ClusterDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"name":          nbschema.DSNameAttribute("cluster"),
 			"type":          nbschema.DSComputedStringAttribute("The cluster type (e.g., 'VMware vSphere', 'Proxmox')."),
 			"group":         nbschema.DSComputedStringAttribute("The cluster group this cluster belongs to."),
-			"status":        nbschema.DSComputedStringAttribute("The status of the cluster (planned, staging, active, decommissioning, offline)."),
+			"status":        nbschema.DSComputedStringAttribute("The status of the cluster (" + choices.List(netbox.AllowedClusterStatusValueEnumValues) + ")."),
 			"tenant":        nbschema.DSComputedStringAttribute("The tenant this cluster is assigned to."),
 			"site":          nbschema.DSComputedStringAttribute("The site where this cluster is located."),
 			"description":   nbschema.DSComputedStringAttribute("Detailed description of the cluster."),

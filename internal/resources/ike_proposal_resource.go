@@ -9,10 +9,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -82,35 +81,35 @@ func (r *IKEProposalResource) Schema(ctx context.Context, req resource.SchemaReq
 			},
 			"description": nbschema.DescriptionAttribute("IKE proposal"),
 			"authentication_method": schema.StringAttribute{
-				MarkdownDescription: "The authentication method for the IKE proposal. Required. Valid values: `preshared-keys`, `certificates`, `rsa-signatures`, `dsa-signatures`.",
+				MarkdownDescription: "The authentication method for the IKE proposal. Required. Valid values: " + choices.List(netbox.AllowedIKEProposalAuthenticationMethodValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("preshared-keys", "certificates", "rsa-signatures", "dsa-signatures"),
+					choices.OneOf(netbox.AllowedIKEProposalAuthenticationMethodValueEnumValues),
 				},
 			},
 			"encryption_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The encryption algorithm for the IKE proposal. Required. Valid values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.",
+				MarkdownDescription: "The encryption algorithm for the IKE proposal. Required. Valid values: " + choices.List(netbox.AllowedIKEProposalEncryptionAlgorithmValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("aes-128-cbc", "aes-128-gcm", "aes-192-cbc", "aes-192-gcm", "aes-256-cbc", "aes-256-gcm", "3des-cbc", "des-cbc"),
+					choices.OneOf(netbox.AllowedIKEProposalEncryptionAlgorithmValueEnumValues),
 				},
 			},
 			"authentication_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`.",
+				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: " + choices.List(netbox.AllowedIKEProposalAuthenticationAlgorithmValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 				Validators: []validator.String{
-					stringvalidator.OneOf("hmac-sha1", "hmac-sha256", "hmac-sha384", "hmac-sha512", "hmac-md5"),
+					choices.OneOf(netbox.AllowedIKEProposalAuthenticationAlgorithmValueEnumValues),
 				},
 			},
 			"group": schema.Int64Attribute{
-				MarkdownDescription: "The Diffie-Hellman group for the IKE proposal. Required. Valid values: 1, 2, 5, 14-34.",
+				MarkdownDescription: "The Diffie-Hellman group for the IKE proposal. Required. Valid values: " + choices.Ranges(netbox.AllowedIKEProposalGroupValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.Int64{
-					int64validator.OneOf(1, 2, 5, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34),
+					choices.Int64OneOf(netbox.AllowedIKEProposalGroupValueEnumValues),
 				},
 			},
 			"sa_lifetime": schema.Int64Attribute{

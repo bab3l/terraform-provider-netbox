@@ -10,13 +10,13 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -107,10 +107,10 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"face": schema.StringAttribute{
-				MarkdownDescription: "Which face of the rack the device is mounted on. Valid values: 'front', 'rear'.",
+				MarkdownDescription: "Which face of the rack the device is mounted on. Valid values: " + choices.List(netbox.AllowedDeviceFaceValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("front", "rear", ""),
+					choices.OneOf(netbox.AllowedDeviceFaceValueEnumValues, ""),
 				},
 			},
 			"latitude": schema.Float64Attribute{
@@ -128,19 +128,19 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the device. Valid values: 'offline', 'active', 'planned', 'staged', 'failed', 'inventory', 'decommissioning'.",
+				MarkdownDescription: "Operational status of the device. Valid values: " + choices.List(netbox.AllowedDeviceStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
 				Validators: []validator.String{
-					stringvalidator.OneOf("offline", "active", "planned", "staged", "failed", "inventory", "decommissioning"),
+					choices.OneOf(netbox.AllowedDeviceStatusValueEnumValues),
 				},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the device. Valid values: 'front-to-rear', 'rear-to-front', 'left-to-right', 'right-to-left', 'side-to-rear', 'passive', 'mixed'.",
+				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.List(netbox.AllowedDeviceAirflowValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("front-to-rear", "rear-to-front", "left-to-right", "right-to-left", "side-to-rear", "passive", "mixed", ""),
+					choices.OneOf(netbox.AllowedDeviceAirflowValueEnumValues, ""),
 				},
 			},
 			"vc_position": schema.Int64Attribute{

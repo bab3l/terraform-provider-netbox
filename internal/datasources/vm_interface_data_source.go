@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -73,7 +74,7 @@ func (d *VMInterfaceDataSource) Schema(ctx context.Context, req datasource.Schem
 			"mac_address":   nbschema.DSComputedStringAttribute("The MAC address of the interface."),
 			"description":   nbschema.DSComputedStringAttribute("Detailed description of the VM interface."),
 			"display_name":  nbschema.DSComputedStringAttribute("Display name for the VM interface."),
-			"mode":          nbschema.DSComputedStringAttribute("The 802.1Q mode of the interface (access, tagged, tagged-all)."),
+			"mode":          nbschema.DSComputedStringAttribute("The 802.1Q mode of the interface (" + choices.List(netbox.AllowedVMInterfaceModeValueEnumValues) + ")."),
 			"parent":        nbschema.DSComputedStringAttribute("The parent interface (for sub-interfaces)."),
 			"bridge":        nbschema.DSComputedStringAttribute("The bridge interface this interface belongs to."),
 			"untagged_vlan": nbschema.DSComputedStringAttribute("The untagged VLAN assigned to this interface."),

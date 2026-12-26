@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -105,7 +106,7 @@ func (d *PrefixDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the prefix (container, active, reserved, deprecated).",
+				MarkdownDescription: "The status of the prefix (" + choices.List(netbox.AllowedPrefixStatusValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"role": schema.StringAttribute{

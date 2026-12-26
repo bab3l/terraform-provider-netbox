@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -70,11 +71,11 @@ func (d *IKEPolicyDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			},
 			"version": schema.Int64Attribute{
-				MarkdownDescription: "The IKE version. Values: `1` (IKEv1), `2` (IKEv2).",
+				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The IKE negotiation mode. Values: `aggressive`, `main`. Only applicable for IKEv1.",
+				MarkdownDescription: "The IKE negotiation mode. Values: " + choices.List(netbox.AllowedIKEPolicyModeValueEnumValues) + ". Only applicable for IKEv1.",
 				Computed:            true,
 			},
 			"proposals": schema.ListAttribute{

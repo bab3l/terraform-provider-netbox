@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -108,7 +109,7 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 				},
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`.",
+				MarkdownDescription: "The 802.1Q mode of the interface. Valid values are: " + choices.List(netbox.AllowedVMInterfaceModeValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"parent": nbschema.ReferenceAttributeWithDiffSuppress(

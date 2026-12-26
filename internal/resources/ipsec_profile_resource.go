@@ -9,9 +9,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -78,10 +78,10 @@ func (r *IPSecProfileResource) Schema(ctx context.Context, req resource.SchemaRe
 			},
 			"description": nbschema.DescriptionAttribute("IPSec profile"),
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The IPSec mode. Required. Valid values: `esp` (Encapsulating Security Payload), `ah` (Authentication Header).",
+				MarkdownDescription: "The IPSec mode: Encapsulating Security Payload (ESP) or Authentication Header (AH). Required. Valid values: " + choices.List(netbox.AllowedIPSecProfileModeValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("esp", "ah"),
+					choices.OneOf(netbox.AllowedIPSecProfileModeValueEnumValues),
 				},
 			},
 			"ike_policy": schema.StringAttribute{

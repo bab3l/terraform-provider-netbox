@@ -6,9 +6,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -97,15 +97,11 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 			},
 			"button_class": schema.StringAttribute{
-				MarkdownDescription: "CSS class for the button. Valid values: `default`, `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `gray`, `black`, `white`, `ghost-dark`.",
+				MarkdownDescription: "CSS class for the button. Valid values: " + choices.List(netbox.AllowedCustomLinkButtonClassValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf(
-						"default", "blue", "indigo", "purple", "pink", "red",
-						"orange", "yellow", "green", "teal", "cyan", "gray",
-						"black", "white", "ghost-dark",
-					),
+					choices.OneOf(netbox.AllowedCustomLinkButtonClassValueEnumValues),
 				},
 			},
 			"new_window": schema.BoolAttribute{

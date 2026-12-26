@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -85,7 +86,7 @@ func (r *ModuleResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				"The module type (ID or model name).",
 			),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`.",
+				MarkdownDescription: "Operational status. Valid values: " + choices.List(netbox.AllowedModuleStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 			},

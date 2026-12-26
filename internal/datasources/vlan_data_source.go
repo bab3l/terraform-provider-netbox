@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
@@ -106,7 +107,7 @@ func (d *VLANDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the VLAN (active, reserved, deprecated).",
+				MarkdownDescription: "The status of the VLAN (" + choices.List(netbox.AllowedVLANStatusValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"role": schema.StringAttribute{

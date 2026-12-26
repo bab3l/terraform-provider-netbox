@@ -9,6 +9,7 @@ package schema
 import (
 	"regexp"
 
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -164,53 +165,16 @@ func IDOnlyReferenceAttribute(targetResource string, description string) schema.
 	}
 }
 
-// StatusAttribute returns a status enum attribute with the given valid values.
-// The first value in the list is used as the default.
-func StatusAttribute(validValues []string, description string) schema.StringAttribute {
-	defaultValue := "active"
-	if len(validValues) > 0 {
-		// Find "active" in list, or use first value
-		for _, v := range validValues {
-			if v == "active" {
-				defaultValue = v
-				break
-			}
-		}
-		if defaultValue == "" {
-			defaultValue = validValues[0]
-		}
-	}
+// StatusAttribute returns a status attribute that accepts the allowed values and
+// defaults to "active".
+func StatusAttribute[T choices.Value](allowed []T, description string) schema.StringAttribute {
 	return schema.StringAttribute{
 		MarkdownDescription: description,
 		Optional:            true,
 		Computed:            true,
-		Default:             stringdefault.StaticString(defaultValue),
+		Default:             stringdefault.StaticString("active"),
 		Validators: []validator.String{
-			stringvalidator.OneOf(validValues...),
-		},
-	}
-}
-
-// EnumAttribute returns an optional enum attribute with the given valid values.
-func EnumAttribute(description string, validValues []string) schema.StringAttribute {
-	// Allow empty string for optional clearing
-	valuesWithEmpty := append([]string{""}, validValues...)
-	return schema.StringAttribute{
-		MarkdownDescription: description,
-		Optional:            true,
-		Validators: []validator.String{
-			stringvalidator.OneOf(valuesWithEmpty...),
-		},
-	}
-}
-
-// RequiredEnumAttribute returns a required enum attribute with the given valid values.
-func RequiredEnumAttribute(description string, validValues []string) schema.StringAttribute {
-	return schema.StringAttribute{
-		MarkdownDescription: description,
-		Required:            true,
-		Validators: []validator.String{
-			stringvalidator.OneOf(validValues...),
+			choices.OneOf(allowed),
 		},
 	}
 }

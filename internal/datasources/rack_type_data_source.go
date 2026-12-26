@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -120,7 +121,7 @@ func (d *RackTypeDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				Computed:            true,
 			},
 			"outer_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for outer dimensions (mm or in).",
+				MarkdownDescription: "Unit for outer dimensions (" + choices.List(netbox.AllowedRackTypeOuterUnitValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"weight": schema.Float64Attribute{

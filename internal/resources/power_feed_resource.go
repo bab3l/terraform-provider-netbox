@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -88,25 +89,25 @@ func (r *PowerFeedResource) Schema(ctx context.Context, req resource.SchemaReque
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Status of the power feed. Valid values: `offline`, `active`, `planned`, `failed`. Default: `active`.",
+				MarkdownDescription: "Status of the power feed. Valid values: " + choices.List(netbox.AllowedPowerFeedStatusValueEnumValues) + ". Default: `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Type of the power feed. Valid values: `primary`, `redundant`. Default: `primary`.",
+				MarkdownDescription: "Type of the power feed. Valid values: " + choices.List(netbox.AllowedPowerFeedTypeValueEnumValues) + ". Default: `primary`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("primary"),
 			},
 			"supply": schema.StringAttribute{
-				MarkdownDescription: "Supply type. Valid values: `ac`, `dc`. Default: `ac`.",
+				MarkdownDescription: "Supply type. Valid values: " + choices.List(netbox.AllowedPowerFeedSupplyValueEnumValues) + ". Default: `ac`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("ac"),
 			},
 			"phase": schema.StringAttribute{
-				MarkdownDescription: "Phase type. Valid values: `single-phase`, `three-phase`. Default: `single-phase`.",
+				MarkdownDescription: "Phase type. Valid values: " + choices.List(netbox.AllowedPowerFeedPhaseValueEnumValues) + ". Default: `single-phase`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("single-phase"),
