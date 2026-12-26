@@ -45,9 +45,9 @@ import {
 ### Optional
 
 - `description` (String) Description of the module bay template.
-- `device_type` (String) The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required.
+- `device_type` (String) The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.
 - `label` (String) Physical label of the module bay template.
-- `module_type` (String) The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required.
+- `module_type` (String) The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.
 - `position` (String) Identifier to reference when renaming installed components.
 
 ### Read-Only
