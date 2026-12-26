@@ -111,7 +111,7 @@ func (h *CreateErrorHandler) handleDuplicateError(
 		fmt.Fprintf(&sb, "To import the existing resource, find it in Netbox by slug \"%s\",\n", h.SlugValue)
 		sb.WriteString("get its ID, and then run:\n\n")
 		fmt.Fprintf(&sb, "  terraform import %s <ID>\n\n", resourcePath)
-		sb.WriteString("Or use the Netbox API to find the ID:\n\n")
+		sb.WriteString("Or use the Netbox API to find the ID (for a v2 token, nbt_..., write Bearer instead of Token):\n\n")
 		sb.WriteString("  curl -H \"Authorization: Token $NETBOX_API_TOKEN\" \\\n")
 		fmt.Fprintf(&sb, "       \"$NETBOX_SERVER_URL/api/%s/?slug=%s\"\n", getAPIPath(h.ResourceType), h.SlugValue)
 	}

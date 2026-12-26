@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -43,7 +44,7 @@ func GetSharedClient() (*netbox.APIClient, error) {
 		}
 
 		cfg.DefaultHeader = map[string]string{
-			"Authorization": "Token " + apiToken,
+			"Authorization": utils.AuthorizationHeader(apiToken),
 		}
 
 		sharedClient = netbox.NewAPIClient(cfg)
