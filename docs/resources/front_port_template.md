@@ -32,11 +32,17 @@ resource "netbox_rear_port_template" "test" {
 }
 
 resource "netbox_front_port_template" "test" {
-  name               = "Front Port Template"
-  device_type        = netbox_device_type.test.id
-  type               = "8p8c"
-  rear_port          = netbox_rear_port_template.test.id
-  rear_port_position = 1
+  name        = "Front Port Template"
+  device_type = netbox_device_type.test.id
+  type        = "8p8c"
+
+  rear_ports = [
+    {
+      position           = 1
+      rear_port          = netbox_rear_port_template.test.id
+      rear_port_position = 1
+    }
+  ]
 
   # Partial custom fields management
   # Only specified custom fields are managed, others preserved
@@ -72,7 +78,6 @@ import {
 ### Required
 
 - `name` (String) The name of the front port template. Use {module} as a substitution for the module bay position when attached to a module type.
-- `rear_port` (String) The name of the rear port template on the same device type or module type that this front port maps to.
 - `type` (String) The type of front port (e.g., `8p8c`, `8p6c`, `110-punch`, `bnc`, `f`, `n`, `mrj21`, `fc`, `lc`, `lc-pc`, `lc-upc`, `lc-apc`, `lsh`, `lsh-pc`, `lsh-upc`, `lsh-apc`, `mpo`, `mtrj`, `sc`, `sc-pc`, `sc-upc`, `sc-apc`, `st`, `cs`, `sn`, `sma-905`, `sma-906`, `splice`, `other`).
 
 ### Optional
@@ -82,11 +87,23 @@ import {
 - `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `label` (String) Physical label of the front port template.
 - `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
-- `rear_port_position` (Number) Position on the rear port that this front port maps to (1-1024). Default is 1.
+- `positions` (Number) Number of positions on the front port (1-1024). If not set, it is raised to the highest position in `rear_ports` when needed, and otherwise left as it is in NetBox (1 for a new port). Conflicts with `rear_port`. More than 1 requires NetBox 4.5 or later.
+- `rear_port` (String, Deprecated) The rear port template that this front port template maps to (ID or name). It must belong to the same device type or module type. Works only while the front port has exactly one mapping. Exactly one of `rear_port` and `rear_ports` is required.
+- `rear_port_position` (Number, Deprecated) Position on the rear port that `rear_port` maps to (1-1024). Default is 1. Conflicts with `rear_ports`.
+- `rear_ports` (Attributes Set) The rear port positions that the positions of this front port map to. Exactly one of `rear_port` and `rear_ports` is required. Before NetBox 4.5 it must be a single mapping with `position = 1`; several mappings, other positions or an empty set (no mapping) require NetBox 4.5 or later. (see [below for nested schema](#nestedatt--rear_ports))
 
 ### Read-Only
 
 - `id` (Number) The unique numeric ID of the front port template.
+
+<a id="nestedatt--rear_ports"></a>
+### Nested Schema for `rear_ports`
+
+Required:
+
+- `position` (Number) Position on the front port (1-1024). Each position can be mapped once.
+- `rear_port` (String) The rear port template that this front port template maps to (ID or name). It must belong to the same device type or module type.
+- `rear_port_position` (Number) Position on the rear port (1-1024).
 
 ## Import
 

@@ -29,14 +29,17 @@ resource "netbox_provider_account" "test" {
   custom_fields = [
     {
       name  = "account_manager"
+      type  = "text"
       value = "John Doe"
     },
     {
       name  = "billing_contact"
+      type  = "text"
       value = "billing@example.com"
     },
     {
       name  = "annual_spend"
+      type  = "integer"
       value = "250000"
     }
   ]
@@ -50,9 +53,9 @@ resource "netbox_provider_account" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_provider_account.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "account_manager:text",
       "billing_contact:text",

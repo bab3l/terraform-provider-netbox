@@ -10,13 +10,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
-// These lookups resolve references that are written as an ID or a name. Only a
-// value that is a number as a whole is taken for an ID.
+// These lookups resolve references that are written as an ID or a name; see
+// utils.ParseReferenceID.
 
 // LookupProviderNetwork looks up a Provider Network by ID or name.
 func LookupProviderNetwork(ctx context.Context, client *netbox.APIClient, value string) (*int64, diag.Diagnostics) {
 	const resourceName = "Provider Network"
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		network, resp, err := client.CircuitsAPI.CircuitsProviderNetworksRetrieve(ctx, id).Execute()
 		return retrievedID(resourceName, id, network, resp, err)
 	}
@@ -28,7 +28,7 @@ func LookupProviderNetwork(ctx context.Context, client *netbox.APIClient, value 
 // a device type or module type (either may be nil).
 func LookupRearPortTemplate(ctx context.Context, client *netbox.APIClient, value string, deviceTypeID, moduleTypeID *int64) (*int64, diag.Diagnostics) {
 	const resourceName = "Rear Port Template"
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		template, resp, err := client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, id).Execute()
 		return retrievedID(resourceName, id, template, resp, err)
 	}

@@ -9,14 +9,17 @@ resource "netbox_rack_role" "test" {
   custom_fields = [
     {
       name  = "role_type"
+      type  = "text"
       value = "compute"
     },
     {
       name  = "equipment_category"
+      type  = "text"
       value = "servers"
     },
     {
       name  = "redundancy_level"
+      type  = "text"
       value = "n+1"
     }
   ]
@@ -30,9 +33,9 @@ resource "netbox_rack_role" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rack_role.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "role_type:text",
       "equipment_category:text",

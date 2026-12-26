@@ -49,14 +49,6 @@ output "vlan_group_scope_id" {
   value = data.netbox_vlan_group.by_id.scope_id
 }
 
-output "vlan_group_min_vid" {
-  value = data.netbox_vlan_group.by_slug.min_vid
-}
-
-output "vlan_group_max_vid" {
-  value = data.netbox_vlan_group.by_slug.max_vid
-}
-
 # Access all custom fields
 output "vlan_group_custom_fields" {
   value       = data.netbox_vlan_group.by_id.custom_fields

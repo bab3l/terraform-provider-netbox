@@ -49,10 +49,6 @@ output "site_facility" {
   value = data.netbox_site.by_id.facility
 }
 
-output "site_time_zone" {
-  value = data.netbox_site.by_name.time_zone
-}
-
 # Access all custom fields
 output "site_custom_fields" {
   value       = data.netbox_site.by_id.custom_fields

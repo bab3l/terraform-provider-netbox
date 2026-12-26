@@ -14,14 +14,17 @@ resource "netbox_aggregate" "test" {
   custom_fields = [
     {
       name  = "allocation_type"
+      type  = "text"
       value = "internal-use"
     },
     {
       name  = "allocation_date"
+      type  = "date"
       value = "2024-01-15"
     },
     {
       name  = "utilization_threshold"
+      type  = "integer"
       value = "80"
     }
   ]
@@ -35,9 +38,9 @@ resource "netbox_aggregate" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_aggregate.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "allocation_type:text",
       "allocation_date:date",

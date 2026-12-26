@@ -327,7 +327,7 @@ func applyDevicePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, pa
 }
 
 func resolveDeviceID(ctx context.Context, client *netbox.APIClient, value string) (int64, diag.Diagnostics) {
-	if id, err := utils.ParseID(value); err == nil {
+	if id, ok := utils.ParseReferenceID(value); ok {
 		return id, nil
 	}
 	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.DeviceLookupConfig(client), func(d *netbox.Device) int64 {

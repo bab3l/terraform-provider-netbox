@@ -8,14 +8,17 @@ resource "netbox_virtual_chassis" "test" {
   custom_fields = [
     {
       name  = "stack_protocol"
+      type  = "text"
       value = "VSS"
     },
     {
       name  = "stack_priority"
+      type  = "integer"
       value = "150"
     },
     {
       name  = "member_count"
+      type  = "integer"
       value = "4"
     }
   ]
@@ -29,9 +32,9 @@ resource "netbox_virtual_chassis" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_virtual_chassis.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "stack_protocol:text",
       "stack_priority:integer",

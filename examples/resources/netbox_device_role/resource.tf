@@ -16,14 +16,17 @@ resource "netbox_device_role" "test" {
   custom_fields = [
     {
       name  = "role_category"
+      type  = "text"
       value = "network"
     },
     {
       name  = "support_tier"
+      type  = "text"
       value = "tier-1"
     },
     {
       name  = "monitoring_profile"
+      type  = "text"
       value = "network-devices"
     }
   ]
@@ -37,9 +40,9 @@ resource "netbox_device_role" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_device_role.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "role_category:text",
       "support_tier:text",

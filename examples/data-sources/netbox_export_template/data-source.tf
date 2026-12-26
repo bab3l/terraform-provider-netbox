@@ -24,11 +24,6 @@ output "export_template_description" {
   description = "Description of the export template"
 }
 
-output "export_template_content_type" {
-  value       = data.netbox_export_template.by_name.content_type
-  description = "The content type this template exports (e.g., devices, sites)"
-}
-
 output "export_template_object_types" {
   value       = data.netbox_export_template.by_name.object_types
   description = "List of object types this template can export"

@@ -9,14 +9,17 @@ resource "netbox_service_template" "test" {
   custom_fields = [
     {
       name  = "default_monitoring"
+      type  = "boolean"
       value = "true"
     },
     {
       name  = "standard_port"
+      type  = "integer"
       value = "22"
     },
     {
       name  = "security_category"
+      type  = "text"
       value = "remote-access"
     }
   ]
@@ -31,9 +34,9 @@ resource "netbox_service_template" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_service_template.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "default_monitoring:boolean",
       "standard_port:integer",

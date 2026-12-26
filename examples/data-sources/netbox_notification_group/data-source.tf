@@ -3,11 +3,6 @@ data "netbox_notification_group" "by_id" {
   id = "1"
 }
 
-# Look up a notification group by name
-data "netbox_notification_group" "by_name" {
-  name = "Administrators"
-}
-
 # Individual attribute outputs
 output "notification_group_id" {
   value       = data.netbox_notification_group.by_id.id
@@ -15,22 +10,22 @@ output "notification_group_id" {
 }
 
 output "notification_group_name" {
-  value       = data.netbox_notification_group.by_name.name
+  value       = data.netbox_notification_group.by_id.name
   description = "The name of the notification group"
 }
 
 output "notification_group_description" {
-  value       = data.netbox_notification_group.by_name.description
+  value       = data.netbox_notification_group.by_id.description
   description = "Description of the notification group"
 }
 
 output "notification_group_group_ids" {
-  value       = data.netbox_notification_group.by_name.group_ids
+  value       = data.netbox_notification_group.by_id.group_ids
   description = "List of user group IDs in this notification group"
 }
 
 output "notification_group_user_ids" {
-  value       = data.netbox_notification_group.by_name.user_ids
+  value       = data.netbox_notification_group.by_id.user_ids
   description = "List of user IDs in this notification group"
 }
 

@@ -34,14 +34,17 @@ resource "netbox_power_feed" "test" {
   custom_fields = [
     {
       name  = "circuit_id"
+      type  = "text"
       value = "FEED-001-A"
     },
     {
       name  = "upstream_breaker"
+      type  = "text"
       value = "32A-BREAKER-12"
     },
     {
       name  = "redundant_feed"
+      type  = "text"
       value = "FEED-001-B"
     }
   ]
@@ -55,9 +58,9 @@ resource "netbox_power_feed" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_power_feed.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "circuit_id:text",
       "upstream_breaker:text",

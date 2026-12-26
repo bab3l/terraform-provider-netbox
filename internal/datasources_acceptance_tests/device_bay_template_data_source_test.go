@@ -172,3 +172,53 @@ data "netbox_device_bay_template" "test" {
 }
 `, manufacturerName, manufacturerSlug, deviceTypeName, deviceTypeSlug, name)
 }
+
+// Two device types have a template of the same name; the slug picks one.
+func TestAccDeviceBayTemplateDataSource_byNameAndDeviceTypeSlug(t *testing.T) {
+	t.Parallel()
+
+	name := testutil.RandomSlug("tf-test-dbt-ds-slug")
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterDeviceTypeCleanup(name + "-0")
+	cleanup.RegisterDeviceTypeCleanup(name + "-1")
+	cleanup.RegisterManufacturerCleanup(name)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "netbox_manufacturer" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_device_type" "test" {
+  count          = 2
+  model          = "%[1]s-${count.index}"
+  slug           = "%[1]s-${count.index}"
+  manufacturer   = netbox_manufacturer.test.id
+  subdevice_role = "parent"
+}
+
+resource "netbox_device_bay_template" "test" {
+  count       = 2
+  device_type = netbox_device_type.test[count.index].id
+  name        = %[1]q
+}
+
+data "netbox_device_bay_template" "test" {
+  name        = %[1]q
+  device_type = netbox_device_type.test[1].slug
+  depends_on  = [netbox_device_bay_template.test]
+}
+`, name),
+				Check: resource.TestCheckResourceAttrPair(
+					"data.netbox_device_bay_template.test", "id",
+					`netbox_device_bay_template.test.1`, "id",
+				),
+			},
+		},
+	})
+}

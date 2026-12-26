@@ -33,8 +33,8 @@ func TestFrontPortTemplateResourceSchema(t *testing.T) {
 	}
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, testutil.SchemaValidation{
-		Required: []string{"name", "type", "rear_port"},
-		Optional: []string{"device_type", "module_type", "label", "color", "rear_port_position", "description"},
+		Required: []string{"name", "type"},
+		Optional: []string{"device_type", "module_type", "label", "color", "rear_port", "rear_port_position", "rear_ports", "positions", "description"},
 		Computed: []string{"id"},
 	})
 }

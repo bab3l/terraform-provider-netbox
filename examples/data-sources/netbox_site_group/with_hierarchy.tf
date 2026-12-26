@@ -20,10 +20,7 @@ resource "netbox_site_group" "regional_group" {
   description = "Sites located in North America"
 
   tags = [
-    {
-      name = "region"
-      slug = "region"
-    }
+    "region",
   ]
 
   custom_fields = [
@@ -43,10 +40,7 @@ resource "netbox_site_group" "country_group" {
   description = "Sites located in the United States"
 
   tags = [
-    {
-      name = "country"
-      slug = "country"
-    }
+    "country",
   ]
 
   custom_fields = [
