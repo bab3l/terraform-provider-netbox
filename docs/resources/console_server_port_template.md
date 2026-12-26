@@ -67,9 +67,9 @@ import {
 ### Optional
 
 - `description` (String) Description of the console server port template.
-- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified.
+- `device_type` (String) The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `label` (String) Physical label of the console server port template.
-- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified.
+- `module_type` (String) The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.
 - `type` (String) The type of console server port (e.g., de-9, db-25, rj-45, usb-a, usb-b, usb-c, usb-mini-a, usb-mini-b, usb-micro-a, usb-micro-b, usb-micro-ab, other).
 
 ### Read-Only

@@ -156,7 +156,7 @@ func (d *DeviceBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 			)
 			return
 		}
-		listReq = listReq.DeviceId([]int32{deviceID})
+		listReq = listReq.DeviceId([]int64{deviceID})
 		listResp, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {

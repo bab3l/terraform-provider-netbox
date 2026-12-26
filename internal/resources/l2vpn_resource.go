@@ -153,7 +153,7 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 	l2vpnRequest := netbox.NewWritableL2VPNRequest(
 		data.Name.ValueString(),
 		data.Slug.ValueString(),
-		netbox.BriefL2VPNTypeValue(data.Type.ValueString()),
+		netbox.L2VPNTypeValue(data.Type.ValueString()),
 	)
 
 	// Set optional fields
@@ -181,7 +181,7 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		l2vpnRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		l2vpnRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	}
 
 	// Handle import targets
@@ -192,9 +192,9 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		var importTargets []int32
+		var importTargets []int64
 		for _, idStr := range targetIDs {
-			var id int32
+			var id int64
 			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
 				importTargets = append(importTargets, id)
 			}
@@ -210,9 +210,9 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		var exportTargets []int32
+		var exportTargets []int64
 		for _, idStr := range targetIDs {
-			var id int32
+			var id int64
 			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
 				exportTargets = append(exportTargets, id)
 			}
@@ -263,7 +263,7 @@ func (r *L2VPNResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -310,7 +310,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -323,7 +323,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	l2vpnRequest := netbox.NewWritableL2VPNRequest(
 		data.Name.ValueString(),
 		data.Slug.ValueString(),
-		netbox.BriefL2VPNTypeValue(data.Type.ValueString()),
+		netbox.L2VPNTypeValue(data.Type.ValueString()),
 	)
 
 	// Set optional fields
@@ -353,7 +353,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		l2vpnRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		l2vpnRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		l2vpnRequest.SetTenantNil()
 	}
@@ -366,16 +366,16 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		var importTargets []int32
+		var importTargets []int64
 		for _, idStr := range targetIDs {
-			var id int32
+			var id int64
 			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
 				importTargets = append(importTargets, id)
 			}
 		}
 		l2vpnRequest.ImportTargets = importTargets
 	} else {
-		l2vpnRequest.ImportTargets = []int32{}
+		l2vpnRequest.ImportTargets = []int64{}
 	}
 
 	// Handle export targets
@@ -386,16 +386,16 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		var exportTargets []int32
+		var exportTargets []int64
 		for _, idStr := range targetIDs {
-			var id int32
+			var id int64
 			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
 				exportTargets = append(exportTargets, id)
 			}
 		}
 		l2vpnRequest.ExportTargets = exportTargets
 	} else {
-		l2vpnRequest.ExportTargets = []int32{}
+		l2vpnRequest.ExportTargets = []int64{}
 	}
 	tflog.Debug(ctx, "Updating L2VPN", map[string]interface{}{
 		"id":   idInt,
@@ -436,7 +436,7 @@ func (r *L2VPNResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -577,9 +577,8 @@ func (r *L2VPNResource) mapResponseToState(ctx context.Context, l2vpn *netbox.L2
 	data.Slug = types.StringValue(l2vpn.GetSlug())
 
 	// Type
-	if l2vpn.HasType() {
-		typeObj := l2vpn.GetType()
-		data.Type = types.StringValue(string(typeObj.GetValue()))
+	if l2vpnType := l2vpn.Type.GetValue(); l2vpnType != "" {
+		data.Type = types.StringValue(string(l2vpnType))
 	}
 
 	// Identifier

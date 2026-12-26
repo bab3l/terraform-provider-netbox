@@ -155,7 +155,7 @@ func (r *VirtualDeviceContextResource) Create(ctx context.Context, req resource.
 	}
 
 	// Build request
-	status := netbox.PatchedWritableVirtualDeviceContextRequestStatus(data.Status.ValueString())
+	status := netbox.VirtualDeviceContextStatusValue(data.Status.ValueString())
 	apiReq := netbox.NewWritableVirtualDeviceContextRequest(data.Name.ValueString(), *device, status)
 
 	// Set optional fields
@@ -247,7 +247,7 @@ func (r *VirtualDeviceContextResource) Read(ctx context.Context, req resource.Re
 	originalCustomFields := data.CustomFields
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -307,7 +307,7 @@ func (r *VirtualDeviceContextResource) Update(ctx context.Context, req resource.
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -325,7 +325,7 @@ func (r *VirtualDeviceContextResource) Update(ctx context.Context, req resource.
 	}
 
 	// Build request
-	status := netbox.PatchedWritableVirtualDeviceContextRequestStatus(plan.Status.ValueString())
+	status := netbox.VirtualDeviceContextStatusValue(plan.Status.ValueString())
 	apiReq := netbox.NewWritableVirtualDeviceContextRequest(plan.Name.ValueString(), *device, status)
 
 	// Set optional fields
@@ -437,7 +437,7 @@ func (r *VirtualDeviceContextResource) Delete(ctx context.Context, req resource.
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -477,7 +477,7 @@ func (r *VirtualDeviceContextResource) ImportState(ctx context.Context, req reso
 			return
 		}
 
-		var id int32
+		var id int64
 		if _, err := fmt.Sscanf(parsed.ID, "%d", &id); err != nil {
 			resp.Diagnostics.AddError("Error parsing virtual device context ID", fmt.Sprintf("Could not parse ID '%s': %s", parsed.ID, err.Error()))
 			return

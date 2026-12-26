@@ -106,7 +106,7 @@ func (d *ClusterDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		tflog.Debug(ctx, "Reading cluster by ID", map[string]interface{}{
 			"id": clusterID,
 		})
-		var clusterIDInt int32
+		var clusterIDInt int64
 		if _, parseErr := fmt.Sscanf(clusterID, "%d", &clusterIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Cluster ID",
@@ -200,9 +200,9 @@ func (d *ClusterDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		data.Tenant = types.StringNull()
 	}
 
-	// Site
-	if cluster.Site.IsSet() && cluster.Site.Get() != nil {
-		data.Site = types.StringValue(cluster.Site.Get().GetName())
+	// Site (NetBox 4.2 replaced it with a scope)
+	if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
+		data.Site = types.StringValue(site.GetName())
 	} else {
 		data.Site = types.StringNull()
 	}

@@ -168,7 +168,10 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableFrontPortRequest(*device, data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()), rearPortID)
+	apiReq := netbox.NewWritableFrontPortRequest(*device, data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()))
+
+	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
+	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", rearPortID)
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
@@ -178,7 +181,7 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	if !data.RearPortPosition.IsNull() && !data.RearPortPosition.IsUnknown() {
-		apiReq.SetRearPortPosition(data.RearPortPosition.ValueInt32())
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", data.RearPortPosition.ValueInt32())
 	}
 
 	if !data.MarkConnected.IsNull() && !data.MarkConnected.IsUnknown() {
@@ -309,7 +312,10 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	// Build request
-	apiReq := netbox.NewWritableFrontPortRequest(*device, plan.Name.ValueString(), netbox.FrontPortTypeValue(plan.Type.ValueString()), rearPortID)
+	apiReq := netbox.NewWritableFrontPortRequest(*device, plan.Name.ValueString(), netbox.FrontPortTypeValue(plan.Type.ValueString()))
+
+	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
+	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", rearPortID)
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, plan.Label)
@@ -322,7 +328,7 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	if !plan.RearPortPosition.IsNull() && !plan.RearPortPosition.IsUnknown() {
-		apiReq.SetRearPortPosition(plan.RearPortPosition.ValueInt32())
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", plan.RearPortPosition.ValueInt32())
 	}
 
 	if !plan.MarkConnected.IsNull() && !plan.MarkConnected.IsUnknown() {
@@ -431,7 +437,7 @@ func (r *FrontPortResource) ImportState(ctx context.Context, req resource.Import
 		if device := response.GetDevice(); device.Id != 0 {
 			data.Device = utils.UpdateReferenceAttribute(data.Device, device.GetName(), "", device.GetId())
 		}
-		if rearPort := response.GetRearPort(); rearPort.Id != 0 {
+		if rearPort := utils.GetLegacyObject(response.AdditionalProperties, "rear_port"); rearPort != nil {
 			data.RearPort = types.StringValue(fmt.Sprintf("%d", rearPort.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, response.HasTags(), response.GetTags(), data.Tags)
@@ -540,13 +546,13 @@ func (r *FrontPortResource) mapResponseToModel(ctx context.Context, port *netbox
 	}
 
 	// Map rear port - preserve user's input format
-	if rearPort := port.GetRearPort(); rearPort.Id != 0 {
+	if rearPort := utils.GetLegacyObject(port.AdditionalProperties, "rear_port"); rearPort != nil {
 		data.RearPort = utils.UpdateReferenceAttribute(data.RearPort, rearPort.GetName(), "", rearPort.GetId())
 	}
 
 	// Map rear port position
-	if rearPortPos, ok := port.GetRearPortPositionOk(); ok && rearPortPos != nil {
-		data.RearPortPosition = types.Int32Value(*rearPortPos)
+	if rearPortPos, ok := utils.GetLegacyInt64(port.AdditionalProperties, "rear_port_position"); ok {
+		data.RearPortPosition = types.Int32Value(int32(rearPortPos)) // #nosec G115 -- NetBox limits positions to 1024
 	} else {
 		data.RearPortPosition = types.Int32Value(1)
 	}

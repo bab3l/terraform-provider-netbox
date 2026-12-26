@@ -120,22 +120,18 @@ func (r *CircuitGroupAssignmentResource) Create(ctx context.Context, req resourc
 	}
 	tflog.Debug(ctx, "Creating circuit group assignment", map[string]interface{}{
 		"group_id":   circuitGroup.GetSlug(),
-		"circuit_id": circuit.GetCid(),
+		"circuit_id": *circuit,
 	})
 
-	// Convert CircuitGroup to BriefCircuitGroupRequest for API
-	groupRequest := netbox.BriefCircuitGroupRequest{
-		Name: circuitGroup.GetName(),
-	}
-	netboxlookup.PinBriefToID(&groupRequest, circuitGroup)
-
-	// Build the API request using the converted group and circuit
-	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(groupRequest, *circuit)
+	// Build the API request. NetBox 4.2 replaced circuit with member_type and
+	// member_id; NetBox 4.1 ignores those and requires circuit.
+	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), "circuits.circuit", *circuit)
+	utils.SetLegacyField(&assignmentRequest.AdditionalProperties, "circuit", *circuit)
 
 	// Set priority if provided
 	if !data.Priority.IsNull() && !data.Priority.IsUnknown() && data.Priority.ValueString() != "" {
-		priority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue(data.Priority.ValueString())
-		assignmentRequest.Priority = &priority
+		priority := netbox.CircuitGroupAssignmentPriorityValue(data.Priority.ValueString())
+		assignmentRequest.Priority = *netbox.NewNullableCircuitGroupAssignmentPriorityValue(&priority)
 	}
 
 	// Handle tags
@@ -246,25 +242,21 @@ func (r *CircuitGroupAssignmentResource) Update(ctx context.Context, req resourc
 	tflog.Debug(ctx, "Updating circuit group assignment", map[string]interface{}{
 		"id":         id,
 		"group_id":   circuitGroup.GetSlug(),
-		"circuit_id": circuit.GetCid(),
+		"circuit_id": *circuit,
 	})
 
-	// Convert CircuitGroup to BriefCircuitGroupRequest for API
-	groupRequest := netbox.BriefCircuitGroupRequest{
-		Name: circuitGroup.GetName(),
-	}
-	netboxlookup.PinBriefToID(&groupRequest, circuitGroup)
-
-	// Build the API request
-	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(groupRequest, *circuit)
+	// Build the API request. NetBox 4.2 replaced circuit with member_type and
+	// member_id; NetBox 4.1 ignores those and requires circuit.
+	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), "circuits.circuit", *circuit)
+	utils.SetLegacyField(&assignmentRequest.AdditionalProperties, "circuit", *circuit)
 
 	// Set priority - use empty string to clear
 	if !data.Priority.IsNull() && !data.Priority.IsUnknown() && data.Priority.ValueString() != "" {
-		priority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue(data.Priority.ValueString())
-		assignmentRequest.Priority = &priority
+		priority := netbox.CircuitGroupAssignmentPriorityValue(data.Priority.ValueString())
+		assignmentRequest.Priority = *netbox.NewNullableCircuitGroupAssignmentPriorityValue(&priority)
 	} else {
-		emptyPriority := netbox.BriefCircuitGroupAssignmentSerializerPriorityValue("")
-		assignmentRequest.Priority = &emptyPriority
+		emptyPriority := netbox.CircuitGroupAssignmentPriorityValue("")
+		assignmentRequest.Priority = *netbox.NewNullableCircuitGroupAssignmentPriorityValue(&emptyPriority)
 	}
 
 	// Handle tags - merge-aware
@@ -391,8 +383,10 @@ func (r *CircuitGroupAssignmentResource) mapResponseToState(ctx context.Context,
 	data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), groupSlug, group.GetId())
 
 	// Circuit (required field) - preserve user's input format
-	circuit := assignment.GetCircuit()
-	data.Circuit = utils.UpdateReferenceAttribute(data.Circuit, circuit.GetCid(), "", circuit.GetId())
+	// (NetBox 4.2 replaced it with a member)
+	if circuit := utils.GetLegacyObject(assignment.AdditionalProperties, "circuit"); circuit != nil {
+		data.Circuit = utils.UpdateReferenceAttribute(data.Circuit, circuit.GetString("cid"), "", circuit.GetId())
+	}
 
 	// Priority
 	if assignment.HasPriority() && assignment.Priority != nil {

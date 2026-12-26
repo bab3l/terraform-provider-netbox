@@ -197,8 +197,8 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 
 	// Set optional fields
 	if !data.Type.IsNull() && !data.Type.IsUnknown() && data.Type.ValueString() != "" {
-		cableType := netbox.CableType(data.Type.ValueString())
-		cableRequest.Type = &cableType
+		cableType := netbox.CableTypeValue(data.Type.ValueString())
+		cableRequest.Type = *netbox.NewNullableCableTypeValue(&cableType)
 	}
 
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
@@ -212,7 +212,7 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		cableRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		cableRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	}
 
 	if !data.Label.IsNull() && !data.Label.IsUnknown() {
@@ -232,7 +232,7 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 
 	if !data.LengthUnit.IsNull() && !data.LengthUnit.IsUnknown() && data.LengthUnit.ValueString() != "" {
 		lengthUnit := netbox.CableLengthUnitValue(data.LengthUnit.ValueString())
-		cableRequest.LengthUnit = &lengthUnit
+		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(&lengthUnit)
 	}
 
 	// Set common fields (description, comments, tags, custom_fields)
@@ -343,12 +343,12 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 	// Set optional fields
 	if !data.Type.IsNull() && !data.Type.IsUnknown() && data.Type.ValueString() != "" {
-		cableType := netbox.CableType(data.Type.ValueString())
-		cableRequest.Type = &cableType
+		cableType := netbox.CableTypeValue(data.Type.ValueString())
+		cableRequest.Type = *netbox.NewNullableCableTypeValue(&cableType)
 	} else if data.Type.IsNull() || (!data.Type.IsUnknown() && data.Type.ValueString() == "") {
 		// Send empty string to clear
-		empty := netbox.CableType("")
-		cableRequest.Type = &empty
+		empty := netbox.CableTypeValue("")
+		cableRequest.Type = *netbox.NewNullableCableTypeValue(&empty)
 	}
 
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
@@ -366,7 +366,7 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		cableRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		cableRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		cableRequest.SetTenantNil()
 	}
@@ -396,9 +396,7 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 	if !data.LengthUnit.IsNull() && !data.LengthUnit.IsUnknown() && data.LengthUnit.ValueString() != "" {
 		lengthUnit := netbox.CableLengthUnitValue(data.LengthUnit.ValueString())
-		cableRequest.LengthUnit = &lengthUnit
-	} else {
-		cableRequest.LengthUnit = nil
+		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(&lengthUnit)
 	}
 
 	// Set common fields (description, comments, tags, custom_fields) with merge-aware custom fields
@@ -561,14 +559,9 @@ func (r *CableResource) parseTerminations(ctx context.Context, terminations type
 	}
 	result := make([]netbox.GenericObjectRequest, len(models))
 	for i, m := range models {
-		objectID, err := utils.SafeInt32FromValue(m.ObjectID)
-		if err != nil {
-			diags.AddError("Invalid value", fmt.Sprintf("ObjectID value overflow: %s", err))
-			return nil, diags
-		}
 		result[i] = *netbox.NewGenericObjectRequest(
 			m.ObjectType.ValueString(),
-			objectID,
+			m.ObjectID.ValueInt64(),
 		)
 	}
 	return result, diags
@@ -692,7 +685,7 @@ func (r *CableResource) mapTerminationsToState(ctx context.Context, terminations
 	for i, t := range terminations {
 		models[i] = TerminationModel{
 			ObjectType: types.StringValue(t.GetObjectType()),
-			ObjectID:   types.Int64Value(int64(t.GetObjectId())),
+			ObjectID:   types.Int64Value(t.GetObjectId()),
 		}
 	}
 	result, d := types.ListValueFrom(ctx, getTerminationObjectType(), models)

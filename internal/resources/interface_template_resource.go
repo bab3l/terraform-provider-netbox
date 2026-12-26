@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -40,7 +40,7 @@ type InterfaceTemplateResource struct {
 
 // InterfaceTemplateResourceModel describes the resource data model.
 type InterfaceTemplateResourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	DeviceType  types.String `tfsdk:"device_type"`
 	ModuleType  types.String `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
@@ -49,7 +49,7 @@ type InterfaceTemplateResourceModel struct {
 	Enabled     types.Bool   `tfsdk:"enabled"`
 	MgmtOnly    types.Bool   `tfsdk:"mgmt_only"`
 	Description types.String `tfsdk:"description"`
-	Bridge      types.Int32  `tfsdk:"bridge"`
+	Bridge      types.Int64  `tfsdk:"bridge"`
 	PoeMode     types.String `tfsdk:"poe_mode"`
 	PoeType     types.String `tfsdk:"poe_type"`
 	RfRole      types.String `tfsdk:"rf_role"`
@@ -65,20 +65,20 @@ func (r *InterfaceTemplateResource) Schema(ctx context.Context, req resource.Sch
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages an interface template in NetBox. Interface templates define the default interfaces that will be created on new devices of a specific device type or modules of a module type.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the interface template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type ID or slug. Either device_type or module_type must be specified.",
+				"The device type ID or slug. Either device_type or module_type must be specified. Changing it to another object replaces the template.",
 			),
 			"module_type": nbschema.ReferenceAttributeWithDiffSuppress(
 				"module_type",
-				"The module type ID or model name. Either device_type or module_type must be specified.",
+				"The module type ID or model name. Either device_type or module_type must be specified. Changing it to another object replaces the template.",
 			),
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the interface template. Use {module} as a substitution for the module bay position when attached to a module type.",
@@ -104,7 +104,7 @@ func (r *InterfaceTemplateResource) Schema(ctx context.Context, req resource.Sch
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
 			},
-			"bridge": schema.Int32Attribute{
+			"bridge": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the bridge interface template this interface belongs to.",
 				Optional:            true,
 			},
@@ -154,7 +154,7 @@ func (r *InterfaceTemplateResource) Create(ctx context.Context, req resource.Cre
 	// Build the API request
 	apiReq := netbox.NewWritableInterfaceTemplateRequest(
 		data.Name.ValueString(),
-		netbox.InterfaceTypeValue(data.Type.ValueString()),
+		netbox.InterfaceTemplateTypeValue(data.Type.ValueString()),
 	)
 
 	// Set device type or module type
@@ -196,19 +196,19 @@ func (r *InterfaceTemplateResource) Create(ctx context.Context, req resource.Cre
 	utils.ApplyDescription(apiReq, data.Description)
 
 	if !data.Bridge.IsNull() && !data.Bridge.IsUnknown() {
-		apiReq.SetBridge(data.Bridge.ValueInt32())
+		apiReq.SetBridge(data.Bridge.ValueInt64())
 	}
 
 	if !data.PoeMode.IsNull() && !data.PoeMode.IsUnknown() {
-		apiReq.SetPoeMode(netbox.InterfacePoeModeValue(data.PoeMode.ValueString()))
+		apiReq.SetPoeMode(netbox.InterfaceTemplatePoeModeValue(data.PoeMode.ValueString()))
 	}
 
 	if !data.PoeType.IsNull() && !data.PoeType.IsUnknown() {
-		apiReq.SetPoeType(netbox.InterfacePoeTypeValue(data.PoeType.ValueString()))
+		apiReq.SetPoeType(netbox.InterfaceTemplatePoeTypeValue(data.PoeType.ValueString()))
 	}
 
 	if !data.RfRole.IsNull() && !data.RfRole.IsUnknown() {
-		apiReq.SetRfRole(netbox.WirelessRole(data.RfRole.ValueString()))
+		apiReq.SetRfRole(netbox.InterfaceTemplateRfRoleValue(data.RfRole.ValueString()))
 	}
 
 	tflog.Debug(ctx, "Creating interface template", map[string]interface{}{
@@ -230,7 +230,7 @@ func (r *InterfaceTemplateResource) Create(ctx context.Context, req resource.Cre
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created interface template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -242,7 +242,7 @@ func (r *InterfaceTemplateResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading interface template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -279,12 +279,12 @@ func (r *InterfaceTemplateResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewWritableInterfaceTemplateRequest(
 		data.Name.ValueString(),
-		netbox.InterfaceTypeValue(data.Type.ValueString()),
+		netbox.InterfaceTemplateTypeValue(data.Type.ValueString()),
 	)
 
 	// Set device type or module type
@@ -330,29 +330,29 @@ func (r *InterfaceTemplateResource) Update(ctx context.Context, req resource.Upd
 	utils.ApplyDescription(apiReq, data.Description)
 
 	if !data.Bridge.IsNull() && !data.Bridge.IsUnknown() {
-		apiReq.SetBridge(data.Bridge.ValueInt32())
+		apiReq.SetBridge(data.Bridge.ValueInt64())
 	} else if data.Bridge.IsNull() {
 		apiReq.SetBridgeNil()
 	}
 
 	if !data.PoeMode.IsNull() && !data.PoeMode.IsUnknown() {
-		apiReq.SetPoeMode(netbox.InterfacePoeModeValue(data.PoeMode.ValueString()))
+		apiReq.SetPoeMode(netbox.InterfaceTemplatePoeModeValue(data.PoeMode.ValueString()))
 	} else if data.PoeMode.IsNull() {
-		apiReq.PoeMode = netbox.INTERFACEPOEMODEVALUE_EMPTY.Ptr()
+		apiReq.PoeMode = *netbox.NewNullableInterfaceTemplatePoeModeValue(netbox.INTERFACETEMPLATEPOEMODEVALUE_EMPTY.Ptr())
 	}
 	// Note: poe_mode has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
 	if !data.PoeType.IsNull() && !data.PoeType.IsUnknown() {
-		apiReq.SetPoeType(netbox.InterfacePoeTypeValue(data.PoeType.ValueString()))
+		apiReq.SetPoeType(netbox.InterfaceTemplatePoeTypeValue(data.PoeType.ValueString()))
 	} else if data.PoeType.IsNull() {
-		apiReq.PoeType = netbox.INTERFACEPOETYPEVALUE_EMPTY.Ptr()
+		apiReq.PoeType = *netbox.NewNullableInterfaceTemplatePoeTypeValue(netbox.INTERFACETEMPLATEPOETYPEVALUE_EMPTY.Ptr())
 	}
 	// Note: poe_type has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
 	if !data.RfRole.IsNull() && !data.RfRole.IsUnknown() {
-		apiReq.SetRfRole(netbox.WirelessRole(data.RfRole.ValueString()))
+		apiReq.SetRfRole(netbox.InterfaceTemplateRfRoleValue(data.RfRole.ValueString()))
 	} else if data.RfRole.IsNull() {
-		apiReq.RfRole = netbox.WIRELESSROLE_EMPTY.Ptr()
+		apiReq.RfRole = *netbox.NewNullableInterfaceTemplateRfRoleValue(netbox.INTERFACETEMPLATERFROLEVALUE_EMPTY.Ptr())
 	}
 	// Note: rf_role has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
@@ -385,7 +385,7 @@ func (r *InterfaceTemplateResource) Delete(ctx context.Context, req resource.Del
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting interface template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -410,7 +410,7 @@ func (r *InterfaceTemplateResource) Delete(ctx context.Context, req resource.Del
 // ImportState imports the resource state from Terraform.
 func (r *InterfaceTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -425,7 +425,7 @@ func (r *InterfaceTemplateResource) ImportState(ctx context.Context, req resourc
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *InterfaceTemplateResource) mapResponseToModel(template *netbox.InterfaceTemplate, data *InterfaceTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 	data.Type = types.StringValue(string(template.Type.GetValue()))
 
@@ -477,9 +477,9 @@ func (r *InterfaceTemplateResource) mapResponseToModel(template *netbox.Interfac
 
 	// Map bridge
 	if template.Bridge.IsSet() && template.Bridge.Get() != nil {
-		data.Bridge = types.Int32Value(template.Bridge.Get().Id)
+		data.Bridge = types.Int64Value(template.Bridge.Get().Id)
 	} else {
-		data.Bridge = types.Int32Null()
+		data.Bridge = types.Int64Null()
 	}
 
 	// Map poe_mode

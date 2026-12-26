@@ -227,7 +227,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Build the device request with required fields
-	deviceRequest := netbox.WritableDeviceWithConfigContextRequest{
+	deviceRequest := netbox.WritableDeviceRequest{
 		DeviceType: *deviceType,
 		Role:       *role,
 		Site:       *site,
@@ -298,8 +298,8 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	if !data.Face.IsNull() && !data.Face.IsUnknown() && data.Face.ValueString() != "" {
-		face := netbox.RackFace1(data.Face.ValueString())
-		deviceRequest.Face = &face
+		face := netbox.DeviceFaceValue(data.Face.ValueString())
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(&face)
 	}
 
 	if !data.Latitude.IsNull() && !data.Latitude.IsUnknown() {
@@ -319,7 +319,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	if !data.Airflow.IsNull() && !data.Airflow.IsUnknown() && data.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(data.Airflow.ValueString())
-		deviceRequest.Airflow = &airflow
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	}
 
 	if !data.ConfigTemplate.IsNull() && !data.ConfigTemplate.IsUnknown() {
@@ -374,7 +374,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Call the API
-	device, httpResp, err := r.client.DcimAPI.DcimDevicesCreate(ctx).WritableDeviceWithConfigContextRequest(deviceRequest).Execute()
+	device, httpResp, err := r.client.DcimAPI.DcimDevicesCreate(ctx).WritableDeviceRequest(deviceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -421,7 +421,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 
 	// Parse the ID
 	deviceID := data.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -495,7 +495,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Parse the ID
 	deviceID := plan.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -527,7 +527,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Build the device request with required fields
-	deviceRequest := netbox.WritableDeviceWithConfigContextRequest{
+	deviceRequest := netbox.WritableDeviceRequest{
 		DeviceType: *deviceType,
 		Role:       *role,
 		Site:       *site,
@@ -617,10 +617,10 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	if !plan.Face.IsNull() && !plan.Face.IsUnknown() && plan.Face.ValueString() != "" {
-		face := netbox.RackFace1(plan.Face.ValueString())
-		deviceRequest.Face = &face
+		face := netbox.DeviceFaceValue(plan.Face.ValueString())
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(&face)
 	} else if plan.Face.IsNull() || plan.Face.ValueString() == "" {
-		deviceRequest.Face = netbox.RACKFACE1_EMPTY.Ptr()
+		deviceRequest.Face = *netbox.NewNullableDeviceFaceValue(netbox.DEVICEFACEVALUE_EMPTY.Ptr())
 	}
 
 	if !plan.Latitude.IsNull() && !plan.Latitude.IsUnknown() {
@@ -644,9 +644,9 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	if !plan.Airflow.IsNull() && !plan.Airflow.IsUnknown() && plan.Airflow.ValueString() != "" {
 		airflow := netbox.DeviceAirflowValue(plan.Airflow.ValueString())
-		deviceRequest.Airflow = &airflow
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	} else if plan.Airflow.IsNull() || plan.Airflow.ValueString() == "" {
-		deviceRequest.Airflow = netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr()
+		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
 	if !plan.ConfigTemplate.IsNull() && !plan.ConfigTemplate.IsUnknown() {
@@ -710,7 +710,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Call the API
-	device, httpResp, err := r.client.DcimAPI.DcimDevicesUpdate(ctx, deviceIDInt).WritableDeviceWithConfigContextRequest(deviceRequest).Execute()
+	device, httpResp, err := r.client.DcimAPI.DcimDevicesUpdate(ctx, deviceIDInt).WritableDeviceRequest(deviceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -759,7 +759,7 @@ func (r *DeviceResource) Delete(ctx context.Context, req resource.DeleteRequest,
 
 	// Parse the ID
 	deviceID := data.ID.ValueString()
-	var deviceIDInt int32
+	var deviceIDInt int64
 	deviceIDInt, err := utils.ParseID(deviceID)
 	if err != nil {
 		resp.Diagnostics.AddError(

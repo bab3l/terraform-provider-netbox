@@ -72,7 +72,7 @@ func (r *InventoryItemTemplateResource) Schema(ctx context.Context, req resource
 			},
 			"device_type": nbschema.RequiredReferenceAttributeWithDiffSuppress(
 				"device_type",
-				"The device type this inventory item template belongs to (ID or model name).",
+				"The device type this inventory item template belongs to (ID or model name). Changing it to another object replaces the template.",
 			),
 			"parent": schema.StringAttribute{
 				MarkdownDescription: "Parent inventory item template (ID).",
@@ -149,7 +149,7 @@ func (r *InventoryItemTemplateResource) Create(ctx context.Context, req resource
 
 	// Set optional fields
 	if !data.Parent.IsNull() && !data.Parent.IsUnknown() {
-		var parentID int32
+		var parentID int64
 		_, err := fmt.Sscanf(data.Parent.ValueString(), "%d", &parentID)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -240,7 +240,7 @@ func (r *InventoryItemTemplateResource) Read(ctx context.Context, req resource.R
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -291,7 +291,7 @@ func (r *InventoryItemTemplateResource) Update(ctx context.Context, req resource
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -313,7 +313,7 @@ func (r *InventoryItemTemplateResource) Update(ctx context.Context, req resource
 
 	// Set optional fields
 	if !data.Parent.IsNull() && !data.Parent.IsUnknown() {
-		var parentID int32
+		var parentID int64
 		_, err := fmt.Sscanf(data.Parent.ValueString(), "%d", &parentID)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -441,7 +441,7 @@ func (r *InventoryItemTemplateResource) Delete(ctx context.Context, req resource
 	}
 
 	// Parse ID
-	var id int32
+	var id int64
 	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -484,7 +484,7 @@ func (r *InventoryItemTemplateResource) mapToState(result *netbox.InventoryItemT
 	deviceType := result.GetDeviceType()
 	data.DeviceType = utils.UpdateReferenceAttribute(data.DeviceType, deviceType.GetSlug(), deviceType.GetModel(), deviceType.GetId())
 
-	// Map parent (NullableInt32 - just the ID)
+	// Map parent (NullableInt64 - just the ID)
 	// Check if the value is set and non-nil (parent: null in JSON means no parent)
 	if parentID, ok := result.GetParentOk(); ok && parentID != nil {
 		data.Parent = types.StringValue(fmt.Sprintf("%d", *parentID))

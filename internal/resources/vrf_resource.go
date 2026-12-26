@@ -174,7 +174,7 @@ func (r *VRFResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 
 	// Parse the ID
 	vrfID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vrfID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VRF ID", fmt.Sprintf("VRF ID must be a number, got: %s", vrfID))
@@ -247,7 +247,7 @@ func (r *VRFResource) Update(ctx context.Context, req resource.UpdateRequest, re
 
 	// Parse the ID
 	vrfID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vrfID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VRF ID", fmt.Sprintf("VRF ID must be a number, got: %s", vrfID))
@@ -308,7 +308,7 @@ func (r *VRFResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 
 	// Parse the ID
 	vrfID := data.ID.ValueString()
-	var id int32
+	var id int64
 	id, err := utils.ParseID(vrfID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid VRF ID", fmt.Sprintf("VRF ID must be a number, got: %s", vrfID))
@@ -439,7 +439,7 @@ func (r *VRFResource) setOptionalFields(ctx context.Context, vrfRequest *netbox.
 		if diags.HasError() {
 			return
 		}
-		vrfRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		vrfRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to null to clear the field
 		vrfRequest.SetTenantNil()
@@ -457,18 +457,9 @@ func (r *VRFResource) setOptionalFields(ctx context.Context, vrfRequest *netbox.
 		if diags.HasError() {
 			return
 		}
-		importTargets := make([]int32, len(targetIDs))
-		for i, id := range targetIDs {
-			converted, err := utils.SafeInt32(id)
-			if err != nil {
-				diags.AddError("Invalid import target ID", err.Error())
-				return
-			}
-			importTargets[i] = converted
-		}
-		vrfRequest.ImportTargets = importTargets
+		vrfRequest.ImportTargets = targetIDs
 	} else if state != nil && data.ImportTargets.IsNull() {
-		vrfRequest.ImportTargets = []int32{}
+		vrfRequest.ImportTargets = []int64{}
 	}
 
 	// Export targets
@@ -478,18 +469,9 @@ func (r *VRFResource) setOptionalFields(ctx context.Context, vrfRequest *netbox.
 		if diags.HasError() {
 			return
 		}
-		exportTargets := make([]int32, len(targetIDs))
-		for i, id := range targetIDs {
-			converted, err := utils.SafeInt32(id)
-			if err != nil {
-				diags.AddError("Invalid export target ID", err.Error())
-				return
-			}
-			exportTargets[i] = converted
-		}
-		vrfRequest.ExportTargets = exportTargets
+		vrfRequest.ExportTargets = targetIDs
 	} else if state != nil && data.ExportTargets.IsNull() {
-		vrfRequest.ExportTargets = []int32{}
+		vrfRequest.ExportTargets = []int64{}
 	}
 
 	// Description
@@ -546,7 +528,7 @@ func (r *VRFResource) mapVRFToState(ctx context.Context, vrf *netbox.VRF, data *
 	if len(vrf.GetImportTargets()) > 0 {
 		importIDs := make([]int64, len(vrf.GetImportTargets()))
 		for i, target := range vrf.GetImportTargets() {
-			importIDs[i] = int64(target.GetId())
+			importIDs[i] = target.GetId()
 		}
 		importValue, importDiags := types.ListValueFrom(ctx, types.Int64Type, importIDs)
 		diags.Append(importDiags...)
@@ -562,7 +544,7 @@ func (r *VRFResource) mapVRFToState(ctx context.Context, vrf *netbox.VRF, data *
 	if len(vrf.GetExportTargets()) > 0 {
 		exportIDs := make([]int64, len(vrf.GetExportTargets()))
 		for i, target := range vrf.GetExportTargets() {
-			exportIDs[i] = int64(target.GetId())
+			exportIDs[i] = target.GetId()
 		}
 		exportValue, exportDiags := types.ListValueFrom(ctx, types.Int64Type, exportIDs)
 		diags.Append(exportDiags...)

@@ -613,7 +613,7 @@ func (c *CleanupResource) RegisterASNCleanup(asn int64) {
 		}
 
 		//nolint:gosec // Safe conversion - bounds checked above
-		list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int32{int32(asn)}).Execute()
+		list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{asn}).Execute()
 
 		if err != nil {
 
@@ -1221,7 +1221,7 @@ func (c *CleanupResource) RegisterCircuitGroupAssignmentCleanup(groupName string
 
 		// Find all assignments for this group
 
-		assignmentList, _, err := c.client.CircuitsAPI.CircuitsCircuitGroupAssignmentsList(ctx).GroupId([]int32{groupID}).Execute()
+		assignmentList, _, err := c.client.CircuitsAPI.CircuitsCircuitGroupAssignmentsList(ctx).GroupId([]int64{groupID}).Execute()
 
 		if err != nil {
 
@@ -1629,7 +1629,7 @@ func (c *CleanupResource) RegisterTunnelTerminationCleanup(tunnelName string) {
 
 		// List terminations for this tunnel
 
-		termList, _, err := c.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int32{tunnelID}).Execute()
+		termList, _, err := c.client.VpnAPI.VpnTunnelTerminationsList(ctx).TunnelId([]int64{tunnelID}).Execute()
 
 		if err != nil {
 
@@ -1711,7 +1711,7 @@ func (c *CleanupResource) RegisterL2VPNCleanup(name string) {
 
 // an L2VPN termination by L2VPN ID after the test completes.
 
-func (c *CleanupResource) RegisterL2VPNTerminationCleanup(l2vpnID int32) {
+func (c *CleanupResource) RegisterL2VPNTerminationCleanup(l2vpnID int64) {
 
 	c.t.Cleanup(func() {
 
@@ -1719,7 +1719,7 @@ func (c *CleanupResource) RegisterL2VPNTerminationCleanup(l2vpnID int32) {
 
 		defer cancel()
 
-		list, resp, err := c.client.VpnAPI.VpnL2vpnTerminationsList(ctx).L2vpnId([]int32{l2vpnID}).Execute()
+		list, resp, err := c.client.VpnAPI.VpnL2vpnTerminationsList(ctx).L2vpnId([]int64{l2vpnID}).Execute()
 
 		if err != nil {
 
@@ -2072,7 +2072,7 @@ func (c *CleanupResource) RegisterClusterGroupCleanup(slug string) {
 
 // a wireless link by ID after the test completes.
 
-func (c *CleanupResource) RegisterWirelessLinkCleanup(id int32) {
+func (c *CleanupResource) RegisterWirelessLinkCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -2202,7 +2202,7 @@ func (c *CleanupResource) RegisterWirelessLANGroupCleanup(slug string) {
 
 // a journal entry by ID after the test completes.
 
-func (c *CleanupResource) RegisterJournalEntryCleanup(id int32) {
+func (c *CleanupResource) RegisterJournalEntryCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -2230,7 +2230,7 @@ func (c *CleanupResource) RegisterJournalEntryCleanup(id int32) {
 
 // a custom field choice set by ID after the test completes.
 
-func (c *CleanupResource) RegisterCustomFieldChoiceSetCleanup(id int32) {
+func (c *CleanupResource) RegisterCustomFieldChoiceSetCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -2258,7 +2258,7 @@ func (c *CleanupResource) RegisterCustomFieldChoiceSetCleanup(id int32) {
 
 // a custom link by ID after the test completes.
 
-func (c *CleanupResource) RegisterCustomLinkCleanup(id int32) {
+func (c *CleanupResource) RegisterCustomLinkCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -2426,7 +2426,7 @@ func (c *CleanupResource) RegisterNotificationGroupCleanup(name string) {
 			return
 		}
 
-		var id int32
+		var id int64
 		found := false
 		for _, ng := range list.Results {
 			if ng.Name == name {

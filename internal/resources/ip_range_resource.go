@@ -517,7 +517,7 @@ func (r *IPRangeResource) setOptionalFields(ctx context.Context, ipRangeRequest 
 		if diags.HasError() {
 			return
 		}
-		ipRangeRequest.Vrf = *netbox.NewNullableBriefVRFRequest(vrf)
+		ipRangeRequest.Vrf = *netbox.NewNullableInt64(vrf)
 	} else if data.VRF.IsNull() {
 		ipRangeRequest.SetVrfNil()
 	}
@@ -529,14 +529,14 @@ func (r *IPRangeResource) setOptionalFields(ctx context.Context, ipRangeRequest 
 		if diags.HasError() {
 			return
 		}
-		ipRangeRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		ipRangeRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		ipRangeRequest.SetTenantNil()
 	}
 
 	// Status
 	if utils.IsSet(data.Status) {
-		status := netbox.PatchedWritableIPRangeRequestStatus(data.Status.ValueString())
+		status := netbox.IPRangeStatusValue(data.Status.ValueString())
 		ipRangeRequest.Status = &status
 	}
 
@@ -547,7 +547,7 @@ func (r *IPRangeResource) setOptionalFields(ctx context.Context, ipRangeRequest 
 		if diags.HasError() {
 			return
 		}
-		ipRangeRequest.Role = *netbox.NewNullableBriefRoleRequest(role)
+		ipRangeRequest.Role = *netbox.NewNullableInt64(role)
 	} else if data.Role.IsNull() {
 		ipRangeRequest.SetRoleNil()
 	}

@@ -122,7 +122,7 @@ func (r *RegionResource) Create(ctx context.Context, req resource.CreateRequest,
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		regionRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		regionRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	}
 
 	// Call the API
@@ -157,7 +157,7 @@ func (r *RegionResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	regionID := data.ID.ValueString()
 	tflog.Debug(ctx, "Reading region", map[string]interface{}{"id": regionID})
-	var regionIDInt int32
+	var regionIDInt int64
 	regionIDInt, err := utils.ParseID(regionID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Region ID", fmt.Sprintf("Region ID must be a number, got: %s", regionID))
@@ -198,7 +198,7 @@ func (r *RegionResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	regionID := data.ID.ValueString()
 	tflog.Debug(ctx, "Updating region", map[string]interface{}{"id": regionID})
-	var regionIDInt int32
+	var regionIDInt int64
 	regionIDInt, err := utils.ParseID(regionID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Region ID", fmt.Sprintf("Region ID must be a number, got: %s", regionID))
@@ -238,7 +238,7 @@ func (r *RegionResource) Update(ctx context.Context, req resource.UpdateRequest,
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		regionRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		regionRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if data.Parent.IsNull() {
 		regionRequest.SetParentNil()
 	}
@@ -275,7 +275,7 @@ func (r *RegionResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 	regionID := data.ID.ValueString()
 	tflog.Debug(ctx, "Deleting region", map[string]interface{}{"id": regionID})
-	var regionIDInt int32
+	var regionIDInt int64
 	regionIDInt, err := utils.ParseID(regionID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Region ID", fmt.Sprintf("Region ID must be a number, got: %s", regionID))

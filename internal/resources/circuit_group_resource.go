@@ -124,7 +124,7 @@ func (r *CircuitGroupResource) Create(ctx context.Context, req resource.CreateRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		groupRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		groupRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	}
 
 	utils.ApplyTagsFromSlugs(ctx, r.client, groupRequest, data.Tags, &resp.Diagnostics)
@@ -168,7 +168,7 @@ func (r *CircuitGroupResource) Read(ctx context.Context, req resource.ReadReques
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -213,7 +213,7 @@ func (r *CircuitGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
@@ -242,7 +242,7 @@ func (r *CircuitGroupResource) Update(ctx context.Context, req resource.UpdateRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		groupRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		groupRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		groupRequest.SetTenantNil()
 	}
@@ -295,7 +295,7 @@ func (r *CircuitGroupResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	// Parse ID
-	var idInt int32
+	var idInt int64
 	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",

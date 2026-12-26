@@ -12,6 +12,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -231,11 +232,11 @@ func TestAccVirtualMachinePrimaryIPResource_externalDeletion(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			patch := netbox.NewPatchedWritableVirtualMachineWithConfigContextRequest()
+			patch := netbox.NewPatchedWritableVirtualMachineRequest()
 			patch.SetPrimaryIp4Nil()
 			patch.SetPrimaryIp6Nil()
-			_, _, err = client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, int32(vmID64)).
-				PatchedWritableVirtualMachineWithConfigContextRequest(*patch).
+			_, _, err = client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmID64).
+				PatchedWritableVirtualMachineRequest(*patch).
 				Execute()
 			return err
 		},
@@ -374,7 +375,7 @@ func supportsIPv6(t *testing.T) bool {
 
 	cfg := netbox.NewConfiguration()
 	cfg.Servers = netbox.ServerConfigurations{{URL: serverURL}}
-	cfg.DefaultHeader = map[string]string{"Authorization": "Token " + apiToken}
+	cfg.DefaultHeader = map[string]string{"Authorization": utils.AuthorizationHeader(apiToken)}
 	client := netbox.NewAPIClient(cfg)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -396,7 +397,7 @@ func supportsIPv6(t *testing.T) bool {
 		_, _ = client.VirtualizationAPI.VirtualizationClusterTypesDestroy(ctx, clusterType.GetId()).Execute()
 	}()
 
-	clusterReq := netbox.NewWritableClusterRequest(clusterName, *netbox.NewBriefClusterTypeRequest(clusterTypeName, clusterTypeSlug))
+	clusterReq := netbox.NewWritableClusterRequest(clusterName, clusterType.GetId())
 	cluster, _, err := client.VirtualizationAPI.VirtualizationClustersCreate(ctx).WritableClusterRequest(*clusterReq).Execute()
 	if err != nil || cluster == nil {
 		t.Logf("supportsIPv6: Failed to create cluster: %v", err)
@@ -406,11 +407,11 @@ func supportsIPv6(t *testing.T) bool {
 		_, _ = client.VirtualizationAPI.VirtualizationClustersDestroy(ctx, cluster.GetId()).Execute()
 	}()
 
-	vmReq := netbox.NewWritableVirtualMachineWithConfigContextRequest(vmName)
-	status := netbox.MODULESTATUSVALUE_ACTIVE
+	vmReq := netbox.NewWritableVirtualMachineRequest(vmName)
+	status := netbox.VIRTUALMACHINESTATUSVALUE_ACTIVE
 	vmReq.Status = &status
-	vmReq.Cluster = *netbox.NewNullableBriefClusterRequest(netbox.NewBriefClusterRequest(clusterName))
-	vm, _, err := client.VirtualizationAPI.VirtualizationVirtualMachinesCreate(ctx).WritableVirtualMachineWithConfigContextRequest(*vmReq).Execute()
+	vmReq.Cluster = *netbox.NewNullableInt64(netbox.PtrInt64(cluster.GetId()))
+	vm, _, err := client.VirtualizationAPI.VirtualizationVirtualMachinesCreate(ctx).WritableVirtualMachineRequest(*vmReq).Execute()
 	if err != nil || vm == nil {
 		t.Logf("supportsIPv6: Failed to create VM: %v", err)
 		return false
@@ -419,7 +420,7 @@ func supportsIPv6(t *testing.T) bool {
 		_, _ = client.VirtualizationAPI.VirtualizationVirtualMachinesDestroy(ctx, vm.GetId()).Execute()
 	}()
 
-	ifaceReq := netbox.NewWritableVMInterfaceRequest(*netbox.NewBriefVirtualMachineRequest(vmName), interfaceName)
+	ifaceReq := netbox.NewWritableVMInterfaceRequest(vm.GetId(), interfaceName)
 	iface, _, err := client.VirtualizationAPI.VirtualizationInterfacesCreate(ctx).WritableVMInterfaceRequest(*ifaceReq).Execute()
 	if err != nil || iface == nil {
 		t.Logf("supportsIPv6: Failed to create interface: %v", err)
@@ -433,10 +434,10 @@ func supportsIPv6(t *testing.T) bool {
 	address := fmt.Sprintf("2001:db8:%x::1/64", acctest.RandIntRange(1, 65535))
 	t.Logf("supportsIPv6: Attempting to create IPv6 address %s assigned to interface ID %d", address, iface.GetId())
 	ipReq := netbox.NewWritableIPAddressRequest(address)
-	ipStatus := netbox.PATCHEDWRITABLEIPADDRESSREQUESTSTATUS_ACTIVE
+	ipStatus := netbox.IPADDRESSSTATUSVALUE_ACTIVE
 	ipReq.Status = &ipStatus
 	ipReq.AssignedObjectType = *netbox.NewNullableString(netbox.PtrString("virtualization.vminterface"))
-	ipReq.AssignedObjectId = *netbox.NewNullableInt64(netbox.PtrInt64(int64(iface.GetId())))
+	ipReq.AssignedObjectId = *netbox.NewNullableInt64(netbox.PtrInt64(iface.GetId()))
 
 	// Debug: marshal the request to see what's being sent
 	reqJSON, _ := json.Marshal(ipReq)

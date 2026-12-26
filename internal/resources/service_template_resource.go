@@ -146,12 +146,14 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 		}
 	}
 
-	// Build the API request - Protocol is required by WritableServiceTemplateRequest
-	protocol := netbox.PATCHEDWRITABLESERVICEREQUESTPROTOCOL_TCP // Default to TCP
+	// Build the API request - NetBox before 4.7 requires protocol and ports
+	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
 	if !data.Protocol.IsNull() && !data.Protocol.IsUnknown() {
-		protocol = netbox.PatchedWritableServiceRequestProtocol(data.Protocol.ValueString())
+		protocol = netbox.ServiceTemplateProtocolValue(data.Protocol.ValueString())
 	}
-	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(data.Name.ValueString(), protocol, ports)
+	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(data.Name.ValueString())
+	serviceTemplateRequest.SetProtocol(protocol)
+	serviceTemplateRequest.SetPorts(ports)
 
 	// Store plan values before mapping for filter-to-owned pattern
 	planTags := data.Tags
@@ -309,12 +311,14 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 		}
 	}
 
-	// Build the API request - Protocol is required by WritableServiceTemplateRequest
-	protocol := netbox.PATCHEDWRITABLESERVICEREQUESTPROTOCOL_TCP // Default to TCP
+	// Build the API request - NetBox before 4.7 requires protocol and ports
+	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
 	if !plan.Protocol.IsNull() && !plan.Protocol.IsUnknown() {
-		protocol = netbox.PatchedWritableServiceRequestProtocol(plan.Protocol.ValueString())
+		protocol = netbox.ServiceTemplateProtocolValue(plan.Protocol.ValueString())
 	}
-	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(plan.Name.ValueString(), protocol, ports)
+	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(plan.Name.ValueString())
+	serviceTemplateRequest.SetProtocol(protocol)
+	serviceTemplateRequest.SetPorts(ports)
 
 	// Apply description and comments
 	utils.ApplyDescriptiveFields(serviceTemplateRequest, plan.Description, plan.Comments)
@@ -497,8 +501,7 @@ func (r *ServiceTemplateResource) mapResponseToState(ctx context.Context, servic
 	data.Name = types.StringValue(serviceTemplate.GetName())
 
 	// Handle protocol
-	if serviceTemplate.HasProtocol() {
-		protocol := serviceTemplate.GetProtocol()
+	if protocol := serviceTemplate.Protocol.Get(); protocol != nil {
 		data.Protocol = types.StringValue(string(protocol.GetValue()))
 	} else {
 		data.Protocol = types.StringNull()

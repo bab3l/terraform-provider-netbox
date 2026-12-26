@@ -30,14 +30,14 @@ type PowerOutletDataSource struct {
 
 // PowerOutletDataSourceModel describes the data source data model.
 type PowerOutletDataSourceModel struct {
-	ID            types.Int32  `tfsdk:"id"`
+	ID            types.Int64  `tfsdk:"id"`
 	DisplayName   types.String `tfsdk:"display_name"`
-	DeviceID      types.Int32  `tfsdk:"device_id"`
+	DeviceID      types.Int64  `tfsdk:"device_id"`
 	Device        types.String `tfsdk:"device"`
 	Name          types.String `tfsdk:"name"`
 	Label         types.String `tfsdk:"label"`
 	Type          types.String `tfsdk:"type"`
-	PowerPort     types.Int32  `tfsdk:"power_port"`
+	PowerPort     types.Int64  `tfsdk:"power_port"`
 	FeedLeg       types.String `tfsdk:"feed_leg"`
 	Description   types.String `tfsdk:"description"`
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
@@ -54,7 +54,7 @@ func (d *PowerOutletDataSource) Schema(ctx context.Context, req datasource.Schem
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a power outlet in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power outlet.",
 				Optional:            true,
 				Computed:            true,
@@ -64,7 +64,7 @@ func (d *PowerOutletDataSource) Schema(ctx context.Context, req datasource.Schem
 				Computed:            true,
 			},
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -86,7 +86,7 @@ func (d *PowerOutletDataSource) Schema(ctx context.Context, req datasource.Schem
 				MarkdownDescription: "Power outlet type.",
 				Computed:            true,
 			},
-			"power_port": schema.Int32Attribute{
+			"power_port": schema.Int64Attribute{
 				MarkdownDescription: "The power port ID that feeds this outlet.",
 				Computed:            true,
 			},
@@ -133,7 +133,7 @@ func (d *PowerOutletDataSource) Read(ctx context.Context, req datasource.ReadReq
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		outletID := data.ID.ValueInt32()
+		outletID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading power outlet by ID", map[string]interface{}{
 			"id": outletID,
 		})
@@ -150,13 +150,13 @@ func (d *PowerOutletDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() && !data.Name.IsNull() && !data.Name.IsUnknown():
 		// Lookup by device_id and name
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, "Reading power outlet by device and name", map[string]interface{}{
 			"device_id": deviceID,
 			"name":      name,
 		})
-		response, httpResp, err := d.client.DcimAPI.DcimPowerOutletsList(ctx).DeviceId([]int32{deviceID}).Name([]string{name}).Execute()
+		response, httpResp, err := d.client.DcimAPI.DcimPowerOutletsList(ctx).DeviceId([]int64{deviceID}).Name([]string{name}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -197,7 +197,7 @@ func (d *PowerOutletDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *PowerOutletDataSource) mapResponseToModel(powerOutlet *netbox.PowerOutlet, data *PowerOutletDataSourceModel) {
-	data.ID = types.Int32Value(powerOutlet.GetId())
+	data.ID = types.Int64Value(powerOutlet.GetId())
 
 	// Display Name
 	if powerOutlet.GetDisplay() != "" {
@@ -209,7 +209,7 @@ func (d *PowerOutletDataSource) mapResponseToModel(powerOutlet *netbox.PowerOutl
 
 	// Map device
 	if device := powerOutlet.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 
@@ -229,9 +229,9 @@ func (d *PowerOutletDataSource) mapResponseToModel(powerOutlet *netbox.PowerOutl
 
 	// Map power_port
 	if powerOutlet.PowerPort.IsSet() && powerOutlet.PowerPort.Get() != nil {
-		data.PowerPort = types.Int32Value(powerOutlet.PowerPort.Get().Id)
+		data.PowerPort = types.Int64Value(powerOutlet.PowerPort.Get().Id)
 	} else {
-		data.PowerPort = types.Int32Null()
+		data.PowerPort = types.Int64Null()
 	}
 
 	// Map feed_leg

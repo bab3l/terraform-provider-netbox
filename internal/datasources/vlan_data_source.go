@@ -169,7 +169,7 @@ func (d *VLANDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	// Check if we're looking up by ID, VID, or name
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -181,12 +181,7 @@ func (d *VLANDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		tflog.Debug(ctx, "Reading VLAN by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.IpamAPI.IpamVlansRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.IpamAPI.IpamVlansRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -294,7 +289,7 @@ func (d *VLANDataSource) mapVLANToState(ctx context.Context, vlan *netbox.VLAN, 
 	// Site
 	if vlan.Site.IsSet() && vlan.Site.Get() != nil {
 		data.Site = types.StringValue(vlan.Site.Get().Name)
-		data.SiteID = types.Int64Value(int64(vlan.Site.Get().Id))
+		data.SiteID = types.Int64Value(vlan.Site.Get().Id)
 	} else {
 		data.Site = types.StringNull()
 		data.SiteID = types.Int64Null()
@@ -303,7 +298,7 @@ func (d *VLANDataSource) mapVLANToState(ctx context.Context, vlan *netbox.VLAN, 
 	// Group
 	if vlan.Group.IsSet() && vlan.Group.Get() != nil {
 		data.Group = types.StringValue(vlan.Group.Get().Name)
-		data.GroupID = types.Int64Value(int64(vlan.Group.Get().Id))
+		data.GroupID = types.Int64Value(vlan.Group.Get().Id)
 	} else {
 		data.Group = types.StringNull()
 		data.GroupID = types.Int64Null()
@@ -312,7 +307,7 @@ func (d *VLANDataSource) mapVLANToState(ctx context.Context, vlan *netbox.VLAN, 
 	// Tenant
 	if vlan.Tenant.IsSet() && vlan.Tenant.Get() != nil {
 		data.Tenant = types.StringValue(vlan.Tenant.Get().Name)
-		data.TenantID = types.Int64Value(int64(vlan.Tenant.Get().Id))
+		data.TenantID = types.Int64Value(vlan.Tenant.Get().Id)
 	} else {
 		data.Tenant = types.StringNull()
 		data.TenantID = types.Int64Null()
@@ -328,7 +323,7 @@ func (d *VLANDataSource) mapVLANToState(ctx context.Context, vlan *netbox.VLAN, 
 	// Role
 	if vlan.Role.IsSet() && vlan.Role.Get() != nil {
 		data.Role = types.StringValue(vlan.Role.Get().Name)
-		data.RoleID = types.Int64Value(int64(vlan.Role.Get().Id))
+		data.RoleID = types.Int64Value(vlan.Role.Get().Id)
 	} else {
 		data.Role = types.StringNull()
 		data.RoleID = types.Int64Null()

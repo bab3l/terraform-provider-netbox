@@ -30,13 +30,13 @@ type ModuleDataSource struct {
 
 // ModuleDataSourceModel describes the data source data model.
 type ModuleDataSourceModel struct {
-	ID           types.Int32  `tfsdk:"id"`
+	ID           types.Int64  `tfsdk:"id"`
 	DisplayName  types.String `tfsdk:"display_name"`
-	DeviceID     types.Int32  `tfsdk:"device_id"`
+	DeviceID     types.Int64  `tfsdk:"device_id"`
 	Device       types.String `tfsdk:"device"`
-	ModuleBayID  types.Int32  `tfsdk:"module_bay_id"`
+	ModuleBayID  types.Int64  `tfsdk:"module_bay_id"`
 	ModuleBay    types.String `tfsdk:"module_bay"`
-	ModuleTypeID types.Int32  `tfsdk:"module_type_id"`
+	ModuleTypeID types.Int64  `tfsdk:"module_type_id"`
 	ModuleType   types.String `tfsdk:"module_type"`
 	Status       types.String `tfsdk:"status"`
 	Serial       types.String `tfsdk:"serial"`
@@ -56,7 +56,7 @@ func (d *ModuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a module in NetBox. Modules are hardware components installed in module bays within devices.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the module.",
 				Optional:            true,
 				Computed:            true,
@@ -65,7 +65,7 @@ func (d *ModuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				MarkdownDescription: "The display name of the module.",
 				Computed:            true,
 			},
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with serial or module_bay_id for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -74,7 +74,7 @@ func (d *ModuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				MarkdownDescription: "The name of the device.",
 				Computed:            true,
 			},
-			"module_bay_id": schema.Int32Attribute{
+			"module_bay_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the module bay. Used with device_id for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -83,7 +83,7 @@ func (d *ModuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				MarkdownDescription: "The name of the module bay.",
 				Computed:            true,
 			},
-			"module_type_id": schema.Int32Attribute{
+			"module_type_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the module type.",
 				Computed:            true,
 			},
@@ -154,7 +154,7 @@ func (d *ModuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		moduleID := data.ID.ValueInt32()
+		moduleID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading module by ID", map[string]interface{}{
 			"id": moduleID,
 		})
@@ -171,13 +171,13 @@ func (d *ModuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown():
 		// Lookup by device_id and optionally module_bay_id or serial
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		tflog.Debug(ctx, "Reading module by device", map[string]interface{}{
 			"device_id": deviceID,
 		})
-		listReq := d.client.DcimAPI.DcimModulesList(ctx).DeviceId([]int32{deviceID})
+		listReq := d.client.DcimAPI.DcimModulesList(ctx).DeviceId([]int64{deviceID})
 		if !data.ModuleBayID.IsNull() && !data.ModuleBayID.IsUnknown() {
-			listReq = listReq.ModuleBayId([]string{fmt.Sprintf("%d", data.ModuleBayID.ValueInt32())})
+			listReq = listReq.ModuleBayId([]int64{data.ModuleBayID.ValueInt64()})
 		}
 		if !data.Serial.IsNull() && !data.Serial.IsUnknown() {
 			listReq = listReq.Serial([]string{data.Serial.ValueString()})
@@ -223,7 +223,7 @@ func (d *ModuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ModuleDataSource) mapResponseToModel(module *netbox.Module, data *ModuleDataSourceModel) {
-	data.ID = types.Int32Value(module.GetId())
+	data.ID = types.Int64Value(module.GetId())
 
 	// Display Name
 	if module.GetDisplay() != "" {
@@ -234,18 +234,18 @@ func (d *ModuleDataSource) mapResponseToModel(module *netbox.Module, data *Modul
 
 	// Map device
 	if device := module.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 
 	// Map module_bay
 	moduleBay := module.GetModuleBay()
-	data.ModuleBayID = types.Int32Value(moduleBay.Id)
+	data.ModuleBayID = types.Int64Value(moduleBay.Id)
 	data.ModuleBay = types.StringValue(moduleBay.GetName())
 
 	// Map module_type
 	if mt := module.GetModuleType(); mt.Id != 0 {
-		data.ModuleTypeID = types.Int32Value(mt.Id)
+		data.ModuleTypeID = types.Int64Value(mt.Id)
 		data.ModuleType = types.StringValue(mt.GetModel())
 	}
 

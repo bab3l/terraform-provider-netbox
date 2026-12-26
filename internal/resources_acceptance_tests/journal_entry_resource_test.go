@@ -475,7 +475,7 @@ func TestAccJournalEntryResource_externalDeletion(t *testing.T) {
 					siteID := siteItems.Results[0].Id
 
 					// Find journal entry by assigned_object_id (site ID)
-					journalItems, _, err := client.ExtrasAPI.ExtrasJournalEntriesList(context.Background()).AssignedObjectId([]int32{siteID}).Execute()
+					journalItems, _, err := client.ExtrasAPI.ExtrasJournalEntriesList(context.Background()).AssignedObjectId([]int64{siteID}).Execute()
 					if err != nil {
 						t.Fatalf("Failed to list journal entries: %v", err)
 					}

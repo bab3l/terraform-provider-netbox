@@ -126,8 +126,8 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 			"id": deviceTypeID,
 		})
 
-		// Parse the device type ID to int32 for the API call
-		var deviceTypeIDInt int32
+		// Parse the device type ID for the API call
+		var deviceTypeIDInt int64
 		if _, parseErr := fmt.Sscanf(deviceTypeID, "%d", &deviceTypeIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Device Type ID",

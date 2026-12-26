@@ -244,8 +244,7 @@ func (d *EventRuleDataSource) mapToDataSourceModel(ctx context.Context, result *
 	}
 
 	// Map action object name - always present (not optional)
-	actionObj := result.GetActionObject()
-	if actionObj != nil {
+	if actionObj, isMap := result.GetActionObject().(map[string]interface{}); isMap {
 		// This is a generic map, extract name if available
 		if name, hasName := actionObj["name"]; hasName {
 			if nameStr, isString := name.(string); isString {

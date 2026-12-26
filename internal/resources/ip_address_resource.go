@@ -491,7 +491,7 @@ func (r *IPAddressResource) setOptionalFields(ctx context.Context, ipRequest *ne
 		if diags.HasError() {
 			return
 		}
-		ipRequest.Vrf = *netbox.NewNullableBriefVRFRequest(vrf)
+		ipRequest.Vrf = *netbox.NewNullableInt64(vrf)
 	} else if plan.VRF.IsNull() && state != nil && utils.IsSet(state.VRF) {
 		// Only set nil during Update to clear an existing value
 		ipRequest.SetVrfNil()
@@ -504,7 +504,7 @@ func (r *IPAddressResource) setOptionalFields(ctx context.Context, ipRequest *ne
 		if diags.HasError() {
 			return
 		}
-		ipRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		ipRequest.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if plan.Tenant.IsNull() && state != nil && utils.IsSet(state.Tenant) {
 		// Only set nil during Update to clear an existing value
 		ipRequest.SetTenantNil()
@@ -512,18 +512,18 @@ func (r *IPAddressResource) setOptionalFields(ctx context.Context, ipRequest *ne
 
 	// Status
 	if utils.IsSet(plan.Status) {
-		status := netbox.PatchedWritableIPAddressRequestStatus(plan.Status.ValueString())
+		status := netbox.IPAddressStatusValue(plan.Status.ValueString())
 		ipRequest.Status = &status
 	}
 
 	// Role
 	if utils.IsSet(plan.Role) {
-		role := netbox.PatchedWritableIPAddressRequestRole(plan.Role.ValueString())
-		ipRequest.Role = &role
+		role := netbox.IPAddressRoleValue(plan.Role.ValueString())
+		ipRequest.Role = *netbox.NewNullableIPAddressRoleValue(&role)
 	} else if plan.Role.IsNull() && state != nil && utils.IsSet(state.Role) {
 		// Clear by setting to empty string
-		emptyRole := netbox.PatchedWritableIPAddressRequestRole("")
-		ipRequest.Role = &emptyRole
+		emptyRole := netbox.IPAddressRoleValue("")
+		ipRequest.Role = *netbox.NewNullableIPAddressRoleValue(&emptyRole)
 	}
 
 	// Assigned Object Type
@@ -546,7 +546,7 @@ func (r *IPAddressResource) setOptionalFields(ctx context.Context, ipRequest *ne
 
 	// NAT Inside
 	if utils.IsSet(plan.NatInside) {
-		natID, natDiags := netboxlookup.GenericLookupID(ctx, plan.NatInside.ValueString(), netboxlookup.IPAddressLookupConfig(r.client), func(ip *netbox.IPAddress) int32 {
+		natID, natDiags := netboxlookup.GenericLookupID(ctx, plan.NatInside.ValueString(), netboxlookup.IPAddressLookupConfig(r.client), func(ip *netbox.IPAddress) int64 {
 			return ip.GetId()
 		})
 		diags.Append(natDiags...)

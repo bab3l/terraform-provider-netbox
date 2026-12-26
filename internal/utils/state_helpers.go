@@ -101,7 +101,7 @@ func Int64FromInt32API(hasValue bool, getValue func() int32, current types.Int64
 // UpdateReferenceAttribute updates a reference attribute in the state.
 // It preserves the user's input (Name or Slug) if it matches the API response.
 // If the user provided an ID, or if the reference changed, it updates to the new value.
-func UpdateReferenceAttribute(current types.String, apiName string, apiSlug string, apiID int32) types.String {
+func UpdateReferenceAttribute(current types.String, apiName string, apiSlug string, apiID int64) types.String {
 	apiIDStr := fmt.Sprintf("%d", apiID)
 
 	// If current state is unknown (computed reference), prefer a stable human identifier.
@@ -155,7 +155,7 @@ func UpdateReferenceAttribute(current types.String, apiName string, apiSlug stri
 // UpdateOptionalReferenceAttribute is UpdateReferenceAttribute for an optional
 // reference: it returns null when NetBox reports no object, so a reference
 // removed outside Terraform shows up in the plan.
-func UpdateOptionalReferenceAttribute(current types.String, present bool, apiName string, apiSlug string, apiID int32) types.String {
+func UpdateOptionalReferenceAttribute(current types.String, present bool, apiName string, apiSlug string, apiID int64) types.String {
 	if !present {
 		return types.StringNull()
 	}
@@ -164,7 +164,7 @@ func UpdateOptionalReferenceAttribute(current types.String, present bool, apiNam
 
 // NullableInt64FromAPI maps a nullable API int pointer to a Terraform types.Int64.
 // Use this for fields that use nullable wrappers in the API.
-func NullableInt64FromAPI(hasValue bool, getValue func() *int32, current types.Int64) types.Int64 {
+func NullableInt64FromAPI[T ~int32 | ~int64](hasValue bool, getValue func() *T, current types.Int64) types.Int64 {
 	if hasValue {
 		ptr := getValue()
 
@@ -230,10 +230,10 @@ func BoolFromAPI(hasValue bool, getValue func() bool, current types.Bool) types.
 //
 //	data.Tenant = ReferenceIDFromAPI(
 //	    device.HasTenant() && device.Tenant.Get() != nil,
-//	    func() int32 { return device.Tenant.Get().GetId() },
+//	    func() int64 { return device.Tenant.Get().GetId() },
 //	    data.Tenant,
 //	)
-func ReferenceIDFromAPI(hasValue bool, getID func() int32, current types.String) types.String {
+func ReferenceIDFromAPI(hasValue bool, getID func() int64, current types.String) types.String {
 	if hasValue {
 		id := getID()
 
@@ -258,7 +258,7 @@ func ReferenceIDFromAPI(hasValue bool, getID func() int32, current types.String)
 
 // RequiredReferenceIDFromAPI maps a required referenced object's ID to a Terraform types.String.
 // Use this for required foreign key fields.
-func RequiredReferenceIDFromAPI(getID func() int32, current types.String) types.String {
+func RequiredReferenceIDFromAPI(getID func() int64, current types.String) types.String {
 	// For required fields, preserve user's input if they provided one
 	if current.IsNull() || current.IsUnknown() {
 		return types.StringValue(fmt.Sprintf("%d", getID()))
@@ -312,7 +312,7 @@ func EnumFromAPIWithDefault[T ~string](hasValue bool, getValue func() T, current
 // Example:
 //
 //	data.Type = utils.PreserveReferenceFormat(data.Type, cluster.Type.GetId(), cluster.Type.GetName(), cluster.Type.GetSlug())
-func PreserveReferenceFormat(stateValue types.String, apiID int32, apiName, apiSlug string) types.String {
+func PreserveReferenceFormat(stateValue types.String, apiID int64, apiName, apiSlug string) types.String {
 	apiIDStr := fmt.Sprintf("%d", apiID)
 
 	// If state is unknown (computed reference), prefer a stable human identifier
@@ -380,7 +380,7 @@ func PreserveReferenceFormat(stateValue types.String, apiID int32, apiName, apiS
 // Example:
 //
 //	data.Group = utils.PreserveOptionalReferenceFormat(data.Group, group.IsSet() && group.Get() != nil, ...)
-func PreserveOptionalReferenceFormat(stateValue types.String, hasValue bool, apiID int32, apiName, apiSlug string) types.String {
+func PreserveOptionalReferenceFormat(stateValue types.String, hasValue bool, apiID int64, apiName, apiSlug string) types.String {
 	if !hasValue {
 		return types.StringNull()
 	}
@@ -415,7 +415,7 @@ type ReferenceWithID struct {
 //	result := utils.PreserveOptionalReferenceWithID(data.Tenant, site.HasTenant(), tenant.GetId(), tenant.GetName(), tenant.GetSlug())
 //	data.Tenant = result.Reference
 //	data.TenantID = result.ID
-func PreserveOptionalReferenceWithID(stateValue types.String, hasValue bool, apiID int32, apiName, apiSlug string) ReferenceWithID {
+func PreserveOptionalReferenceWithID(stateValue types.String, hasValue bool, apiID int64, apiName, apiSlug string) ReferenceWithID {
 	if !hasValue {
 		return ReferenceWithID{
 			Reference: types.StringNull(),
@@ -849,14 +849,14 @@ func ParseInt32(value types.String) int32 {
 	return result
 }
 
-// ParseInt32FromString parses a string to int32.
+// ParseIDFromString parses a string ID.
 // Returns 0 if the string is empty or cannot be parsed.
-func ParseInt32FromString(s string) int32 {
+func ParseIDFromString(s string) int64 {
 	if s == "" {
 		return 0
 	}
 
-	var result int32
+	var result int64
 	_, _ = fmt.Sscanf(s, "%d", &result)
 	return result
 }
@@ -868,10 +868,9 @@ func ParseInt32FromString(s string) int32 {
 // and int32 (Netbox API's integer type) with overflow checking.
 //
 // Background: Terraform Plugin Framework uses types.Int64 as its standard integer
-// type, but the Netbox API (and go-netbox client) uses int32 for IDs and most
-// numeric fields. While Netbox IDs will never realistically exceed int32 range
-// (~2.1 billion), we perform explicit overflow checks to satisfy security linters
-// (gosec G115) and ensure robust error handling.
+// type, and go-netbox uses int64 for IDs but int32 for most other numeric fields.
+// We perform explicit overflow checks to satisfy security linters (gosec G115)
+// and ensure robust error handling. IDs need no conversion.
 // SafeInt32 safely converts an int64 to int32, returning an error if the value
 // would overflow. Use this when converting Terraform int64 values to Netbox API
 // int32 parameters.
@@ -925,7 +924,7 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 	return SafeInt32(v.ValueInt64())
 }
 
-// ParseID parses a string ID to int32, returning an error if parsing fails.
+// ParseID parses a string ID, returning an error if parsing fails.
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
@@ -936,43 +935,28 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 //	    resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("Could not parse resource ID: %s", err))
 //	    return
 //	}
-func ParseID(idString string) (int32, error) {
+func ParseID(idString string) (int64, error) {
 	if idString == "" {
 		return 0, fmt.Errorf("ID cannot be empty")
 	}
 
-	// Try parsing as int64 first to handle potential overflow gracefully
-	parsed, err := strconv.ParseInt(idString, 10, 32)
-	if err != nil {
-		return 0, fmt.Errorf("invalid ID %q: %w", idString, err)
-	}
-
-	return int32(parsed), nil
-}
-
-// MustParseID parses a string ID to int32, panicking if parsing fails.
-// Use this only in tests or when you're certain the ID is valid.
-func MustParseID(idString string) int32 {
-	id, err := ParseID(idString)
-	if err != nil {
-		panic(err)
-	}
-
-	return id
-}
-
-// ParseID64 parses a string ID to int64.
-// Returns an error if the string cannot be parsed as a valid 64-bit integer.
-func ParseID64(idString string) (int64, error) {
-	if idString == "" {
-		return 0, fmt.Errorf("ID cannot be empty")
-	}
 	parsed, err := strconv.ParseInt(idString, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("invalid ID %q: %w", idString, err)
 	}
 
 	return parsed, nil
+}
+
+// MustParseID parses a string ID, panicking if parsing fails.
+// Use this only in tests or when you're certain the ID is valid.
+func MustParseID(idString string) int64 {
+	id, err := ParseID(idString)
+	if err != nil {
+		panic(err)
+	}
+
+	return id
 }
 
 // ToJSONString converts an interface{} to a JSON string.
@@ -1047,7 +1031,7 @@ func ResolveRequiredReference[T any](
 // Example usage in buildRequest:
 //
 //	if group := utils.ResolveOptionalReference(ctx, r.client, data.Group, netboxlookup.LookupClusterGroup, diags); group != nil {
-//	    request.Group = *netbox.NewNullableBriefClusterGroupRequest(group)
+//	    request.Group = *netbox.NewNullableInt64(group)
 //	}
 func ResolveOptionalReference[T any](
 	ctx context.Context,

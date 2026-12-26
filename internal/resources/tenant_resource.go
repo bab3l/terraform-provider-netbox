@@ -117,7 +117,7 @@ func (r *TenantResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	// Handle group relationship - lookup the group details by ID
 	if groupRef := utils.ResolveOptionalReference(ctx, r.client, data.Group, netboxlookup.LookupTenantGroup, &resp.Diagnostics); groupRef != nil {
-		tenantRequest.Group = *netbox.NewNullableBriefTenantGroupRequest(groupRef)
+		tenantRequest.Group = *netbox.NewNullableInt64(groupRef)
 	} else if data.Group.IsNull() {
 		tenantRequest.SetGroupNil()
 	}
@@ -192,7 +192,7 @@ func (r *TenantResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 	tenantID := data.ID.ValueString()
-	var tenantIDInt int32
+	var tenantIDInt int64
 	tenantIDInt, err := utils.ParseID(tenantID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Tenant ID", fmt.Sprintf("Tenant ID must be a number, got: %s", tenantID))
@@ -239,7 +239,7 @@ func (r *TenantResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	tenantID := plan.ID.ValueString()
-	var tenantIDInt int32
+	var tenantIDInt int64
 	tenantIDInt, err := utils.ParseID(tenantID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Tenant ID", fmt.Sprintf("Tenant ID must be a number, got: %s", tenantID))
@@ -257,7 +257,7 @@ func (r *TenantResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Handle group relationship
 	if groupRef := utils.ResolveOptionalReference(ctx, r.client, plan.Group, netboxlookup.LookupTenantGroup, &resp.Diagnostics); groupRef != nil {
-		tenantRequest.Group = *netbox.NewNullableBriefTenantGroupRequest(groupRef)
+		tenantRequest.Group = *netbox.NewNullableInt64(groupRef)
 	} else if plan.Group.IsNull() {
 		tenantRequest.SetGroupNil()
 	}
@@ -314,7 +314,7 @@ func (r *TenantResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 	tenantID := data.ID.ValueString()
-	var tenantIDInt int32
+	var tenantIDInt int64
 	tenantIDInt, err := utils.ParseID(tenantID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Tenant ID", fmt.Sprintf("Tenant ID must be a number, got: %s", tenantID))

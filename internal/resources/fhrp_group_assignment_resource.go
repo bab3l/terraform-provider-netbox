@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
-	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -150,36 +149,18 @@ func (r *FHRPGroupAssignmentResource) Create(ctx context.Context, req resource.C
 		"priority":       data.Priority.ValueInt64(),
 	})
 
-	// Build the API request - we need to look up the FHRP group first to get its details
-	fhrpGroup, httpResp, err := r.client.IpamAPI.IpamFhrpGroupsRetrieve(ctx, groupID).Execute()
-	defer utils.CloseResponseBody(httpResp)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error looking up FHRP group",
-			utils.FormatAPIError("lookup FHRP group", err, httpResp),
-		)
-		return
-	}
-
-	// Create BriefFHRPGroupRequest from the looked up group
-	// Protocol is already a BriefFHRPGroupProtocol string type
-	briefGroup := netbox.NewBriefFHRPGroupRequest(fhrpGroup.GetProtocol(), fhrpGroup.GetGroupId())
-	netboxlookup.PinBriefToID(briefGroup, fhrpGroup)
+	// Build the API request
 	priority, err := utils.SafeInt32FromValue(data.Priority)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Priority value overflow: %s", err))
 		return
 	}
 	assignmentRequest := netbox.NewFHRPGroupAssignmentRequest(
-		*briefGroup,
+		groupID,
 		data.InterfaceType.ValueString(),
-		int64(interfaceID),
+		interfaceID,
 		priority,
 	)
-
-	// Use AdditionalProperties to pass the group ID
-	assignmentRequest.AdditionalProperties = make(map[string]interface{})
-	assignmentRequest.AdditionalProperties["group"] = int(groupID)
 
 	// Call the API
 	assignment, httpResp, err := r.client.IpamAPI.IpamFhrpGroupAssignmentsCreate(ctx).
@@ -289,39 +270,18 @@ func (r *FHRPGroupAssignmentResource) Update(ctx context.Context, req resource.U
 		"priority":       data.Priority.ValueInt64(),
 	})
 
-	// Build the API request - we need to look up the FHRP group first to get its details
-	fhrpGroup, httpResp, err := r.client.IpamAPI.IpamFhrpGroupsRetrieve(ctx, groupID).Execute()
-	defer utils.CloseResponseBody(httpResp)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error looking up FHRP group",
-			utils.FormatAPIError("lookup FHRP group", err, httpResp),
-		)
-		return
-	}
-	if !utils.ValidateStatusCode(&resp.Diagnostics, "lookup FHRP group", httpResp, http.StatusOK) {
-		return
-	}
-
-	// Create BriefFHRPGroupRequest from the looked up group
-	// Protocol is already a BriefFHRPGroupProtocol string type
-	briefGroup := netbox.NewBriefFHRPGroupRequest(fhrpGroup.GetProtocol(), fhrpGroup.GetGroupId())
-	netboxlookup.PinBriefToID(briefGroup, fhrpGroup)
+	// Build the API request
 	priority, err := utils.SafeInt32FromValue(data.Priority)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid value", fmt.Sprintf("Priority value overflow: %s", err))
 		return
 	}
 	assignmentRequest := netbox.NewFHRPGroupAssignmentRequest(
-		*briefGroup,
+		groupID,
 		data.InterfaceType.ValueString(),
-		int64(interfaceID),
+		interfaceID,
 		priority,
 	)
-
-	// Use AdditionalProperties to pass the group ID
-	assignmentRequest.AdditionalProperties = make(map[string]interface{})
-	assignmentRequest.AdditionalProperties["group"] = int(groupID)
 
 	// Call the API
 	assignment, httpResp, err := r.client.IpamAPI.IpamFhrpGroupAssignmentsUpdate(ctx, id).

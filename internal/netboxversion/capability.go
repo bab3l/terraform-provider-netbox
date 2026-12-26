@@ -1,0 +1,94 @@
+package netboxversion
+
+import (
+	"fmt"
+
+	"github.com/bab3l/go-netbox"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+)
+
+// Capability is something NetBox can do from a certain release on.
+type Capability struct {
+	// feature names the capability in error messages, as a plural noun.
+	feature string
+	since   Version
+}
+
+// Since returns the first NetBox release that has the capability.
+func (c Capability) Since() Version { return c.since }
+
+func (c Capability) String() string { return c.feature }
+
+// The capabilities the provider depends on. See docs/ROADMAP.md, "NetBox
+// changes that affect the provider".
+var (
+	// Scopes: NetBox 4.2 replaced site on prefixes and clusters with
+	// scope_type and scope_id, which also accept a region, site group or
+	// location.
+	Scopes = Capability{"prefix and cluster scopes", Version{4, 2}}
+
+	// CircuitTerminationTargets: NetBox 4.2 replaced site and provider_network
+	// on circuit terminations with termination_type and termination_id.
+	CircuitTerminationTargets = Capability{"generic circuit termination targets", Version{4, 2}}
+
+	// CircuitGroupMembers: NetBox 4.2 replaced circuit on circuit group
+	// assignments with member_type and member_id, which also accept a virtual
+	// circuit.
+	CircuitGroupMembers = Capability{"generic circuit group members", Version{4, 2}}
+
+	// MACAddressObjects: NetBox 4.2 made MAC addresses objects of their own
+	// (/api/dcim/mac-addresses/). Interfaces and VM interfaces got
+	// primary_mac_address, and their mac_address became read-only.
+	MACAddressObjects = Capability{"MAC address objects", Version{4, 2}}
+
+	// ServiceParentObject: NetBox 4.3 replaced device and virtual_machine on
+	// services with parent_object_type and parent_object_id, which also accept
+	// an FHRP group.
+	ServiceParentObject = Capability{"generic service parents", Version{4, 3}}
+
+	// ContactGroups: NetBox 4.3 replaced group on contacts with groups, a list.
+	ContactGroups = Capability{"multiple contact groups", Version{4, 3}}
+
+	// DecimalCustomFieldLimits: NetBox 4.4 changed validation_minimum and
+	// validation_maximum on custom fields from integers to decimals.
+	DecimalCustomFieldLimits = Capability{"decimal custom field limits", Version{4, 4}}
+
+	// PortMappings: NetBox 4.5 replaced rear_port and rear_port_position on
+	// front ports and front port templates with rear_ports, a list of position
+	// mappings.
+	PortMappings = Capability{"front port position mappings", Version{4, 5}}
+
+	// V2Tokens: NetBox 4.5 added v2 API tokens (nbt_<key>.<secret>), sent with
+	// the Bearer scheme.
+	V2Tokens = Capability{"v2 API tokens", Version{4, 5}}
+)
+
+// Supports reports whether the server behind client has the capability. It
+// returns true when the version is unknown; see the package documentation.
+func Supports(client *netbox.APIClient, c Capability) bool {
+	v, known := Of(client)
+	return !known || v.AtLeast(c.since)
+}
+
+// Require reports whether the server behind client has the capability, and adds
+// the standard "Requires NetBox X.Y or later" error for attr when it does not.
+// Call it only when attr is set in the configuration.
+func Require(client *netbox.APIClient, c Capability, attr path.Path, diags *diag.Diagnostics) bool {
+	if Supports(client, c) {
+		return true
+	}
+	v, _ := Of(client)
+	diags.Append(RequiresDiagnostic(c, v, attr))
+	return false
+}
+
+// RequiresDiagnostic returns the standard error for an attribute that needs a
+// capability the server's release does not have.
+func RequiresDiagnostic(c Capability, server Version, attr path.Path) diag.Diagnostic {
+	return diag.NewAttributeErrorDiagnostic(
+		attr,
+		fmt.Sprintf("Requires NetBox %s or later", c.since),
+		fmt.Sprintf("%s needs %s, which NetBox %s introduced. The NetBox server runs %s.", attr, c.feature, c.since, server),
+	)
+}

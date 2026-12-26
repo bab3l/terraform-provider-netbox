@@ -147,7 +147,7 @@ func (r *ConsolePortResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Type (*PatchedWritableConsolePortRequestType) - use empty string to clear
 	if utils.IsSet(data.Type) {
-		portType := netbox.PatchedWritableConsolePortRequestType(data.Type.ValueString())
+		portType := netbox.ConsolePortTypeValue(data.Type.ValueString())
 		apiReq.SetType(portType)
 	} else if data.Type.IsNull() {
 		apiReq.SetType("")
@@ -155,10 +155,10 @@ func (r *ConsolePortResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Speed (NullablePatchedWritableConsolePortRequestSpeed) - use Nullable wrapper to clear
 	if utils.IsSet(data.Speed) {
-		speed := netbox.PatchedWritableConsolePortRequestSpeed(data.Speed.ValueInt32())
+		speed := netbox.ConsolePortSpeedValue(data.Speed.ValueInt32())
 		apiReq.SetSpeed(speed)
 	} else if data.Speed.IsNull() {
-		apiReq.Speed = *netbox.NewNullablePatchedWritableConsolePortRequestSpeed(nil)
+		apiReq.Speed = *netbox.NewNullableConsolePortSpeedValue(nil)
 	}
 
 	if !data.MarkConnected.IsNull() && !data.MarkConnected.IsUnknown() {
@@ -281,7 +281,7 @@ func (r *ConsolePortResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Type (*PatchedWritableConsolePortRequestType) - use empty string to clear
 	if utils.IsSet(data.Type) {
-		portType := netbox.PatchedWritableConsolePortRequestType(data.Type.ValueString())
+		portType := netbox.ConsolePortTypeValue(data.Type.ValueString())
 		apiReq.SetType(portType)
 	} else if data.Type.IsNull() {
 		apiReq.SetType("")
@@ -289,10 +289,10 @@ func (r *ConsolePortResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Speed (NullablePatchedWritableConsolePortRequestSpeed) - use Nullable wrapper to clear
 	if utils.IsSet(data.Speed) {
-		speed := netbox.PatchedWritableConsolePortRequestSpeed(data.Speed.ValueInt32())
+		speed := netbox.ConsolePortSpeedValue(data.Speed.ValueInt32())
 		apiReq.SetSpeed(speed)
 	} else if data.Speed.IsNull() {
-		apiReq.Speed = *netbox.NewNullablePatchedWritableConsolePortRequestSpeed(nil)
+		apiReq.Speed = *netbox.NewNullableConsolePortSpeedValue(nil)
 	}
 
 	if !data.MarkConnected.IsNull() && !data.MarkConnected.IsUnknown() {

@@ -30,15 +30,15 @@ type ModuleBayDataSource struct {
 
 // ModuleBayDataSourceModel describes the data source data model.
 type ModuleBayDataSourceModel struct {
-	ID              types.Int32  `tfsdk:"id"`
+	ID              types.Int64  `tfsdk:"id"`
 	DisplayName     types.String `tfsdk:"display_name"`
-	DeviceID        types.Int32  `tfsdk:"device_id"`
+	DeviceID        types.Int64  `tfsdk:"device_id"`
 	Device          types.String `tfsdk:"device"`
 	Name            types.String `tfsdk:"name"`
 	Label           types.String `tfsdk:"label"`
 	Position        types.String `tfsdk:"position"`
 	Description     types.String `tfsdk:"description"`
-	InstalledModule types.Int32  `tfsdk:"installed_module"`
+	InstalledModule types.Int64  `tfsdk:"installed_module"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
 }
 
@@ -52,7 +52,7 @@ func (d *ModuleBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a module bay in NetBox. Module bays are slots within devices that can accept modules.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the module bay.",
 				Optional:            true,
 				Computed:            true,
@@ -61,7 +61,7 @@ func (d *ModuleBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				MarkdownDescription: "The display name of the module bay.",
 				Computed:            true,
 			},
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -87,7 +87,7 @@ func (d *ModuleBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				MarkdownDescription: "A description of the module bay.",
 				Computed:            true,
 			},
-			"installed_module": schema.Int32Attribute{
+			"installed_module": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the installed module, if any.",
 				Computed:            true,
 			}, "custom_fields": nbschema.DSCustomFieldsAttribute()},
@@ -121,7 +121,7 @@ func (d *ModuleBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		bayID := data.ID.ValueInt32()
+		bayID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading module bay by ID", map[string]interface{}{
 			"id": bayID,
 		})
@@ -138,13 +138,13 @@ func (d *ModuleBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() && !data.Name.IsNull() && !data.Name.IsUnknown():
 		// Lookup by device_id and name
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, "Reading module bay by device and name", map[string]interface{}{
 			"device_id": deviceID,
 			"name":      name,
 		})
-		response, httpResp, err := d.client.DcimAPI.DcimModuleBaysList(ctx).DeviceId([]int32{deviceID}).Name([]string{name}).Execute()
+		response, httpResp, err := d.client.DcimAPI.DcimModuleBaysList(ctx).DeviceId([]int64{deviceID}).Name([]string{name}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -185,7 +185,7 @@ func (d *ModuleBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ModuleBayDataSource) mapResponseToModel(moduleBay *netbox.ModuleBay, data *ModuleBayDataSourceModel) {
-	data.ID = types.Int32Value(moduleBay.GetId())
+	data.ID = types.Int64Value(moduleBay.GetId())
 
 	// Display Name
 	if moduleBay.GetDisplay() != "" {
@@ -197,7 +197,7 @@ func (d *ModuleBayDataSource) mapResponseToModel(moduleBay *netbox.ModuleBay, da
 
 	// Map device
 	if device := moduleBay.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 
@@ -224,9 +224,9 @@ func (d *ModuleBayDataSource) mapResponseToModel(moduleBay *netbox.ModuleBay, da
 
 	// Map installed_module
 	if moduleBay.InstalledModule.IsSet() && moduleBay.InstalledModule.Get() != nil {
-		data.InstalledModule = types.Int32Value(moduleBay.InstalledModule.Get().Id)
+		data.InstalledModule = types.Int64Value(moduleBay.InstalledModule.Get().Id)
 	} else {
-		data.InstalledModule = types.Int32Null()
+		data.InstalledModule = types.Int64Null()
 	}
 
 	// Handle custom fields - datasources return ALL fields

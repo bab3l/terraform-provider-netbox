@@ -82,8 +82,8 @@ output "termination_is_primary" {
 - `outside_ip` (String) ID of the outside IP address.
 - `role` (String) Role of the tunnel termination (peer, hub).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
-- `termination_id` (Number) ID of the termination object (device or virtual machine).
-- `termination_type` (String) Content type of the termination object.
+- `termination_id` (Number) ID of the termination object (interface, VM interface, device or virtual machine).
+- `termination_type` (String) Content type of the termination object, such as `dcim.interface` or `virtualization.vminterface`.
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`
