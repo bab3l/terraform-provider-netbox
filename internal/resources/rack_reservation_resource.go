@@ -225,8 +225,7 @@ func (r *RackReservationResource) Read(ctx context.Context, req resource.ReadReq
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing rack reservation ID",
@@ -274,8 +273,7 @@ func (r *RackReservationResource) Update(ctx context.Context, req resource.Updat
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing rack reservation ID",
@@ -381,8 +379,7 @@ func (r *RackReservationResource) Delete(ctx context.Context, req resource.Delet
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing rack reservation ID",

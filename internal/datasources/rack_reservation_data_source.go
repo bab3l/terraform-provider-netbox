@@ -133,8 +133,7 @@ func (d *RackReservationDataSource) Read(ctx context.Context, req datasource.Rea
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID",

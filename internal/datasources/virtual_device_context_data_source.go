@@ -149,8 +149,7 @@ func (d *VirtualDeviceContextDataSource) Read(ctx context.Context, req datasourc
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID",

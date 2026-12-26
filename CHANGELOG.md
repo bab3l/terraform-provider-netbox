@@ -7,6 +7,15 @@ Supports NetBox 4.1, as before. No schema changes.
 ### Security
 - **go-netbox v0.1.8:** the API client's debug logging no longer includes the API token. The provider never turns that logging on, so 0.1.x users were not exposed; this keeps the dependency free of the flaw.
 
+### Fixed
+- **A slug or name that starts with digits is no longer read as an ID.** The device type slug `9200-switch` was looked up as ID 9200, which caused an error or a reference to the wrong object. This affected references in resources and data sources that accept a name.
+  *What to do:* run `terraform plan`. If an apply failed earlier with "Provider produced inconsistent result after apply" because of this, the object in NetBox refers to the wrong object, and the plan shows the correction, such as `device_type = "9200" -> "9200-switch"`. A resource that was being created at the time is tainted, so the plan replaces it; to update it in place where possible, run `terraform untaint` on it first. Data sources can now return a different (the right) object.
+- **Import IDs and data source `id` values** with other characters after the number are rejected. They were cut off at the first non-digit.
+- **`netbox_l2vpn` route targets, and `parent`, `bridge` and `lag` of `netbox_interface`:** a value that isn't an ID is an error. It used to be left out, or cut off: the route target `65000:1` became ID 65000.
+
+### Changed
+- When a reference that is only digits matches no object, the error explains that such a value is always read as an ID. If an object's slug or name is only digits, reference it by its ID.
+
 ## v0.1.1 (2026-12-20)
 
 Supports NetBox 4.1, as before. No schema changes: existing configurations and state work as they are.

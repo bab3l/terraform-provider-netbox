@@ -194,10 +194,12 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		}
 		var importTargets []int32
 		for _, idStr := range targetIDs {
-			var id int32
-			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
-				importTargets = append(importTargets, id)
+			id, err := utils.ParseID(idStr)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid route target ID", fmt.Sprintf("Route targets must be given by ID: %s", err))
+				return
 			}
+			importTargets = append(importTargets, id)
 		}
 		l2vpnRequest.ImportTargets = importTargets
 	}
@@ -212,10 +214,12 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		}
 		var exportTargets []int32
 		for _, idStr := range targetIDs {
-			var id int32
-			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
-				exportTargets = append(exportTargets, id)
+			id, err := utils.ParseID(idStr)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid route target ID", fmt.Sprintf("Route targets must be given by ID: %s", err))
+				return
 			}
+			exportTargets = append(exportTargets, id)
 		}
 		l2vpnRequest.ExportTargets = exportTargets
 	}
@@ -263,8 +267,8 @@ func (r *L2VPNResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	}
 
 	// Parse ID
-	var idInt int32
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -310,8 +314,8 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	// Parse ID
-	var idInt int32
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN ID '%s': %s", data.ID.ValueString(), err.Error()),
@@ -368,10 +372,12 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		}
 		var importTargets []int32
 		for _, idStr := range targetIDs {
-			var id int32
-			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
-				importTargets = append(importTargets, id)
+			id, err := utils.ParseID(idStr)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid route target ID", fmt.Sprintf("Route targets must be given by ID: %s", err))
+				return
 			}
+			importTargets = append(importTargets, id)
 		}
 		l2vpnRequest.ImportTargets = importTargets
 	} else {
@@ -388,10 +394,12 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		}
 		var exportTargets []int32
 		for _, idStr := range targetIDs {
-			var id int32
-			if _, err := fmt.Sscanf(idStr, "%d", &id); err == nil {
-				exportTargets = append(exportTargets, id)
+			id, err := utils.ParseID(idStr)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid route target ID", fmt.Sprintf("Route targets must be given by ID: %s", err))
+				return
 			}
+			exportTargets = append(exportTargets, id)
 		}
 		l2vpnRequest.ExportTargets = exportTargets
 	} else {
@@ -436,8 +444,8 @@ func (r *L2VPNResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	}
 
 	// Parse ID
-	var idInt int32
-	if _, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); err != nil {
+	idInt, err := utils.ParseID(data.ID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse L2VPN ID '%s': %s", data.ID.ValueString(), err.Error()),

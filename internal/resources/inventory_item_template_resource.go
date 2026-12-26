@@ -149,8 +149,7 @@ func (r *InventoryItemTemplateResource) Create(ctx context.Context, req resource
 
 	// Set optional fields
 	if !data.Parent.IsNull() && !data.Parent.IsUnknown() {
-		var parentID int32
-		_, err := fmt.Sscanf(data.Parent.ValueString(), "%d", &parentID)
+		parentID, err := utils.ParseID(data.Parent.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Parent ID",
@@ -193,8 +192,7 @@ func (r *InventoryItemTemplateResource) Create(ctx context.Context, req resource
 	}
 
 	if !data.ComponentID.IsNull() && !data.ComponentID.IsUnknown() {
-		var componentID int64
-		_, err := fmt.Sscanf(data.ComponentID.ValueString(), "%d", &componentID)
+		componentID, err := utils.ParseID64(data.ComponentID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Component ID",
@@ -240,8 +238,7 @@ func (r *InventoryItemTemplateResource) Read(ctx context.Context, req resource.R
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing inventory item template ID",
@@ -291,8 +288,7 @@ func (r *InventoryItemTemplateResource) Update(ctx context.Context, req resource
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing inventory item template ID",
@@ -313,8 +309,7 @@ func (r *InventoryItemTemplateResource) Update(ctx context.Context, req resource
 
 	// Set optional fields
 	if !data.Parent.IsNull() && !data.Parent.IsUnknown() {
-		var parentID int32
-		_, err := fmt.Sscanf(data.Parent.ValueString(), "%d", &parentID)
+		parentID, err := utils.ParseID(data.Parent.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Parent ID",
@@ -386,8 +381,7 @@ func (r *InventoryItemTemplateResource) Update(ctx context.Context, req resource
 	}
 
 	if !data.ComponentID.IsNull() && !data.ComponentID.IsUnknown() {
-		var componentID int64
-		_, err := fmt.Sscanf(data.ComponentID.ValueString(), "%d", &componentID)
+		componentID, err := utils.ParseID64(data.ComponentID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Component ID",
@@ -441,8 +435,7 @@ func (r *InventoryItemTemplateResource) Delete(ctx context.Context, req resource
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing inventory item template ID",

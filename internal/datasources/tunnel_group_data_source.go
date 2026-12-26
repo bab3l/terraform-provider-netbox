@@ -100,8 +100,8 @@ func (d *TunnelGroupDataSource) Read(ctx context.Context, req datasource.ReadReq
 		})
 
 		// Parse the tunnel group ID to int32 for the API call
-		var tunnelGroupIDInt int32
-		if _, parseErr := fmt.Sscanf(tunnelGroupID, "%d", &tunnelGroupIDInt); parseErr != nil {
+		tunnelGroupIDInt, parseErr := utils.ParseID(tunnelGroupID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Tunnel Group ID",
 				fmt.Sprintf("Tunnel Group ID must be a number, got: %s", tunnelGroupID),

@@ -103,8 +103,8 @@ func (d *DeviceRoleDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		})
 
 		// Parse the device role ID to int32 for the API call
-		var deviceRoleIDInt int32
-		if _, parseErr := fmt.Sscanf(deviceRoleID, "%d", &deviceRoleIDInt); parseErr != nil {
+		deviceRoleIDInt, parseErr := utils.ParseID(deviceRoleID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Device Role ID",
 				fmt.Sprintf("Device Role ID must be a number, got: %s", deviceRoleID),

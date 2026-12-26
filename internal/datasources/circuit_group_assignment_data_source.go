@@ -92,8 +92,8 @@ func (d *CircuitGroupAssignmentDataSource) Read(ctx context.Context, req datasou
 		)
 		return
 	}
-	var idInt int32
-	if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
+	idInt, parseErr := utils.ParseID(data.ID.ValueString())
+	if parseErr != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse circuit group assignment ID '%s': %s", data.ID.ValueString(), parseErr.Error()),

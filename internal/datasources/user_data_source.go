@@ -121,8 +121,8 @@ func (d *UserDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		})
 
 		// Parse the user ID to int32 for the API call
-		var userIDInt int32
-		if _, parseErr := fmt.Sscanf(userID, "%d", &userIDInt); parseErr != nil {
+		userIDInt, parseErr := utils.ParseID(userID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid User ID",
 				fmt.Sprintf("User ID must be a number, got: %s", userID),

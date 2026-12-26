@@ -93,8 +93,8 @@ func (d *SiteGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		siteGroupID := data.ID.ValueString()
 		tflog.Debug(ctx, "Reading site group by ID", map[string]interface{}{"id": siteGroupID})
-		var siteGroupIDInt int32
-		if _, parseErr := fmt.Sscanf(siteGroupID, "%d", &siteGroupIDInt); parseErr != nil {
+		siteGroupIDInt, parseErr := utils.ParseID(siteGroupID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Site Group ID", fmt.Sprintf("Site Group ID must be a number, got: %s", siteGroupID))
 			return
 		}

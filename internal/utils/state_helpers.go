@@ -844,21 +844,21 @@ func ParseInt32(value types.String) int32 {
 		return 0
 	}
 
-	var result int32
-	_, _ = fmt.Sscanf(value.ValueString(), "%d", &result)
-	return result
-}
-
-// ParseInt32FromString parses a string to int32.
-// Returns 0 if the string is empty or cannot be parsed.
-func ParseInt32FromString(s string) int32 {
-	if s == "" {
+	result, err := strconv.ParseInt(value.ValueString(), 10, 32)
+	if err != nil {
 		return 0
 	}
+	return int32(result)
+}
 
-	var result int32
-	_, _ = fmt.Sscanf(s, "%d", &result)
-	return result
+// ParseInt32FromString is ParseID for callers that check for 0 instead of an error.
+// Returns 0 if the string is not an ID.
+func ParseInt32FromString(s string) int32 {
+	id, err := ParseID(s)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 // =====================================================
@@ -929,6 +929,12 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
+// It also decides whether a reference written as an ID, slug or name is an ID:
+// only a value made up entirely of digits, and greater than zero, is one.
+// "9200-switch" is a slug, not ID 9200 (fmt.Sscanf with %d would read it so).
+// An object whose slug or name is all digits must be referenced by its ID, except
+// that a number too large for the API client's 32-bit IDs is a slug or name.
+//
 // Example:
 //
 //	id, err := utils.ParseID(data.ID.ValueString())
@@ -937,17 +943,27 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 //	    return
 //	}
 func ParseID(idString string) (int32, error) {
+	id, err := parseID(idString, 32)
+	return int32(id), err // #nosec G115 -- parseID checked the range
+}
+
+// parseID parses an ID of at most bitSize bits.
+func parseID(idString string, bitSize int) (int64, error) {
 	if idString == "" {
 		return 0, fmt.Errorf("ID cannot be empty")
 	}
 
-	// Try parsing as int64 first to handle potential overflow gracefully
-	parsed, err := strconv.ParseInt(idString, 10, 32)
+	// ParseInt alone would accept a sign, and so read the name "+5" as ID 5.
+	if strings.Trim(idString, "0123456789") != "" || strings.Trim(idString, "0") == "" {
+		return 0, fmt.Errorf("invalid ID %q: must be a whole number greater than zero", idString)
+	}
+
+	parsed, err := strconv.ParseInt(idString, 10, bitSize)
 	if err != nil {
 		return 0, fmt.Errorf("invalid ID %q: %w", idString, err)
 	}
 
-	return int32(parsed), nil
+	return parsed, nil
 }
 
 // MustParseID parses a string ID to int32, panicking if parsing fails.
@@ -964,15 +980,7 @@ func MustParseID(idString string) int32 {
 // ParseID64 parses a string ID to int64.
 // Returns an error if the string cannot be parsed as a valid 64-bit integer.
 func ParseID64(idString string) (int64, error) {
-	if idString == "" {
-		return 0, fmt.Errorf("ID cannot be empty")
-	}
-	parsed, err := strconv.ParseInt(idString, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("invalid ID %q: %w", idString, err)
-	}
-
-	return parsed, nil
+	return parseID(idString, 64)
 }
 
 // ToJSONString converts an interface{} to a JSON string.

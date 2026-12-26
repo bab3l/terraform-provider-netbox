@@ -123,8 +123,8 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
 		// Look up by ID
-		var id int32
-		if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &id); parseErr != nil {
+		id, parseErr := utils.ParseID(data.ID.ValueString())
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Interface ID",
 				fmt.Sprintf("Interface ID must be a number, got: %s", data.ID.ValueString()),
@@ -153,8 +153,8 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 		// Try to resolve device identifier to ID
 		deviceValue := data.Device.ValueString()
-		var deviceID int32
-		if _, parseErr := fmt.Sscanf(deviceValue, "%d", &deviceID); parseErr != nil {
+		deviceID, parseErr := utils.ParseID(deviceValue)
+		if parseErr != nil {
 			// Not a number, try to look up by name
 			deviceList, deviceResp, deviceErr := d.client.DcimAPI.DcimDevicesList(ctx).Name([]string{deviceValue}).Execute()
 			defer utils.CloseResponseBody(deviceResp)
