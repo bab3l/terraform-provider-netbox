@@ -21,7 +21,7 @@ data "netbox_virtual_disk" "by_id" {
 # Look up a virtual disk by name (requires virtual_machine)
 data "netbox_virtual_disk" "by_name" {
   name            = "disk0"
-  virtual_machine = netbox_virtual_machine.example.id
+  virtual_machine = "web-server-1"
 }
 
 # Use virtual disk data in outputs

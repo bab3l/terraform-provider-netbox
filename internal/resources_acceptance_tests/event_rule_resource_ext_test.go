@@ -2,42 +2,70 @@ package resources_acceptance_tests
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
-// TestAccEventRuleResource_removeOptionalFields_extended tests removing additional optional fields
-// that weren't covered by the base test.
+// TestAccEventRuleResource_removeOptionalFields_extended tests removing action_object_id.
+// NetBox 4.5 and later answer "This field cannot be null." without it. There, leaving it out is a plan error, on create and on update. Before 4.5, removing it
+// replaces the event rule with one that has no action object.
+//
+// The conditions field is not covered: the provider passes the JSON as a string
+// instead of as an object.
 func TestAccEventRuleResource_removeOptionalFields_extended(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 5, "B7: event rule action_object_id must not be null")
 	t.Parallel()
 
 	eventRuleName := testutil.RandomName("event-rule-rem")
 	webhookName := testutil.RandomName("webhook-rem")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterEventRuleCleanup(eventRuleName)
 	cleanup.RegisterWebhookCleanup(webhookName)
+	cleanup.RegisterEventRuleCleanup(eventRuleName)
 
-	// Note: conditions field has a bug - provider passes JSON string instead of parsed object
-	// Testing only action_object_id for now
-	testFields := map[string]string{
-		// "conditions": `{"attr":"name","value":"test"}`, // Excluded - requires fix
+	const rule = "netbox_event_rule.test"
+	without := testAccEventRuleResourceConfig_removeOptionalFields_base(eventRuleName, webhookName)
+	with := resource.TestStep{
+		Config: testAccEventRuleResourceConfig_removeOptionalFields_withFields(eventRuleName, webhookName),
+		Check:  resource.TestCheckResourceAttrPair(rule, "action_object_id", "netbox_webhook.test", "id"),
 	}
 
-	testutil.TestRemoveOptionalFields(t, testutil.MultiFieldOptionalTestConfig{
-		ResourceName: "netbox_event_rule",
-		BaseConfig: func() string {
-			return testAccEventRuleResourceConfig_removeOptionalFields_base(eventRuleName, webhookName)
-		},
-		ConfigWithFields: func() string {
-			return testAccEventRuleResourceConfig_removeOptionalFields_withFields(eventRuleName, webhookName)
-		},
-		OptionalFields: testFields,
-		RequiredFields: map[string]string{
-			"name": eventRuleName,
-		},
+	var steps []resource.TestStep
+	if testutil.NetBoxAtLeast(t, 4, 5) {
+		missing := resource.TestStep{Config: without, ExpectError: regexp.MustCompile("Missing action_object_id")}
+		steps = []resource.TestStep{missing, with, missing, with}
+	} else {
+		steps = []resource.TestStep{
+			with,
+			{
+				Config: without,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(rule, plancheck.ResourceActionReplace),
+				}},
+				Check: resource.TestCheckNoResourceAttr(rule, "action_object_id"),
+			},
+			{Config: without, PlanOnly: true},
+			{
+				Config: with.Config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(rule, plancheck.ResourceActionUpdate),
+				}},
+				Check: with.Check,
+			},
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy: testutil.ComposeCheckDestroy(
+			testutil.CheckEventRuleDestroy,
+			testutil.CheckWebhookDestroy,
+		),
+		Steps: steps,
 	})
 }
 

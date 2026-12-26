@@ -42,22 +42,28 @@ resource "netbox_tunnel" "test" {
   status        = "active"
 }
 
+resource "netbox_ip_address" "outside" {
+  address = "203.0.113.10/32"
+}
+
 resource "netbox_tunnel_termination" "test" {
-  tunnel             = netbox_tunnel.test.id
-  role               = "peer"
-  termination_type   = "dcim.interface"
-  termination_id     = netbox_interface.test.id
-  outside_ip_address = "1.2.3.4"
+  tunnel           = netbox_tunnel.test.id
+  role             = "peer"
+  termination_type = "dcim.interface"
+  termination_id   = netbox_interface.test.id
+  outside_ip       = netbox_ip_address.outside.id
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
   custom_fields = [
     {
       name  = "termination_site"
+      type  = "text"
       value = "datacenter-a"
     },
     {
       name  = "keepalive_interval"
+      type  = "integer"
       value = "30"
     }
   ]
@@ -71,9 +77,9 @@ resource "netbox_tunnel_termination" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_tunnel_termination.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "termination_site:text",
       "keepalive_interval:integer",

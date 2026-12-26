@@ -56,18 +56,22 @@ resource "netbox_inventory_item" "test" {
   custom_fields = [
     {
       name  = "serial_number"
+      type  = "text"
       value = "PSU-SN-12345"
     },
     {
       name  = "purchase_date"
+      type  = "date"
       value = "2024-01-15"
     },
     {
       name  = "warranty_expiry"
+      type  = "date"
       value = "2027-01-15"
     },
     {
       name  = "asset_tag"
+      type  = "text"
       value = "INV-PSU-001"
     }
   ]
@@ -81,9 +85,9 @@ resource "netbox_inventory_item" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_inventory_item.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "serial_number:text",
       "purchase_date:date",

@@ -35,26 +35,13 @@ output "event_rule_description" {
   value = data.netbox_event_rule.device_changes.description
 }
 
-output "event_rule_type_create" {
-  value = data.netbox_event_rule.device_changes.type_create
-}
-
-output "event_rule_type_update" {
-  value = data.netbox_event_rule.device_changes.type_update
-}
-
-output "event_rule_type_delete" {
-  value = data.netbox_event_rule.device_changes.type_delete
-}
-
-# Note: Event rules do not support custom fields in NetBox API
 output "event_rule_triggers" {
-  value       = data.netbox_event_rule.device_changes.triggers
+  value       = data.netbox_event_rule.device_changes.event_types
   description = "Event rule triggers configuration"
 }
 
 output "event_rule_actions" {
-  value       = data.netbox_event_rule.device_changes.actions
+  value       = data.netbox_event_rule.device_changes.action_type
   description = "Event rule actions configuration"
 }
 ```

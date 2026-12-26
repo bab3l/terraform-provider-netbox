@@ -34,6 +34,12 @@ func TestAccUserDataSource_byUsername(t *testing.T) {
 	// Use the admin user that's always present in NetBox
 	username := "admin"
 
+	// NetBox 4.5 removed is_staff
+	isStaff := resource.TestCheckResourceAttrSet("data.netbox_user.test", "is_staff")
+	if testutil.NetBoxAtLeast(t, 4, 5) {
+		isStaff = resource.TestCheckNoResourceAttr("data.netbox_user.test", "is_staff")
+	}
+
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -43,6 +49,7 @@ func TestAccUserDataSource_byUsername(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("data.netbox_user.test", "id"),
 					resource.TestCheckResourceAttr("data.netbox_user.test", "username", username),
+					isStaff,
 				),
 			},
 		},

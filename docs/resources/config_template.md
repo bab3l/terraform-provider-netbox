@@ -15,9 +15,6 @@ Manages a config template in NetBox. Config templates are Jinja2 templates used 
 resource "netbox_config_template" "test" {
   name          = "Test Config Template"
   template_code = "hostname {{ device.name }}"
-  environment_params = jsonencode({
-    "foo" : "bar"
-  })
 }
 
 import {
