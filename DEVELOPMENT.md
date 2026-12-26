@@ -132,6 +132,7 @@ docker compose -p nb42 down -v
 
 - **Use a separate project name (`-p`) per release.** Each project keeps its own database volume, and a database can't move to an older NetBox.
 - **The development token works on every release.** `test/netbox/super_user.py` creates it, because the images for NetBox 4.5+ no longer do.
+- **CI uses a v2 token on NetBox 4.5+**, and the v1 development token before that. `tools/acceptance/api_token.py` creates the v2 token on the running instance, and checks after the tests that NetBox saw it in use. To do the same locally: `export NETBOX_API_TOKEN="$(python3 tools/acceptance/api_token.py create)"` (with `NETBOX_SERVER_URL` set). `TestAccAPIToken_versions` tests both token versions on every NetBox release that has them, whichever token the suite uses.
 - **NetBox 4.5/4.6 images:** `GRANIAN_BACKPRESSURE` is raised so parallel tests don't stall.
 - **Version-specific assertions:** where NetBox itself behaves differently between releases, branch on `testutil.NetBoxAtLeast(t, major, minor)` and cite the NetBox change next to the call.
 - **Not supported yet:** a test of something the provider can't do yet on some releases starts with `testutil.SkipNetBoxFrom` or `testutil.SkipNetBoxBefore`, with the reason. Remove the call in the change that adds the support.
