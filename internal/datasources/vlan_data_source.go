@@ -169,8 +169,7 @@ func (d *VLANDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	// Check if we're looking up by ID, VID, or name
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int64
-		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
+		idInt, err := utils.ParseID(data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID",

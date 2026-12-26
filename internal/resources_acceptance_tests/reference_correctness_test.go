@@ -257,6 +257,7 @@ resource "netbox_device" "test" {
 // VLANs with the same VID and name commonly exist at every site. Assigning
 // the site B VLAN to a prefix by ID must assign that VLAN.
 func TestAccPrefixResource_vlanSharedAcrossSites(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 	siteA, siteASlug := testutil.RandomName("tf-ref-vsite-a"), testutil.RandomSlug("tf-ref-vsite-a")
 	siteB, siteBSlug := testutil.RandomName("tf-ref-vsite-b"), testutil.RandomSlug("tf-ref-vsite-b")

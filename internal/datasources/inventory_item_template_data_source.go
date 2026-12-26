@@ -154,8 +154,7 @@ func (d *InventoryItemTemplateDataSource) Read(ctx context.Context, req datasour
 	}
 
 	// Parse ID
-	var id int64
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID",
