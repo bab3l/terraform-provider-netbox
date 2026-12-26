@@ -31,3 +31,5 @@ Manages a power outlet template in NetBox. Power outlet templates define the def
 ### Read-Only
 
 - `id` (Number) The unique numeric ID of the power outlet template.
+
+

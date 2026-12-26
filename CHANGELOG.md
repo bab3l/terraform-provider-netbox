@@ -24,6 +24,7 @@ Supports NetBox 4.2 to 4.7. For NetBox 4.1, stay on 0.1.x, which gets security u
 - **v2 API tokens** (`nbt_...`, NetBox 4.5 and later).
 - **`custom_fields` and import type hints** accept the types `decimal` and `datetime`.
 - **`netbox_tunnel_termination`** accepts `dcim.interface` and `virtualization.vminterface` as `termination_type`.
+- **More values are accepted,** because the allowed values now come from NetBox's API schema: coaxial `netbox_cable` types (`rg-*`, `lmr-*`), `rear-to-side`, `bottom-to-top` and `top-to-bottom` airflow for `netbox_device` and `netbox_device_type`, `q-in-q` for `mode` of `netbox_interface`, `spb` for `netbox_l2vpn` and `spoke` for `role` of `netbox_tunnel_termination`. NetBox rejects a value that its release doesn't have.
 - Object IDs above 2147483647. A reference with such a number is still looked up as a slug or name where those are accepted, as in 0.1.x.
 
 ### Deprecated
@@ -70,7 +71,7 @@ To be removed in 0.3:
 - **`netbox_vlan`:** updating a Q-in-Q customer VLAN no longer fails.
 - **`netbox_ipsec_profile`:** an `ike_policy` or `ipsec_policy` that isn't an ID is an error. The documentation asked for a name, which never worked.
 - **`netbox_device_bay_template` data source:** a `device_type` given by slug is no longer ignored.
-- Many documentation examples that didn't pass `terraform validate`.
+- Many documentation examples that didn't pass `terraform validate`, and value lists that were wrong or incomplete.
 
 ### Development
 - go-netbox v0.7.0, generated from the NetBox 4.7 API.
