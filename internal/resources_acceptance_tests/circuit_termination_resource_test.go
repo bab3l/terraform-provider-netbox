@@ -10,6 +10,7 @@ import (
 )
 
 func TestAccCircuitTerminationResource_basic(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider")
@@ -58,6 +59,7 @@ func TestAccCircuitTerminationResource_basic(t *testing.T) {
 }
 
 func TestAccCircuitTerminationResource_update(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider-upd")
@@ -225,6 +227,7 @@ resource "netbox_circuit_termination" "test" {
 }
 
 func TestAccCircuitTerminationResource_import(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider")
@@ -274,6 +277,7 @@ func TestAccCircuitTerminationResource_import(t *testing.T) {
 // NOTE: Custom field tests for circuit_termination resource are in resources_acceptance_tests_customfields package
 
 func TestAccCircuitTerminationResource_full(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider-full")
@@ -322,6 +326,7 @@ func TestAccCircuitTerminationResource_full(t *testing.T) {
 // TestAccConsistency_CircuitTermination_LiteralNames tests that reference attributes specified as literal string names
 // are preserved and do not cause drift when the API returns numeric IDs.
 func TestAccConsistency_CircuitTermination_LiteralNames(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 
 	t.Parallel()
 	providerName := testutil.RandomName("provider")
@@ -389,6 +394,7 @@ resource "netbox_circuit_termination" "test" {
 }
 
 func TestAccCircuitTerminationResource_externalDeletion(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider-ext-del")
@@ -441,6 +447,7 @@ func TestAccCircuitTerminationResource_externalDeletion(t *testing.T) {
 }
 
 func TestAccCircuitTerminationResource_removeDescription(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-prov-desc")
@@ -512,6 +519,7 @@ resource "netbox_circuit_termination" "test" {
 }
 
 func TestAccCircuitTerminationResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-test-provider-opt")
@@ -706,6 +714,7 @@ resource "netbox_circuit_termination" "test" {
 
 // TestAccCircuitTerminationResource_tagLifecycle tests the complete tag lifecycle using RunTagLifecycleTest helper.
 func TestAccCircuitTerminationResource_tagLifecycle(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-prov-tag")
@@ -818,6 +827,7 @@ resource "netbox_circuit_termination" "test" {
 
 // TestAccCircuitTerminationResource_tagOrderInvariance tests tag order using RunTagOrderTest helper.
 func TestAccCircuitTerminationResource_tagOrderInvariance(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	providerName := testutil.RandomName("tf-prov-order")
