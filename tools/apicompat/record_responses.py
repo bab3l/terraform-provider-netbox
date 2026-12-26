@@ -79,6 +79,30 @@ def mac_address_fixtures(nb, create, name, device_id):
     return fixtures
 
 
+def scope_fixtures(create, name, octet, site_id):
+    """Prefixes and clusters with each kind of scope (NetBox 4.2 and later)."""
+    region = create("/api/dcim/regions/", {"name": name, "slug": name})
+    ctype = create("/api/virtualization/cluster-types/", {"name": name, "slug": name})
+    fixtures = {}
+    for label, scope in (("site", ("dcim.site", site_id)), ("region", ("dcim.region", region["id"]))):
+        fields = {"scope_type": scope[0], "scope_id": scope[1]}
+        block = 1 if label == "site" else 2
+        prefix = create("/api/ipam/prefixes/", {"prefix": f"10.251.{octet}.{block * 64}/26", **fields})
+        cluster = create("/api/virtualization/clusters/", {"name": f"{name}-{label}", "type": ctype["id"], **fields})
+        fixtures[f"prefix_scope_{label}"] = f"/api/ipam/prefixes/{prefix['id']}/"
+        fixtures[f"cluster_scope_{label}"] = f"/api/virtualization/clusters/{cluster['id']}/"
+    return fixtures
+
+
+def write_fixtures(nb, target, fixtures):
+    os.makedirs(target, exist_ok=True)
+    for fixture, path in fixtures.items():
+        text = json.dumps(nb.call("GET", path), indent=2, sort_keys=True) + "\n"
+        text = text.replace(nb.url, PLACEHOLDER_HOST)
+        with open(os.path.join(target, fixture + ".json"), "w") as f:
+            f.write(text)
+
+
 def record(nb, out_dir):
     version = nb.call("GET", "/api/status/")["netbox-version"]
     series = series_of(version)
@@ -148,13 +172,10 @@ def record(nb, out_dir):
         # NetBox 4.2 made MAC addresses objects.
         if (major, minor) >= (4, 2):
             fixtures.update(mac_address_fixtures(nb, create, name, device["id"]))
+            # It also replaced the site of prefixes and clusters with a scope.
+            fixtures.update(scope_fixtures(create, name, octet, site["id"]))
         target = os.path.join(out_dir, series)
-        os.makedirs(target, exist_ok=True)
-        for fixture, path in fixtures.items():
-            text = json.dumps(nb.call("GET", path), indent=2, sort_keys=True) + "\n"
-            text = text.replace(nb.url, PLACEHOLDER_HOST)
-            with open(os.path.join(target, fixture + ".json"), "w") as f:
-                f.write(text)
+        write_fixtures(nb, target, fixtures)
         with open(os.path.join(target, "VERSION"), "w") as f:
             f.write(version + "\n")
         print(f"Recorded {len(fixtures)} responses from NetBox {version} into {target}")

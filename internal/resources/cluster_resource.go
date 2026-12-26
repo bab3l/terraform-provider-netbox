@@ -11,6 +11,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -30,6 +31,7 @@ var (
 	_ resource.ResourceWithConfigure   = &ClusterResource{}
 	_ resource.ResourceWithImportState = &ClusterResource{}
 	_ resource.ResourceWithIdentity    = &ClusterResource{}
+	_ resource.ResourceWithModifyPlan  = &ClusterResource{}
 )
 
 // NewClusterResource returns a new Cluster resource.
@@ -44,13 +46,14 @@ type ClusterResource struct {
 
 // ClusterResourceModel describes the resource data model.
 type ClusterResourceModel struct {
+	scope.Model // site, scope_type, scope_id
+
 	ID           types.String `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
 	Type         types.String `tfsdk:"type"`
 	Group        types.String `tfsdk:"group"`
 	Status       types.String `tfsdk:"status"`
 	Tenant       types.String `tfsdk:"tenant"`
-	Site         types.String `tfsdk:"site"`
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
@@ -93,12 +96,10 @@ func (r *ClusterResource) Schema(ctx context.Context, req resource.SchemaRequest
 				MarkdownDescription: "The name or ID of the tenant this cluster is assigned to.",
 				Optional:            true,
 			},
-			"site": schema.StringAttribute{
-				MarkdownDescription: "The name or ID of the site where this cluster is located.",
-				Optional:            true,
-			},
 		},
 	}
+
+	maps.Copy(resp.Schema.Attributes, scope.ResourceAttributes("cluster"))
 
 	// Add common descriptive attributes (description, comments)
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("cluster"))
@@ -126,6 +127,11 @@ func (r *ClusterResource) Configure(ctx context.Context, req resource.ConfigureR
 		return
 	}
 	r.client = client
+}
+
+// ModifyPlan plans the scope attributes that the configuration leaves out.
+func (r *ClusterResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	scope.ModifyPlan(ctx, req, resp)
 }
 
 // mapClusterToState maps a Cluster from the API to the Terraform state model.
@@ -159,12 +165,8 @@ func (r *ClusterResource) mapClusterToState(cluster *netbox.Cluster, data *Clust
 		data.Tenant = types.StringNull()
 	}
 
-	// Site (optional; NetBox 4.2 replaced it with a scope)
-	if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
-		data.Site = utils.PreserveOptionalReferenceFormat(data.Site, true, site.GetId(), site.GetName(), site.GetSlug())
-	} else {
-		data.Site = types.StringNull()
-	}
+	// Scope (and its deprecated alias, site)
+	data.ReadScope(cluster)
 
 	// Description
 	data.Description = utils.NullableStringFromAPI(
@@ -215,12 +217,8 @@ func (r *ClusterResource) buildClusterRequest(ctx context.Context, data *Cluster
 		clusterRequest.SetTenantNil()
 	}
 
-	// Site
-	if site := utils.ResolveOptionalReference(ctx, r.client, data.Site, netboxlookup.LookupSite, diags); site != nil {
-		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", *site)
-	} else if data.Site.IsNull() {
-		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", nil)
-	}
+	// Scope (or its deprecated alias, site)
+	data.ApplyScope(ctx, r.client, clusterRequest, diags)
 
 	// Apply description and comments
 	utils.ApplyDescriptiveFields(clusterRequest, data.Description, data.Comments)
@@ -268,12 +266,8 @@ func (r *ClusterResource) buildClusterRequestWithState(ctx context.Context, plan
 		clusterRequest.SetTenantNil()
 	}
 
-	// Site
-	if site := utils.ResolveOptionalReference(ctx, r.client, plan.Site, netboxlookup.LookupSite, diags); site != nil {
-		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", *site)
-	} else if plan.Site.IsNull() {
-		utils.SetLegacyField(&clusterRequest.AdditionalProperties, "site", nil)
-	}
+	// Scope (or its deprecated alias, site)
+	plan.ApplyScope(ctx, r.client, clusterRequest, diags)
 
 	// Apply description and comments
 	utils.ApplyDescriptiveFields(clusterRequest, plan.Description, plan.Comments)
@@ -554,9 +548,6 @@ func (r *ClusterResource) ImportState(ctx context.Context, req resource.ImportSt
 		}
 		if cluster.Tenant.IsSet() && cluster.Tenant.Get() != nil {
 			data.Tenant = types.StringValue(fmt.Sprintf("%d", cluster.Tenant.Get().GetId()))
-		}
-		if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
-			data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, cluster.HasTags(), cluster.GetTags(), data.Tags)
 		if parsed.HasCustomFields {

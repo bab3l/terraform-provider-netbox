@@ -51,7 +51,8 @@ resource "netbox_prefix" "complete" {
   description = "Complete prefix for integration testing"
   comments    = "Created by terraform integration test"
   vrf         = netbox_vrf.test.id
-  site        = netbox_site.test.id
+  scope_type  = "dcim.site"
+  scope_id    = netbox_site.test.id
   tenant      = netbox_tenant.test.id
   vlan        = netbox_vlan.test.id
   is_pool     = true

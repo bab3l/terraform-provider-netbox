@@ -40,8 +40,8 @@ output "prefix_tenant" {
   value = data.netbox_prefix.by_id.tenant
 }
 
-output "prefix_site" {
-  value = data.netbox_prefix.by_id.site
+output "prefix_scope" {
+  value = "${data.netbox_prefix.by_id.scope_type} ${data.netbox_prefix.by_id.scope_id}"
 }
 
 output "prefix_role" {
@@ -88,8 +88,10 @@ output "prefix_supernet" {
 - `mark_utilized` (Boolean) If true, the prefix is treated as fully utilized.
 - `role` (String) The name of the role for this prefix.
 - `role_id` (Number) The ID of the role for this prefix.
-- `site` (String) The name of the site this prefix is assigned to.
-- `site_id` (Number) The ID of the site this prefix is assigned to.
+- `scope_id` (Number) The ID of the object this prefix is scoped to. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
+- `site` (String, Deprecated) The name of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.
+- `site_id` (Number, Deprecated) The ID of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site_id` will be removed in version 0.3.
 - `status` (String) The status of the prefix (container, active, reserved, deprecated).
 - `tags` (List of String) The tags assigned to this prefix.
 - `tenant` (String) The name of the tenant this prefix is assigned to.

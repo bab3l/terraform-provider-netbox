@@ -1,0 +1,39 @@
+{
+  "_depth": 0,
+  "children": 0,
+  "comments": "",
+  "created": "2026-12-26T07:01:02.310575Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "10.251.55.64/26",
+  "display_url": "http://netbox.example/ipam/prefixes/3/",
+  "family": {
+    "label": "IPv4",
+    "value": 4
+  },
+  "id": 3,
+  "is_pool": false,
+  "last_updated": "2026-12-26T07:01:02.310605Z",
+  "mark_utilized": false,
+  "prefix": "10.251.55.64/26",
+  "role": null,
+  "scope": {
+    "description": "",
+    "display": "rec-dtknhl",
+    "id": 5,
+    "name": "rec-dtknhl",
+    "slug": "rec-dtknhl",
+    "url": "http://netbox.example/api/dcim/sites/5/"
+  },
+  "scope_id": 5,
+  "scope_type": "dcim.site",
+  "status": {
+    "label": "Active",
+    "value": "active"
+  },
+  "tags": [],
+  "tenant": null,
+  "url": "http://netbox.example/api/ipam/prefixes/3/",
+  "vlan": null,
+  "vrf": null
+}
