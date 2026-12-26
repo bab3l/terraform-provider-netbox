@@ -27,28 +27,28 @@ import (
 // protocol server, as Terraform does, against a fake NetBox that reports a given
 // version and answers with that version's recorded responses.
 
-type object = map[string]any
+type attrs = map[string]any
 
 // contactTitle is the title of every recorded contact.
 const contactTitle = "Engineer"
 
-// fakeNetBox answers the requests the two resources make.
-type fakeNetBox struct {
+// scriptedNetBox answers the requests the two resources make.
+type scriptedNetBox struct {
 	version  string
 	response []byte     // for the service or contact itself
-	sent     object     // body of the last create or update
+	sent     attrs      // body of the last create or update
 	query    url.Values // of the last list request
 }
 
-func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (f *scriptedNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(v) }
-	named := func(id int, name string) object {
-		return object{"id": id, "url": "http://netbox.example/", "display": name, "name": name, "slug": name}
+	named := func(id int, name string) attrs {
+		return attrs{"id": id, "url": "http://netbox.example/", "display": name, "name": name, "slug": name}
 	}
 	switch {
 	case r.URL.Path == "/api/status/":
-		reply(object{"netbox-version": f.version})
+		reply(attrs{"netbox-version": f.version})
 	case strings.HasPrefix(r.URL.Path, "/api/ipam/services/"), strings.HasPrefix(r.URL.Path, "/api/tenancy/contacts/"):
 		if r.Method == http.MethodPost || r.Method == http.MethodPut {
 			body, _ := io.ReadAll(r.Body)
@@ -57,7 +57,7 @@ func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if r.Method == http.MethodGet && (strings.HasSuffix(r.URL.Path, "/services/") || strings.HasSuffix(r.URL.Path, "/contacts/")) {
 			f.query = r.URL.Query()
-			reply(object{"count": 1, "results": []json.RawMessage{f.response}})
+			reply(attrs{"count": 1, "results": []json.RawMessage{f.response}})
 			return
 		}
 		if r.Method == http.MethodPost {
@@ -66,12 +66,12 @@ func (f *fakeNetBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(f.response)
 	case r.URL.Path == "/api/tenancy/contact-groups/":
 		slug := r.URL.Query().Get("slug")
-		reply(object{"count": 1, "results": []object{named(map[string]int{"one": 1, "two": 2}[slug], slug)}})
+		reply(attrs{"count": 1, "results": []attrs{named(map[string]int{"one": 1, "two": 2}[slug], slug)}})
 	case strings.HasPrefix(r.URL.Path, "/api/dcim/devices/"), strings.HasPrefix(r.URL.Path, "/api/virtualization/virtual-machines/"):
-		reply(object{"count": 1, "results": []object{named(7, r.URL.Query().Get("name"))}})
+		reply(attrs{"count": 1, "results": []attrs{named(7, r.URL.Query().Get("name"))}})
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		reply(object{"detail": "unexpected request " + r.URL.String()})
+		reply(attrs{"detail": "unexpected request " + r.URL.String()})
 	}
 }
 
@@ -84,7 +84,7 @@ type protocolServer struct {
 	data   *tfprotov6.Schema // the data source of the same name
 }
 
-func startProvider(t *testing.T, netboxServer *fakeNetBox, resourceName string) *protocolServer {
+func startProvider(t *testing.T, netboxServer *scriptedNetBox, resourceName string) *protocolServer {
 	t.Helper()
 	srv := httptest.NewServer(netboxServer)
 	t.Cleanup(srv.Close)
@@ -95,7 +95,7 @@ func startProvider(t *testing.T, netboxServer *fakeNetBox, resourceName string) 
 	}
 	p := &protocolServer{t: t, server: server, schema: schemas.Provider, name: resourceName}
 	configured, err := server.ConfigureProvider(context.Background(), &tfprotov6.ConfigureProviderRequest{
-		Config: p.encode(object{"server_url": srv.URL, "api_token": "0123456789abcdef0123456789abcdef01234567"}),
+		Config: p.encode(attrs{"server_url": srv.URL, "api_token": "0123456789abcdef0123456789abcdef01234567"}),
 	})
 	p.noErrors(configured.Diagnostics, err)
 	p.schema, p.data = schemas.ResourceSchemas[resourceName], schemas.DataSourceSchemas[resourceName]
@@ -124,7 +124,7 @@ func (p *protocolServer) noErrors(diags []*tfprotov6.Diagnostic, err error) {
 
 // encode turns attribute values into an object of the schema's type. Attributes
 // left out are null.
-func (p *protocolServer) encode(values object) *tfprotov6.DynamicValue {
+func (p *protocolServer) encode(values attrs) *tfprotov6.DynamicValue {
 	p.t.Helper()
 	typ := p.schema.ValueType().(tftypes.Object)
 	attributes := map[string]tftypes.Value{}
@@ -138,7 +138,7 @@ func (p *protocolServer) encode(values object) *tfprotov6.DynamicValue {
 	return &value
 }
 
-const unknown = "(unknown)"
+const unknownValue = "(unknown)"
 
 func encodeValue(typ tftypes.Type, value any) tftypes.Value {
 	var elementType tftypes.Type
@@ -148,7 +148,7 @@ func encodeValue(typ tftypes.Type, value any) tftypes.Value {
 	case tftypes.List:
 		elementType = t.ElementType
 	}
-	if value == unknown {
+	if value == unknownValue {
 		return tftypes.NewValue(typ, tftypes.UnknownValue)
 	}
 	elements, isCollection := value.([]any)
@@ -163,7 +163,7 @@ func encodeValue(typ tftypes.Type, value any) tftypes.Value {
 }
 
 // decode is the reverse of encode; it leaves nulls out.
-func (p *protocolServer) decode(dynamic *tfprotov6.DynamicValue) object {
+func (p *protocolServer) decode(dynamic *tfprotov6.DynamicValue) attrs {
 	p.t.Helper()
 	value, err := dynamic.Unmarshal(p.schema.ValueType())
 	if err != nil {
@@ -173,7 +173,7 @@ func (p *protocolServer) decode(dynamic *tfprotov6.DynamicValue) object {
 	if err := value.As(&attributes); err != nil {
 		p.t.Fatal(err)
 	}
-	out := object{}
+	out := attrs{}
 	for name, attribute := range attributes {
 		if decoded := decodeValue(p.t, attribute); decoded != nil {
 			out[name] = decoded
@@ -186,7 +186,7 @@ func decodeValue(t *testing.T, value tftypes.Value) any {
 	t.Helper()
 	switch {
 	case !value.IsKnown():
-		return unknown
+		return unknownValue
 	case value.IsNull():
 		return nil
 	case value.Type().Is(tftypes.String):
@@ -215,7 +215,7 @@ func decodeValue(t *testing.T, value tftypes.Value) any {
 	}
 }
 
-func (p *protocolServer) read(state object) object {
+func (p *protocolServer) read(state attrs) attrs {
 	p.t.Helper()
 	resp, err := p.server.ReadResource(context.Background(), &tfprotov6.ReadResourceRequest{TypeName: p.name, CurrentState: p.encode(state)})
 	if err != nil {
@@ -227,9 +227,9 @@ func (p *protocolServer) read(state object) object {
 
 // plan plans config on top of state (nil to create). It proposes a new state the
 // way Terraform does: computed attributes that aren't configured keep their value.
-func (p *protocolServer) plan(state, config object) (object, string) {
+func (p *protocolServer) plan(state, config attrs) (attrs, string) {
 	p.t.Helper()
-	proposed := object{}
+	proposed := attrs{}
 	for _, attribute := range p.schema.Block.Attributes {
 		if value, ok := config[attribute.Name]; ok {
 			proposed[attribute.Name] = value
@@ -237,7 +237,7 @@ func (p *protocolServer) plan(state, config object) (object, string) {
 			if value, ok := state[attribute.Name]; ok {
 				proposed[attribute.Name] = value
 			} else if state == nil {
-				proposed[attribute.Name] = unknown
+				proposed[attribute.Name] = unknownValue
 			}
 		}
 	}
@@ -253,7 +253,7 @@ func (p *protocolServer) plan(state, config object) (object, string) {
 	return p.decode(resp.PlannedState), ""
 }
 
-func (p *protocolServer) encodeState(state object) *tfprotov6.DynamicValue {
+func (p *protocolServer) encodeState(state attrs) *tfprotov6.DynamicValue {
 	p.t.Helper()
 	if state != nil {
 		return p.encode(state)
@@ -266,7 +266,7 @@ func (p *protocolServer) encodeState(state object) *tfprotov6.DynamicValue {
 	return &value
 }
 
-func (p *protocolServer) apply(state, config, planned object) (object, string) {
+func (p *protocolServer) apply(state, config, planned attrs) (attrs, string) {
 	p.t.Helper()
 	resp, err := p.server.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{
 		TypeName: p.name, PriorState: p.encodeState(state), PlannedState: p.encode(planned), Config: p.encode(config),
@@ -281,7 +281,7 @@ func (p *protocolServer) apply(state, config, planned object) (object, string) {
 }
 
 // readData reads the data source of the same name.
-func (p *protocolServer) readData(config object) (object, string) {
+func (p *protocolServer) readData(config attrs) (attrs, string) {
 	p.t.Helper()
 	d := &protocolServer{t: p.t, server: p.server, schema: p.data, name: p.name}
 	resp, err := d.server.ReadDataSource(context.Background(), &tfprotov6.ReadDataSourceRequest{TypeName: d.name, Config: d.encode(config)})
@@ -295,9 +295,9 @@ func (p *protocolServer) readData(config object) (object, string) {
 }
 
 // with returns a copy of base with changes; a nil value removes the attribute.
-func with(base, changes object) object {
-	out := object{}
-	for _, m := range []object{base, changes} {
+func with(base, changes attrs) attrs {
+	out := attrs{}
+	for _, m := range []attrs{base, changes} {
 		for name, value := range m {
 			if value == nil {
 				delete(out, name)
@@ -309,7 +309,7 @@ func with(base, changes object) object {
 	return out
 }
 
-func wantAttributes(t *testing.T, what string, got, want object) {
+func wantAttributes(t *testing.T, what string, got, want attrs) {
 	t.Helper()
 	for name, value := range want {
 		if !reflect.DeepEqual(got[name], value) {
@@ -352,13 +352,13 @@ func TestRecordedServices(t *testing.T) {
 					t.Fatalf("parent = %+v, want a %s", parent, objectType)
 				}
 				id, alias := fmt.Sprint(parent.ID), map[string]string{"dcim.device": "device", "virtualization.virtualmachine": "virtual_machine"}[objectType]
-				p := startProvider(t, &fakeNetBox{version: series + ".0", response: recorded}, "netbox_service")
+				p := startProvider(t, &scriptedNetBox{version: series + ".0", response: recorded}, "netbox_service")
 
-				imported := p.read(object{"id": fmt.Sprint(service.GetId())})
-				base := with(imported, object{"parent_object_type": nil, "parent_object_id": nil, "device": nil, "virtual_machine": nil})
-				newForm := object{"parent_object_type": objectType, "parent_object_id": parent.ID}
-				config := with(base, with(newForm, object{"id": nil}))
-				wantAttributes(t, "imported", imported, with(object{"device": nil, "virtual_machine": nil}, newForm))
+				imported := p.read(attrs{"id": fmt.Sprint(service.GetId())})
+				base := with(imported, attrs{"parent_object_type": nil, "parent_object_id": nil, "device": nil, "virtual_machine": nil})
+				newForm := attrs{"parent_object_type": objectType, "parent_object_id": parent.ID}
+				config := with(base, with(newForm, attrs{"id": nil}))
+				wantAttributes(t, "imported", imported, with(attrs{"device": nil, "virtual_machine": nil}, newForm))
 				if planned, errs := p.plan(imported, config); errs != "" || !reflect.DeepEqual(planned, imported) {
 					t.Errorf("the new form changes the imported state: %v %s", planned, errs)
 				}
@@ -368,32 +368,32 @@ func TestRecordedServices(t *testing.T) {
 					}
 					return
 				}
-				wantAttributes(t, "imported", imported, object{alias: id})
+				wantAttributes(t, "imported", imported, attrs{alias: id})
 
 				// A state written by provider 0.1 has only the alias.
 				for _, written := range []string{id, parent.Name} {
-					oldState := with(base, object{alias: written})
-					oldConfig := with(oldState, object{"id": nil})
+					oldState := with(base, attrs{alias: written})
+					oldConfig := with(oldState, attrs{"id": nil})
 					if planned, errs := p.plan(oldState, oldConfig); errs != "" || !reflect.DeepEqual(planned, oldState) {
 						t.Errorf("%s = %q: the 0.1 state changes without a refresh: %v %s", alias, written, planned, errs)
 					}
 					refreshed := p.read(oldState)
-					wantAttributes(t, "refreshed", refreshed, with(newForm, object{alias: written}))
-					for form, c := range map[string]object{"old": oldConfig, "new": config} {
+					wantAttributes(t, "refreshed", refreshed, with(newForm, attrs{alias: written}))
+					for form, c := range map[string]attrs{"old": oldConfig, "new": config} {
 						if planned, errs := p.plan(refreshed, c); errs != "" || !reflect.DeepEqual(planned, refreshed) {
 							t.Errorf("%s = %q: the %s form changes the refreshed state: %v %s", alias, written, form, planned, errs)
 						}
 					}
 					// Another change on a state that wasn't refreshed.
-					changed, errs := p.plan(oldState, with(oldConfig, object{"description": "changed"}))
-					if errs != "" || changed["parent_object_type"] != objectType || changed["parent_object_id"] != unknown {
+					changed, errs := p.plan(oldState, with(oldConfig, attrs{"description": "changed"}))
+					if errs != "" || changed["parent_object_type"] != objectType || changed["parent_object_id"] != unknownValue {
 						t.Errorf("changing an unrefreshed 0.1 state: %v %s", changed, errs)
 					}
 				}
 
 				// The service moved to an object the alias can't name.
-				moved := with(base, object{"parent_object_type": "ipam.fhrpgroup", "parent_object_id": int64(9)})
-				planned, errs := p.plan(moved, with(base, object{"id": nil, alias: id}))
+				moved := with(base, attrs{"parent_object_type": "ipam.fhrpgroup", "parent_object_id": int64(9)})
+				planned, errs := p.plan(moved, with(base, attrs{"id": nil, alias: id}))
 				if errs != "" || planned[alias] != id || planned["parent_object_type"] != objectType {
 					t.Errorf("drift is not planned: %v %s", planned, errs)
 				}
@@ -416,16 +416,16 @@ func TestServiceDataSourceByParent(t *testing.T) {
 					t.Fatal(err)
 				}
 				id := utils.ServiceParentFromAPI(&service).ID
-				fake := &fakeNetBox{version: series + ".0", response: recorded}
+				fake := &scriptedNetBox{version: series + ".0", response: recorded}
 				p := startProvider(t, fake, "netbox_service")
-				got, errs := p.readData(object{"name": service.GetName(), "parent_object_type": tc.objectType, "parent_object_id": id})
+				got, errs := p.readData(attrs{"name": service.GetName(), "parent_object_type": tc.objectType, "parent_object_id": id})
 				if errs != "" {
 					t.Fatal(errs)
 				}
 				if fake.query.Get(tc.filter) != fmt.Sprint(id) {
 					t.Errorf("query = %v, want %s=%d", fake.query, tc.filter, id)
 				}
-				want := object{"parent_object_type": tc.objectType, "parent_object_id": id, "device": nil, "virtual_machine": nil}
+				want := attrs{"parent_object_type": tc.objectType, "parent_object_id": id, "device": nil, "virtual_machine": nil}
 				if tc.alias != "" {
 					want[tc.alias] = fmt.Sprint(id)
 				}
@@ -434,8 +434,8 @@ func TestServiceDataSourceByParent(t *testing.T) {
 		}
 	}
 
-	fake := &fakeNetBox{version: "4.2.9"}
-	_, errs := startProvider(t, fake, "netbox_service").readData(object{"name": "x", "parent_object_type": "ipam.fhrpgroup", "parent_object_id": int64(1)})
+	fake := &scriptedNetBox{version: "4.2.9"}
+	_, errs := startProvider(t, fake, "netbox_service").readData(attrs{"name": "x", "parent_object_type": "ipam.fhrpgroup", "parent_object_id": int64(1)})
 	if !strings.Contains(errs, "Requires NetBox 4.3 or later") || fake.query != nil {
 		t.Errorf("FHRP group on 4.2: error %q, query %v", errs, fake.query)
 	}
@@ -443,24 +443,24 @@ func TestServiceDataSourceByParent(t *testing.T) {
 
 func TestServiceRequests(t *testing.T) {
 	const deviceType, vmType, fhrpType = "dcim.device", "virtualization.virtualmachine", "ipam.fhrpgroup"
-	base := object{"name": "https", "protocol": "tcp", "ports": []any{int64(443)}}
+	base := attrs{"name": "https", "protocol": "tcp", "ports": []any{int64(443)}}
 	for _, tc := range []struct {
 		name    string
-		config  object
-		planned object
+		config  attrs
+		planned attrs
 		type_   string
 		id      float64
-		old     object // legacy fields sent before 4.3; nil means an error
+		old     attrs // legacy fields sent before 4.3; nil means an error
 	}{
-		{"device", object{"device": "web"}, object{"parent_object_type": deviceType, "parent_object_id": unknown}, deviceType, 7, object{"device": 7.0, "virtual_machine": nil}},
-		{"vm", object{"virtual_machine": "web"}, object{"parent_object_type": vmType, "parent_object_id": unknown}, vmType, 7, object{"device": nil, "virtual_machine": 7.0}},
-		{"parent device", object{"parent_object_type": deviceType, "parent_object_id": int64(5)}, object{"device": "5"}, deviceType, 5, object{"device": 5.0, "virtual_machine": nil}},
-		{"parent vm", object{"parent_object_type": vmType, "parent_object_id": int64(5)}, object{"virtual_machine": "5"}, vmType, 5, object{"device": nil, "virtual_machine": 5.0}},
-		{"parent fhrp", object{"parent_object_type": fhrpType, "parent_object_id": int64(5)}, nil, fhrpType, 5, nil},
+		{"device", attrs{"device": "web"}, attrs{"parent_object_type": deviceType, "parent_object_id": unknownValue}, deviceType, 7, attrs{"device": 7.0, "virtual_machine": nil}},
+		{"vm", attrs{"virtual_machine": "web"}, attrs{"parent_object_type": vmType, "parent_object_id": unknownValue}, vmType, 7, attrs{"device": nil, "virtual_machine": 7.0}},
+		{"parent device", attrs{"parent_object_type": deviceType, "parent_object_id": int64(5)}, attrs{"device": "5"}, deviceType, 5, attrs{"device": 5.0, "virtual_machine": nil}},
+		{"parent vm", attrs{"parent_object_type": vmType, "parent_object_id": int64(5)}, attrs{"virtual_machine": "5"}, vmType, 5, attrs{"device": nil, "virtual_machine": 5.0}},
+		{"parent fhrp", attrs{"parent_object_type": fhrpType, "parent_object_id": int64(5)}, nil, fhrpType, 5, nil},
 	} {
 		for _, version := range []string{"4.2.9", "4.3.0", "4.7.8"} {
 			t.Run(tc.name+"/"+version, func(t *testing.T) {
-				fake := &fakeNetBox{version: version, response: []byte(fmt.Sprintf(
+				fake := &scriptedNetBox{version: version, response: []byte(fmt.Sprintf(
 					`{"id":1,"url":"","display":"https","name":"https","protocol":{"value":"tcp","label":"TCP"},"ports":[443],"parent_object_type":%q,"parent_object_id":%v,"parent":{"id":%v,"name":"web"}}`,
 					tc.type_, tc.id, tc.id))}
 				p := startProvider(t, fake, "netbox_service")
@@ -472,7 +472,7 @@ func TestServiceRequests(t *testing.T) {
 						t.Errorf("plan error = %q", errs)
 					}
 					// The type may only become known during apply.
-					planned, errs = p.plan(nil, with(config, object{"parent_object_type": unknown}))
+					planned, errs = p.plan(nil, with(config, attrs{"parent_object_type": unknownValue}))
 					if errs != "" {
 						t.Fatal(errs)
 					}
@@ -495,7 +495,7 @@ func TestServiceRequests(t *testing.T) {
 				}
 				checkSent := func() {
 					t.Helper()
-					want := object{"parent_object_type": tc.type_, "parent_object_id": tc.id}
+					want := attrs{"parent_object_type": tc.type_, "parent_object_id": tc.id}
 					if old {
 						want = tc.old
 					}
@@ -508,17 +508,17 @@ func TestServiceRequests(t *testing.T) {
 				}
 				checkSent()
 				for name, value := range planned {
-					if value != unknown && !reflect.DeepEqual(state[name], value) {
+					if value != unknownValue && !reflect.DeepEqual(state[name], value) {
 						t.Errorf("%s: planned %v, got %v", name, value, state[name])
 					}
 				}
 
-				renamed := with(config, object{"name": "renamed"})
+				renamed := with(config, attrs{"name": "renamed"})
 				planned, errs = p.plan(state, renamed)
 				if errs != "" {
 					t.Fatal(errs)
 				}
-				wantAttributes(t, "planned update", planned, object{"parent_object_type": tc.type_, "parent_object_id": int64(tc.id),
+				wantAttributes(t, "planned update", planned, attrs{"parent_object_type": tc.type_, "parent_object_id": int64(tc.id),
 					"device": state["device"], "virtual_machine": state["virtual_machine"]})
 				if _, errs = p.apply(state, renamed, planned); errs != "" {
 					t.Fatal(errs)
@@ -531,13 +531,13 @@ func TestServiceRequests(t *testing.T) {
 
 // With two forms still unknown, nothing about the parent can be planned.
 func TestServiceParentUnknown(t *testing.T) {
-	p := startProvider(t, &fakeNetBox{version: "4.7.8"}, "netbox_service")
-	base := object{"name": "https", "protocol": "tcp", "ports": []any{int64(443)}}
-	for name, tc := range map[string]struct{ config, want object }{
-		"either alias":   {object{"device": unknown, "virtual_machine": unknown}, object{"parent_object_type": unknown, "parent_object_id": unknown}},
-		"one alias":      {object{"device": unknown}, object{"virtual_machine": nil, "parent_object_type": "dcim.device", "parent_object_id": unknown}},
-		"parent type":    {object{"parent_object_type": unknown, "parent_object_id": int64(1)}, object{"device": unknown, "virtual_machine": unknown}},
-		"parent ID only": {object{"parent_object_type": "dcim.device", "parent_object_id": unknown}, object{"device": unknown, "virtual_machine": nil}},
+	p := startProvider(t, &scriptedNetBox{version: "4.7.8"}, "netbox_service")
+	base := attrs{"name": "https", "protocol": "tcp", "ports": []any{int64(443)}}
+	for name, tc := range map[string]struct{ config, want attrs }{
+		"either alias":   {attrs{"device": unknownValue, "virtual_machine": unknownValue}, attrs{"parent_object_type": unknownValue, "parent_object_id": unknownValue}},
+		"one alias":      {attrs{"device": unknownValue}, attrs{"virtual_machine": nil, "parent_object_type": "dcim.device", "parent_object_id": unknownValue}},
+		"parent type":    {attrs{"parent_object_type": unknownValue, "parent_object_id": int64(1)}, attrs{"device": unknownValue, "virtual_machine": unknownValue}},
+		"parent ID only": {attrs{"parent_object_type": "dcim.device", "parent_object_id": unknownValue}, attrs{"device": unknownValue, "virtual_machine": nil}},
 	} {
 		planned, errs := p.plan(nil, with(base, tc.config))
 		if errs != "" {
@@ -562,30 +562,30 @@ func TestRecordedContacts(t *testing.T) {
 			if len(groups) != 1 || groups[0].ID == 0 || groups[0].Slug == "" || groups[0].Name == "" {
 				t.Fatalf("groups = %+v, want one", groups)
 			}
-			p := startProvider(t, &fakeNetBox{version: series + ".0", response: recorded}, "netbox_contact")
-			imported := p.read(object{"id": fmt.Sprint(contact.GetId())})
+			p := startProvider(t, &scriptedNetBox{version: series + ".0", response: recorded}, "netbox_contact")
+			imported := p.read(attrs{"id": fmt.Sprint(contact.GetId())})
 			id := fmt.Sprint(groups[0].ID)
-			wantAttributes(t, "imported", imported, object{"group": id, "groups": []any{id}, "title": contactTitle})
+			wantAttributes(t, "imported", imported, attrs{"group": id, "groups": []any{id}, "title": contactTitle})
 
-			data, errs := p.readData(object{"id": fmt.Sprint(contact.GetId())})
+			data, errs := p.readData(attrs{"id": fmt.Sprint(contact.GetId())})
 			if errs != "" {
 				t.Fatal(errs)
 			}
-			wantAttributes(t, "data source", data, object{"group": groups[0].Name, "groups": []any{id}, "title": contactTitle})
+			wantAttributes(t, "data source", data, attrs{"group": groups[0].Name, "groups": []any{id}, "title": contactTitle})
 
-			base := with(imported, object{"group": nil, "groups": nil})
+			base := with(imported, attrs{"group": nil, "groups": nil})
 			for _, written := range []string{id, groups[0].Slug, groups[0].Name} {
 				// A state written by provider 0.1 has only group.
-				oldState := with(base, object{"group": written})
-				oldConfig := with(oldState, object{"id": nil})
+				oldState := with(base, attrs{"group": written})
+				oldConfig := with(oldState, attrs{"id": nil})
 				if planned, errs := p.plan(oldState, oldConfig); errs != "" || !reflect.DeepEqual(planned, oldState) {
 					t.Errorf("group = %q: the 0.1 state changes without a refresh: %v %s", written, planned, errs)
 				}
 				refreshed := p.read(oldState)
-				wantAttributes(t, "refreshed", refreshed, object{"group": written, "groups": []any{written}})
-				for form, config := range map[string]object{
+				wantAttributes(t, "refreshed", refreshed, attrs{"group": written, "groups": []any{written}})
+				for form, config := range map[string]attrs{
 					"old": oldConfig,
-					"new": with(base, object{"id": nil, "groups": []any{written}}),
+					"new": with(base, attrs{"id": nil, "groups": []any{written}}),
 				} {
 					if planned, errs := p.plan(refreshed, config); errs != "" || !reflect.DeepEqual(planned, refreshed) {
 						t.Errorf("group = %q: the %s form changes the refreshed state: %v %s", written, form, planned, errs)
@@ -593,7 +593,7 @@ func TestRecordedContacts(t *testing.T) {
 				}
 			}
 
-			planned, errs := p.plan(imported, with(base, object{"id": nil}))
+			planned, errs := p.plan(imported, with(base, attrs{"id": nil}))
 			if errs != "" || planned["group"] != nil || planned["groups"] != nil {
 				t.Errorf("removing the group is not planned: %v %s", planned, errs)
 			}
@@ -607,18 +607,18 @@ func TestRecordedContacts(t *testing.T) {
 			if err := json.Unmarshal(recorded, &contact); err != nil {
 				t.Fatal(err)
 			}
-			p := startProvider(t, &fakeNetBox{version: series + ".0", response: recorded}, "netbox_contact")
+			p := startProvider(t, &scriptedNetBox{version: series + ".0", response: recorded}, "netbox_contact")
 			slug := contact.GetGroups()[0].GetSlug()
 			// The contact joined a second group while the config names one.
-			state := p.read(object{"id": fmt.Sprint(contact.GetId()), "group": slug})
+			state := p.read(attrs{"id": fmt.Sprint(contact.GetId()), "group": slug})
 			if groups, _ := state["groups"].([]any); len(groups) != 2 || state["group"] != nil {
 				t.Fatalf("state = %v, want two groups and no group", state)
 			}
-			planned, errs := p.plan(state, with(state, object{"id": nil, "groups": nil, "group": slug}))
+			planned, errs := p.plan(state, with(state, attrs{"id": nil, "groups": nil, "group": slug}))
 			if errs != "" {
 				t.Fatal(errs)
 			}
-			wantAttributes(t, "planned", planned, object{"group": slug, "groups": []any{slug}})
+			wantAttributes(t, "planned", planned, attrs{"group": slug, "groups": []any{slug}})
 		})
 	}
 }
@@ -627,18 +627,18 @@ func TestContactRequests(t *testing.T) {
 	const one, two = `{"id":1,"url":"","display":"one","name":"One","slug":"one"}`, `{"id":2,"url":"","display":"two","name":"Two","slug":"two"}`
 	for _, tc := range []struct {
 		name     string
-		config   object
-		planned  object
+		config   attrs
+		planned  attrs
 		response string
 		sent     []any
 		old      any // group sent before 4.3
 		tooMany  bool
 	}{
-		{"none", object{}, object{"group": nil, "groups": nil}, "", []any{}, nil, false},
-		{"empty", object{"groups": []any{}}, object{"group": nil}, "", []any{}, nil, false},
-		{"group", object{"group": "one"}, object{"groups": []any{"one"}}, one, []any{1.0}, 1.0, false},
-		{"groups", object{"groups": []any{"one"}}, object{"group": "one"}, one, []any{1.0}, 1.0, false},
-		{"two groups", object{"groups": []any{"one", "two"}}, object{"group": nil}, one + "," + two, []any{1.0, 2.0}, nil, true},
+		{"none", attrs{}, attrs{"group": nil, "groups": nil}, "", []any{}, nil, false},
+		{"empty", attrs{"groups": []any{}}, attrs{"group": nil}, "", []any{}, nil, false},
+		{"group", attrs{"group": "one"}, attrs{"groups": []any{"one"}}, one, []any{1.0}, 1.0, false},
+		{"groups", attrs{"groups": []any{"one"}}, attrs{"group": "one"}, one, []any{1.0}, 1.0, false},
+		{"two groups", attrs{"groups": []any{"one", "two"}}, attrs{"group": nil}, one + "," + two, []any{1.0, 2.0}, nil, true},
 	} {
 		for _, version := range []string{"4.2.9", "4.3.0", "4.7.8"} {
 			t.Run(tc.name+"/"+version, func(t *testing.T) {
@@ -650,16 +650,16 @@ func TestContactRequests(t *testing.T) {
 						groups += "null"
 					}
 				}
-				fake := &fakeNetBox{version: version, response: []byte(`{"id":1,"url":"","display":"x","name":"x",` + groups + `}`)}
+				fake := &scriptedNetBox{version: version, response: []byte(`{"id":1,"url":"","display":"x","name":"x",` + groups + `}`)}
 				p := startProvider(t, fake, "netbox_contact")
-				config := with(object{"name": "x"}, tc.config)
+				config := with(attrs{"name": "x"}, tc.config)
 				planned, errs := p.plan(nil, config)
 				if old && tc.tooMany {
 					if !strings.Contains(errs, "Requires NetBox 4.3 or later") {
 						t.Errorf("plan error = %q", errs)
 					}
 					// The groups may only become known during apply.
-					planned, errs = p.plan(nil, with(config, object{"groups": []any{"one", unknown}}))
+					planned, errs = p.plan(nil, with(config, attrs{"groups": []any{"one", unknownValue}}))
 					if errs != "" {
 						t.Fatal(errs)
 					}
@@ -697,7 +697,7 @@ func TestContactRequests(t *testing.T) {
 				}
 				checkSent()
 
-				titled := with(config, object{"title": contactTitle})
+				titled := with(config, attrs{"title": contactTitle})
 				planned, errs = p.plan(state, titled)
 				if errs != "" {
 					t.Fatal(errs)
@@ -717,14 +717,14 @@ func TestContactRequests(t *testing.T) {
 }
 
 func TestContactGroupsUnknown(t *testing.T) {
-	p := startProvider(t, &fakeNetBox{version: "4.7.8"}, "netbox_contact")
-	for name, tc := range map[string]struct{ config, want object }{
-		"group":   {object{"group": unknown}, object{"groups": unknown}},
-		"groups":  {object{"groups": unknown}, object{"group": unknown}},
-		"element": {object{"groups": []any{unknown}}, object{"group": unknown}},
-		"both":    {object{"group": unknown, "groups": unknown}, object{"group": unknown, "groups": unknown}},
+	p := startProvider(t, &scriptedNetBox{version: "4.7.8"}, "netbox_contact")
+	for name, tc := range map[string]struct{ config, want attrs }{
+		"group":   {attrs{"group": unknownValue}, attrs{"groups": unknownValue}},
+		"groups":  {attrs{"groups": unknownValue}, attrs{"group": unknownValue}},
+		"element": {attrs{"groups": []any{unknownValue}}, attrs{"group": unknownValue}},
+		"both":    {attrs{"group": unknownValue, "groups": unknownValue}, attrs{"group": unknownValue, "groups": unknownValue}},
 	} {
-		planned, errs := p.plan(nil, with(object{"name": "x"}, tc.config))
+		planned, errs := p.plan(nil, with(attrs{"name": "x"}, tc.config))
 		if errs != "" {
 			t.Errorf("%s: %s", name, errs)
 		}
@@ -734,7 +734,7 @@ func TestContactGroupsUnknown(t *testing.T) {
 
 type titled struct{ title any }
 
-func (t titled) ToMap() (map[string]interface{}, error) { return object{"title": t.title}, nil }
+func (t titled) ToMap() (map[string]interface{}, error) { return attrs{"title": t.title}, nil }
 
 // go-netbox v0.7.0 keeps a contact's title in AdditionalProperties (a string);
 // a release that declares the field has a pointer.

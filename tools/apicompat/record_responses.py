@@ -58,11 +58,7 @@ def series_of(version):
     return ".".join(version.split("-")[0].split(".")[:2])
 
 
-<<<<<<< HEAD
-def record(nb, out_dir, only=None):
-=======
 def record(nb, out_dir, only=""):
->>>>>>> origin/main
     version = nb.call("GET", "/api/status/")["netbox-version"]
     series = series_of(version)
     major, minor = (int(x) for x in series.split("."))
@@ -194,12 +190,7 @@ def record(nb, out_dir, only=""):
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
             **circuit_fixtures,
         }
-<<<<<<< HEAD
-        if only:
-            fixtures = {fixture: path for fixture, path in fixtures.items() if fixture in only}
-=======
-        fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(only)}
->>>>>>> origin/main
+        fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(tuple(only.split(",")))}
         target = os.path.join(out_dir, series)
         os.makedirs(target, exist_ok=True)
         for fixture, path in fixtures.items():
@@ -224,13 +215,8 @@ def main():
     parser.add_argument("--url", required=True, help="NetBox base URL, e.g. http://localhost:8047")
     parser.add_argument("--token", default=os.environ.get("NETBOX_API_TOKEN", DEV_TOKEN))
     parser.add_argument("--out", required=True, help="directory holding one sub-directory per NetBox series")
-<<<<<<< HEAD
-    parser.add_argument("--only", type=lambda names: names.split(","),
-                        help="comma-separated fixtures to write; the others and VERSION stay as they are")
-=======
-    parser.add_argument("--only", default="", metavar="PREFIX",
-                        help="record only the fixtures whose name starts with PREFIX, and leave VERSION alone")
->>>>>>> origin/main
+    parser.add_argument("--only", default="", metavar="PREFIXES",
+                        help="record only the fixtures whose names start with one of these comma-separated prefixes, and leave VERSION alone")
     args = parser.parse_args()
     record(NetBox(args.url, args.token), args.out, args.only)
 
