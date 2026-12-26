@@ -9,7 +9,6 @@ import (
 )
 
 func TestAccCircuitTerminationDataSource_IDPreservation(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("ct-ds-id-site")
@@ -55,7 +54,6 @@ func TestAccCircuitTerminationDataSource_IDPreservation(t *testing.T) {
 }
 
 func TestAccCircuitTerminationDataSource_byID(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit termination site/provider_network became termination_type and termination_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("site")
