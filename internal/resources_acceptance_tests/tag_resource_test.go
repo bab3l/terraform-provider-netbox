@@ -139,7 +139,6 @@ func TestAccTagResource_full(t *testing.T) {
 }
 
 func TestAccTagResource_withObjectTypes(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 4, "B7: NetBox returns object_types in another order")
 	t.Parallel()
 
 	name := testutil.RandomName("tag")
@@ -324,7 +323,6 @@ func TestAccTagResource_externalDeletion(t *testing.T) {
 // TestAccTagResource_removeOptionalFieldsObjectTypes tests that the object_types field
 // can be successfully removed from the configuration without causing inconsistent state.
 func TestAccTagResource_removeOptionalFieldsObjectTypes(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 4, "B7: NetBox returns object_types in another order")
 	t.Parallel()
 
 	name := testutil.RandomName("tf-test-tag-rem")
