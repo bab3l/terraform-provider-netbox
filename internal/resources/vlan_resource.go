@@ -293,7 +293,13 @@ func (r *VLANResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	// Update the VLAN via API
-	vlan, httpResp, err := r.client.IpamAPI.IpamVlansUpdate(ctx, id).WritableVLANRequest(vlanRequest).Execute()
+	// PUT would reset qinq_svlan, which NetBox rejects for a customer VLAN; see
+	// partialUpdate.
+	patch := netbox.PatchedWritableVLANRequest{AdditionalProperties: partialUpdate(&vlanRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	vlan, httpResp, err := r.client.IpamAPI.IpamVlansPartialUpdate(ctx, id).PatchedWritableVLANRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

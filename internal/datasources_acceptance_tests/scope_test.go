@@ -127,3 +127,36 @@ data "netbox_prefixes" "test" {
 		},
 	})
 }
+
+func TestAccWirelessLANDataSource_scope(t *testing.T) {
+	t.Parallel()
+	slug := testutil.RandomSlug("tf-test-ds-wlan-scope")
+	const address = "data.netbox_wireless_lan.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy:             testutil.CheckWirelessLANDestroy,
+		Steps: []resource.TestStep{{
+			Config: fmt.Sprintf(`
+resource "netbox_region" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_wireless_lan" "test" {
+  ssid       = %[1]q
+  scope_type = "dcim.region"
+  scope_id   = netbox_region.test.id
+}
+
+data "netbox_wireless_lan" "test" {
+  id = netbox_wireless_lan.test.id
+}
+`, slug),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(address, "scope_type", "dcim.region"),
+				resource.TestCheckResourceAttrPair(address, "scope_id", "netbox_region.test", "id"),
+			),
+		}},
+	})
+}

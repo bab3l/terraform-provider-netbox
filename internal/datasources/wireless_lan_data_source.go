@@ -8,6 +8,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -44,6 +45,8 @@ type WirelessLANDataSourceModel struct {
 	VLANName     types.String `tfsdk:"vlan_name"`
 	TenantID     types.Int64  `tfsdk:"tenant_id"`
 	TenantName   types.String `tfsdk:"tenant_name"`
+	ScopeType    types.String `tfsdk:"scope_type"`
+	ScopeID      types.Int64  `tfsdk:"scope_id"`
 	AuthType     types.String `tfsdk:"auth_type"`
 	AuthCipher   types.String `tfsdk:"auth_cipher"`
 	Comments     types.String `tfsdk:"comments"`
@@ -108,6 +111,14 @@ func (d *WirelessLANDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 			"tenant_name": schema.StringAttribute{
 				MarkdownDescription: "The name of the tenant this wireless LAN belongs to.",
+				Computed:            true,
+			},
+			"scope_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this wireless LAN is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
+				Computed:            true,
+			},
+			"scope_id": schema.Int64Attribute{
+				MarkdownDescription: "The ID of the object this wireless LAN is scoped to. Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},
 			"auth_type": schema.StringAttribute{
@@ -274,6 +285,11 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 		data.TenantID = types.Int64Null()
 		data.TenantName = types.StringNull()
 	}
+
+	// Map scope
+	wlanScope := scope.Of(wlan)
+	data.ScopeType = wlanScope.Type
+	data.ScopeID = wlanScope.ID
 
 	// Map auth_type
 	if authType, ok := wlan.GetAuthTypeOk(); ok && authType != nil {

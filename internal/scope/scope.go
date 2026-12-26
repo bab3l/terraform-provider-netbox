@@ -1,6 +1,6 @@
-// Package scope handles the scope of prefixes and clusters.
+// Package scope handles the scope of prefixes, clusters and wireless LANs.
 //
-// NetBox 4.2 replaced their site field with a scope: scope_type names the kind
+// NetBox 4.2 replaced the site of prefixes and clusters with a scope: scope_type names the kind
 // of object (region, site group, site or location) and scope_id the object.
 // NetBox ignores a site sent to these endpoints and no longer returns one.
 //
@@ -10,6 +10,9 @@
 //   - embedding Model in its model and adding ResourceAttributes to its schema
 //   - calling ModifyPlan from its own ModifyPlan
 //   - calling ApplyScope to fill in a request and ReadScope to read a response
+//
+// Wireless LANs got a scope in the same release without ever having had a site.
+// Their resource uses Pair instead of Model, and needs no ModifyPlan.
 //
 // Data sources use Of.
 package scope
@@ -56,6 +59,52 @@ type Model struct {
 	ScopeID   types.Int64  `tfsdk:"scope_id"`
 }
 
+// Pair holds the scope attributes of a resource that never had a site
+// attribute. Embed it in the resource's model.
+//
+// Both attributes are optional only. NetBox objects may already have a scope
+// that Terraform doesn't know about, so a scope that isn't configured is neither
+// reported nor changed.
+type Pair struct {
+	ScopeType types.String `tfsdk:"scope_type"`
+	ScopeID   types.Int64  `tfsdk:"scope_id"`
+}
+
+// PairAttributes returns the schema of Pair's attributes. object is the
+// resource's name in descriptions, e.g. "wireless LAN".
+func PairAttributes(object string) map[string]schema.Attribute {
+	scopeType := typeAttribute(object, false)
+	scopeType.MarkdownDescription += " A scope set outside Terraform is left alone if neither is configured."
+	return map[string]schema.Attribute{
+		attrType: scopeType,
+		attrID:   idAttribute(object, false),
+	}
+}
+
+func typeAttribute(object string, computed bool) schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: fmt.Sprintf("The type of object this %s is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.", object),
+		Optional:            true,
+		Computed:            computed,
+		Validators: []validator.String{
+			stringvalidator.OneOf(Types...),
+			stringvalidator.AlsoRequires(path.MatchRoot(attrID)),
+		},
+	}
+}
+
+func idAttribute(object string, computed bool) schema.Int64Attribute {
+	return schema.Int64Attribute{
+		MarkdownDescription: fmt.Sprintf("The ID of the region, site group, site or location this %s is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.", object),
+		Optional:            true,
+		Computed:            computed,
+		Validators: []validator.Int64{
+			int64validator.AtLeast(1),
+			int64validator.AlsoRequires(path.MatchRoot(attrType)),
+		},
+	}
+}
+
 // ResourceAttributes returns the schema of Model's attributes. object is the
 // resource's name in descriptions, e.g. "prefix".
 func ResourceAttributes(object string) map[string]schema.Attribute {
@@ -69,24 +118,8 @@ func ResourceAttributes(object string) map[string]schema.Attribute {
 				stringvalidator.ConflictsWith(path.MatchRoot(attrType), path.MatchRoot(attrID)),
 			},
 		},
-		attrType: schema.StringAttribute{
-			MarkdownDescription: fmt.Sprintf("The type of object this %s is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.", object),
-			Optional:            true,
-			Computed:            true,
-			Validators: []validator.String{
-				stringvalidator.OneOf(Types...),
-				stringvalidator.AlsoRequires(path.MatchRoot(attrID)),
-			},
-		},
-		attrID: schema.Int64Attribute{
-			MarkdownDescription: fmt.Sprintf("The ID of the region, site group, site or location this %s is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.", object),
-			Optional:            true,
-			Computed:            true,
-			Validators: []validator.Int64{
-				int64validator.AtLeast(1),
-				int64validator.AlsoRequires(path.MatchRoot(attrType)),
-			},
-		},
+		attrType: typeAttribute(object, true),
+		attrID:   idAttribute(object, true),
 	}
 }
 
@@ -198,12 +231,45 @@ func (m *Model) ApplyScope(ctx context.Context, client *netbox.APIClient, req re
 		req.SetScopeId(*id)
 
 	case hasType || hasID:
-		diags.AddAttributeError(path.Root(attrType), "Incomplete Scope", "scope_type and scope_id must be set together.")
+		addIncompleteScope(diags)
 
 	default:
 		req.SetScopeTypeNil()
 		req.SetScopeIdNil()
 	}
+}
+
+// ApplyScope writes the planned scope to a partial update or create request. It
+// clears the scope if prior, the state, has one that the configuration no longer
+// has, and leaves it out otherwise.
+func (p *Pair) ApplyScope(client *netbox.APIClient, prior Pair, req request, diags *diag.Diagnostics) {
+	hasType, hasID := utils.IsSet(p.ScopeType), utils.IsSet(p.ScopeID)
+	switch {
+	case hasType && hasID:
+		if netboxversion.Require(client, netboxversion.Scopes, path.Root(attrType), diags) {
+			req.SetScopeType(p.ScopeType.ValueString())
+			req.SetScopeId(p.ScopeID.ValueInt64())
+		}
+	case hasType || hasID:
+		addIncompleteScope(diags)
+	case !prior.ScopeType.IsNull() || !prior.ScopeID.IsNull():
+		req.SetScopeTypeNil()
+		req.SetScopeIdNil()
+	}
+}
+
+// ReadScope updates the attributes from a response. It skips a scope that isn't
+// in the state, unless the resource is being imported.
+func (p *Pair) ReadScope(object Object, importing bool) {
+	if p.ScopeType.IsNull() && p.ScopeID.IsNull() && !importing {
+		return
+	}
+	s := Of(object)
+	p.ScopeType, p.ScopeID = s.Type, s.ID
+}
+
+func addIncompleteScope(diags *diag.Diagnostics) {
+	diags.AddAttributeError(path.Root(attrType), "Incomplete Scope", "scope_type and scope_id must be set together.")
 }
 
 // ReadScope updates the attributes from a response. It keeps the way the site is
@@ -237,7 +303,7 @@ type Scope struct {
 	object *utils.LegacyObject
 }
 
-// Of returns the scope of a prefix or cluster.
+// Of returns the scope of an object.
 func Of(object Object) Scope {
 	scopeType := object.GetScopeType()
 	id, _ := object.GetScopeIdOk()

@@ -412,7 +412,12 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	// Update the cable
-	result, httpResp, err := r.client.DcimAPI.DcimCablesUpdate(ctx, id).WritableCableRequest(*cableRequest).Execute()
+	// PUT would reset bundle (NetBox 4.7); see partialUpdate.
+	patch := netbox.PatchedWritableCableRequest{AdditionalProperties: partialUpdate(cableRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	result, httpResp, err := r.client.DcimAPI.DcimCablesPartialUpdate(ctx, id).PatchedWritableCableRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

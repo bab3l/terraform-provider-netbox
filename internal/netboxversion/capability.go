@@ -25,8 +25,8 @@ func (c Capability) String() string { return c.feature }
 var (
 	// Scopes: NetBox 4.2 replaced site on prefixes and clusters with
 	// scope_type and scope_id, which also accept a region, site group or
-	// location.
-	Scopes = Capability{"prefix and cluster scopes", Version{4, 2}}
+	// location. Wireless LANs got the same two fields.
+	Scopes = Capability{"scopes on prefixes, clusters and wireless LANs", Version{4, 2}}
 
 	// CircuitTerminationTargets: NetBox 4.2 replaced site and provider_network
 	// on circuit terminations with termination_type and termination_id.

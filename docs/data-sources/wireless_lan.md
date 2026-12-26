@@ -101,6 +101,8 @@ output "wlan_is_guest" {
 - `description` (String) A description of the wireless LAN.
 - `display_name` (String) Display name for the wireless LAN.
 - `group_name` (String) The name of the wireless LAN group.
+- `scope_id` (Number) The ID of the object this wireless LAN is scoped to. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this wireless LAN is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
 - `status` (String) Status of the wireless LAN (`active`, `reserved`, `disabled`, `deprecated`).
 - `tags` (Set of String) Tags associated with this wireless LAN.
 - `tenant_id` (Number) The ID of the tenant this wireless LAN belongs to.
