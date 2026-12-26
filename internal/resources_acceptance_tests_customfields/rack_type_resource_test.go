@@ -136,7 +136,7 @@ resource "netbox_rack_type" "test" {
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccRackTypeResource_CustomFieldsPreservation(t *testing.T) {
 	model := testutil.RandomName("rack_type")
 	slug := testutil.RandomSlug("rack_type")

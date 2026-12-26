@@ -17,7 +17,7 @@ import (
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccServiceTemplateResource_CustomFieldsPreservation(t *testing.T) {
 	serviceTemplateName := "svctempl-" + acctest.RandStringFromCharSet(5, acctest.CharSetAlphaNum)
 	cfEnvironment := testutil.RandomCustomFieldName("tf_env")
@@ -67,7 +67,7 @@ func TestAccServiceTemplateResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// Step 1: Create with custom fields
+// Step 1: Create with custom fields.
 func testAccServiceTemplateConfig_preservation_step1(name, cfEnv, cfOwner string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field" "environment" {
@@ -103,7 +103,7 @@ resource "netbox_service_template" "test" {
 `, name, cfEnv, cfOwner)
 }
 
-// Step 2: Update without custom_fields (they should be preserved)
+// Step 2: Update without custom_fields (they should be preserved).
 func testAccServiceTemplateConfig_preservation_step2(name, cfEnv, cfOwner string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field" "environment" {
@@ -129,7 +129,7 @@ resource "netbox_service_template" "test" {
 `, name, cfEnv, cfOwner)
 }
 
-// Step 3/4: Add custom_fields back to show they were preserved
+// Step 3/4: Add custom_fields back to show they were preserved.
 func testAccServiceTemplateConfig_preservation_step3(name, cfEnv, cfOwner string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field" "environment" {

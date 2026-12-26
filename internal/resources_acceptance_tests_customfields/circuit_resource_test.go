@@ -291,7 +291,7 @@ func TestAccCircuitResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccCircuitResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccCircuitResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccCircuitResource_CustomFieldsFilterToOwned(t *testing.T) {
 	cid := testutil.RandomName("tf-test-circuit")
 	providerSlug := testutil.RandomSlug("tf-provider")
@@ -345,7 +345,7 @@ func TestAccCircuitResource_CustomFieldsFilterToOwned(t *testing.T) {
 	})
 }
 
-// Helper config functions for preservation tests
+// Helper config functions for preservation tests.
 func testAccCircuitConfig_preservation_step1(cid, providerSlug, typeSlug, cfEnv, cfOwner string) string {
 	return fmt.Sprintf(`
 resource "netbox_provider" "test" {
@@ -470,7 +470,7 @@ resource "netbox_circuit" "test" {
 `, cid, providerSlug, typeSlug, cfEnv, cfOwner)
 }
 
-// Helper config functions for filter-to-owned tests
+// Helper config functions for filter-to-owned tests.
 func testAccCircuitConfig_filter_step1(cid, providerSlug, typeSlug, cfEnv, cfOwner, cfCost string) string {
 	return fmt.Sprintf(`
 resource "netbox_provider" "test" {

@@ -68,7 +68,7 @@ func TestAccASNResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccASNResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccASNResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccASNResource_CustomFieldsFilterToOwned(t *testing.T) {
 	asn := int64(acctest.RandIntRange(64512, 65534))
 

@@ -317,7 +317,7 @@ resource "netbox_front_port" "test" {
 	)
 }
 
-// Helper functions for custom field tests
+// Helper functions for custom field tests.
 func testAccFrontPortResourceConfig_withCustomField(portName, rearPortName, deviceName, siteName, siteSlug, mfgName, mfgSlug, dtModel, dtSlug, roleName, roleSlug, cfText, cfValue string) string {
 	return fmt.Sprintf(`
 resource "netbox_site" "test" {

@@ -18,7 +18,7 @@ import (
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccVRFResource_CustomFieldsPreservation(t *testing.T) {
 	vrfName := "vrf-" + acctest.RandStringFromCharSet(5, acctest.CharSetAlphaNum)
 
@@ -69,7 +69,7 @@ func TestAccVRFResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccVRFResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccVRFResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccVRFResource_CustomFieldsFilterToOwned(t *testing.T) {
 	vrfName := "vrf-" + acctest.RandStringFromCharSet(5, acctest.CharSetAlphaNum)
 

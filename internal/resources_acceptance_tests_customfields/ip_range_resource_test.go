@@ -16,7 +16,7 @@ import (
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccIPRangeResource_CustomFieldsPreservation(t *testing.T) {
 	cfEnvironment := testutil.RandomCustomFieldName("tf_env")
 	cfPurpose := testutil.RandomCustomFieldName("tf_purpose")
@@ -70,7 +70,7 @@ func TestAccIPRangeResource_CustomFieldsPreservation(t *testing.T) {
 	})
 }
 
-// TestAccIPRangeResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern
+// TestAccIPRangeResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccIPRangeResource_CustomFieldsFilterToOwned(t *testing.T) {
 	cfEnv := testutil.RandomCustomFieldName("tf_env")
 	cfPurpose := testutil.RandomCustomFieldName("tf_purpose")

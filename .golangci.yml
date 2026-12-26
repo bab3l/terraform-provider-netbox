@@ -3,6 +3,9 @@ version: "2"
 run:
   timeout: 5m
   tests: true
+  # Also lint the acceptance tests that need this tag.
+  build-tags:
+    - customfields
 
 linters:
   enable:
