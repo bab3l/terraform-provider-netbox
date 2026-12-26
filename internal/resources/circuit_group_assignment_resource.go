@@ -10,6 +10,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -31,6 +32,22 @@ func NewCircuitGroupAssignmentResource() resource.Resource {
 	return &CircuitGroupAssignmentResource{}
 }
 
+var (
+	_ resource.ResourceWithConfigValidators = &CircuitGroupAssignmentResource{}
+	_ resource.ResourceWithModifyPlan       = &CircuitGroupAssignmentResource{}
+)
+
+// circuitGroupMember is what a circuit group assignment adds to the group.
+// NetBox 4.2 replaced circuit with member_type and member_id.
+var circuitGroupMember = objectReference{
+	typeAttribute: "member_type",
+	idAttribute:   "member_id",
+	capability:    netboxversion.CircuitGroupMembers,
+	aliases: []referenceAlias{
+		{attribute: "circuit_id", objectType: "circuits.circuit", nameField: "cid", lookup: netboxlookup.LookupCircuit},
+	},
+}
+
 // CircuitGroupAssignmentResource defines the resource implementation.
 type CircuitGroupAssignmentResource struct {
 	client *netbox.APIClient
@@ -41,6 +58,8 @@ type CircuitGroupAssignmentResourceModel struct {
 	ID           types.String `tfsdk:"id"`
 	Group        types.String `tfsdk:"group_id"`
 	Circuit      types.String `tfsdk:"circuit_id"`
+	MemberType   types.String `tfsdk:"member_type"`
+	MemberID     types.Int64  `tfsdk:"member_id"`
 	Priority     types.String `tfsdk:"priority"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
@@ -52,7 +71,7 @@ func (r *CircuitGroupAssignmentResource) Metadata(ctx context.Context, req resou
 
 func (r *CircuitGroupAssignmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit to a circuit group with an optional priority.",
+		MarkdownDescription: "Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit or virtual circuit to a circuit group with an optional priority.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -63,15 +82,30 @@ func (r *CircuitGroupAssignmentResource) Schema(ctx context.Context, req resourc
 			},
 			"group_id": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The ID of the circuit group to assign the circuit to.",
+				MarkdownDescription: "The ID of the circuit group to assign the member to.",
+			},
+			"member_type": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "The type of object to assign to the group. Valid values: `circuits.circuit`, `circuits.virtualcircuit`. Must be used together with `member_id`. Requires NetBox 4.2 or later.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("circuits.circuit", "circuits.virtualcircuit"),
+				},
+			},
+			"member_id": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "The ID of the circuit or virtual circuit to assign to the group. Must be used together with `member_type`. Requires NetBox 4.2 or later.",
 			},
 			"circuit_id": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "The ID of the circuit to assign to the group.",
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "The ID or CID of the circuit to assign to the group. **Deprecated:** use `member_type = \"circuits.circuit\"` and `member_id` instead. Conflicts with `member_type`.",
+				DeprecationMessage:  "Use member_type = \"circuits.circuit\" and member_id instead. circuit_id will be removed in version 0.3 of the provider.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "The priority of this circuit within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.",
+				MarkdownDescription: "The priority of this member within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("primary", "secondary", "tertiary", "inactive", ""),
 				},
@@ -81,6 +115,16 @@ func (r *CircuitGroupAssignmentResource) Schema(ctx context.Context, req resourc
 
 	// Add common metadata attributes (tags, custom_fields)
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonMetadataAttributes())
+}
+
+// ConfigValidators requires exactly one way of naming the member.
+func (r *CircuitGroupAssignmentResource) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
+	return circuitGroupMember.configValidators()
+}
+
+// ModifyPlan plans the member attributes that the configuration leaves out.
+func (r *CircuitGroupAssignmentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	circuitGroupMember.modifyPlan(ctx, req, resp)
 }
 
 func (r *CircuitGroupAssignmentResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -112,21 +156,18 @@ func (r *CircuitGroupAssignmentResource) Create(ctx context.Context, req resourc
 		return
 	}
 
-	// Look up circuit by ID or CID
-	circuit, circuitDiags := netboxlookup.LookupCircuit(ctx, r.client, data.Circuit.ValueString())
-	resp.Diagnostics.Append(circuitDiags...)
+	memberType, memberID := r.resolveMember(ctx, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	tflog.Debug(ctx, "Creating circuit group assignment", map[string]interface{}{
-		"group_id":   circuitGroup.GetSlug(),
-		"circuit_id": *circuit,
+		"group_id":    circuitGroup.GetSlug(),
+		"member_type": memberType,
+		"member_id":   memberID,
 	})
 
-	// Build the API request. NetBox 4.2 replaced circuit with member_type and
-	// member_id; NetBox 4.1 ignores those and requires circuit.
-	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), "circuits.circuit", *circuit)
-	utils.SetLegacyField(&assignmentRequest.AdditionalProperties, "circuit", *circuit)
+	// Build the API request
+	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), memberType, memberID)
 
 	// Set priority if provided
 	if !data.Priority.IsNull() && !data.Priority.IsUnknown() && data.Priority.ValueString() != "" {
@@ -233,22 +274,19 @@ func (r *CircuitGroupAssignmentResource) Update(ctx context.Context, req resourc
 		return
 	}
 
-	// Look up circuit by ID or CID
-	circuit, circuitDiags := netboxlookup.LookupCircuit(ctx, r.client, data.Circuit.ValueString())
-	resp.Diagnostics.Append(circuitDiags...)
+	memberType, memberID := r.resolveMember(ctx, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	tflog.Debug(ctx, "Updating circuit group assignment", map[string]interface{}{
-		"id":         id,
-		"group_id":   circuitGroup.GetSlug(),
-		"circuit_id": *circuit,
+		"id":          id,
+		"group_id":    circuitGroup.GetSlug(),
+		"member_type": memberType,
+		"member_id":   memberID,
 	})
 
-	// Build the API request. NetBox 4.2 replaced circuit with member_type and
-	// member_id; NetBox 4.1 ignores those and requires circuit.
-	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), "circuits.circuit", *circuit)
-	utils.SetLegacyField(&assignmentRequest.AdditionalProperties, "circuit", *circuit)
+	// Build the API request
+	assignmentRequest := netbox.NewWritableCircuitGroupAssignmentRequest(circuitGroup.GetId(), memberType, memberID)
 
 	// Set priority - use empty string to clear
 	if !data.Priority.IsNull() && !data.Priority.IsUnknown() && data.Priority.ValueString() != "" {
@@ -365,6 +403,15 @@ func (r *CircuitGroupAssignmentResource) ImportState(ctx context.Context, req re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// resolveMember returns the type and ID of the planned member.
+func (r *CircuitGroupAssignmentResource) resolveMember(ctx context.Context, data *CircuitGroupAssignmentResourceModel, diags *diag.Diagnostics) (string, int64) {
+	return circuitGroupMember.resolve(ctx, r.client, objectReferenceValues{
+		objectType: data.MemberType,
+		id:         data.MemberID,
+		aliases:    []types.String{data.Circuit},
+	}, diags)
+}
+
 // mapResponseToState maps a CircuitGroupAssignment API response to the Terraform state model.
 func (r *CircuitGroupAssignmentResource) mapResponseToState(ctx context.Context, assignment *netbox.CircuitGroupAssignment, data *CircuitGroupAssignmentResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", assignment.GetId()))
@@ -382,11 +429,11 @@ func (r *CircuitGroupAssignmentResource) mapResponseToState(ctx context.Context,
 	}
 	data.Group = utils.UpdateReferenceAttribute(data.Group, group.GetName(), groupSlug, group.GetId())
 
-	// Circuit (required field) - preserve user's input format
-	// (NetBox 4.2 replaced it with a member)
-	if circuit := utils.GetLegacyObject(assignment.AdditionalProperties, "circuit"); circuit != nil {
-		data.Circuit = utils.UpdateReferenceAttribute(data.Circuit, circuit.GetString("cid"), "", circuit.GetId())
-	}
+	// Member (required) - preserve user's input format of circuit_id
+	member := circuitGroupMember.fromAPI(assignment.GetMemberType(), assignment.GetMemberId(), assignment.GetMember(), []types.String{data.Circuit})
+	data.MemberType = member.objectType
+	data.MemberID = member.id
+	data.Circuit = member.aliases[0]
 
 	// Priority
 	if assignment.HasPriority() && assignment.Priority != nil {

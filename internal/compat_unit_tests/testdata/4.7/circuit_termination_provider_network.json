@@ -1,0 +1,46 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "circuit": {
+    "cid": "rec-y1t63l-provider_network",
+    "description": "",
+    "display": "rec-y1t63l-provider_network",
+    "id": 41,
+    "provider": {
+      "description": "",
+      "display": "rec-y1t63l",
+      "id": 78,
+      "name": "rec-y1t63l",
+      "slug": "rec-y1t63l",
+      "url": "http://netbox.example/api/circuits/providers/78/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/41/"
+  },
+  "created": "2026-12-26T07:01:45.675827Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-y1t63l-provider_network: Termination A",
+  "display_url": "http://netbox.example/circuits/circuit-terminations/2/",
+  "id": 2,
+  "last_updated": "2026-12-26T07:01:45.675847Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "port_speed": null,
+  "pp_info": "",
+  "tags": [],
+  "term_side": "A",
+  "termination": {
+    "description": "",
+    "display": "rec-y1t63l",
+    "id": 14,
+    "name": "rec-y1t63l",
+    "url": "http://netbox.example/api/circuits/provider-networks/14/"
+  },
+  "termination_id": 14,
+  "termination_type": "circuits.providernetwork",
+  "upstream_speed": null,
+  "url": "http://netbox.example/api/circuits/circuit-terminations/2/",
+  "xconnect_id": ""
+}

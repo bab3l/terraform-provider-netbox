@@ -1,0 +1,37 @@
+{
+  "created": "2026-12-26T07:01:46.080354Z",
+  "custom_fields": {},
+  "display": "rec-y1t63l (Primary)",
+  "display_url": "http://netbox.example/circuits/circuit-group-assignments/13/",
+  "group": {
+    "display": "rec-y1t63l",
+    "id": 26,
+    "name": "rec-y1t63l",
+    "url": "http://netbox.example/api/circuits/circuit-groups/26/"
+  },
+  "id": 13,
+  "last_updated": "2026-12-26T07:01:46.080373Z",
+  "member": {
+    "cid": "rec-y1t63l-region",
+    "description": "",
+    "display": "rec-y1t63l-region",
+    "id": 42,
+    "provider": {
+      "description": "",
+      "display": "rec-y1t63l",
+      "id": 78,
+      "name": "rec-y1t63l",
+      "slug": "rec-y1t63l",
+      "url": "http://netbox.example/api/circuits/providers/78/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/42/"
+  },
+  "member_id": 42,
+  "member_type": "circuits.circuit",
+  "priority": {
+    "label": "Primary",
+    "value": "primary"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/circuits/circuit-group-assignments/13/"
+}

@@ -696,6 +696,35 @@ resource "netbox_circuit_termination" "test" {
 				},
 				ExpectedError: testutil.ErrPatternRequired,
 			},
+			"missing_target": {
+				Config: func() string {
+					return `
+provider "netbox" {}
+
+resource "netbox_circuit_termination" "test" {
+  circuit   = "1"
+  term_side = "A"
+  # termination_type and termination_id missing
+}
+`
+				},
+				ExpectedError: errPatternExactlyOneOf,
+			},
+			"both_aliases": {
+				Config: func() string {
+					return `
+provider "netbox" {}
+
+resource "netbox_circuit_termination" "test" {
+  circuit          = "1"
+  term_side        = "A"
+  site             = "1"
+  provider_network = "1"
+}
+`
+				},
+				ExpectedError: errPatternExactlyOneOf,
+			},
 		},
 	})
 }

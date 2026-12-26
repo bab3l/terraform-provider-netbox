@@ -35,6 +35,8 @@ type CircuitGroupAssignmentDataSourceModel struct {
 	GroupName    types.String `tfsdk:"group_name"`
 	CircuitID    types.String `tfsdk:"circuit_id"`
 	CircuitCID   types.String `tfsdk:"circuit_cid"`
+	MemberType   types.String `tfsdk:"member_type"`
+	MemberID     types.Int64  `tfsdk:"member_id"`
 	Priority     types.String `tfsdk:"priority"`
 	PriorityName types.String `tfsdk:"priority_name"`
 	DisplayName  types.String `tfsdk:"display_name"`
@@ -49,11 +51,21 @@ func (d *CircuitGroupAssignmentDataSource) Schema(ctx context.Context, req datas
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Use this data source to get information about a circuit group assignment in Netbox.",
 		Attributes: map[string]schema.Attribute{
-			"id":            nbschema.DSIDAttribute("circuit group assignment"),
-			"group_id":      nbschema.DSComputedStringAttribute("ID of the circuit group."),
-			"group_name":    nbschema.DSComputedStringAttribute("Name of the circuit group."),
-			"circuit_id":    nbschema.DSComputedStringAttribute("ID of the circuit."),
-			"circuit_cid":   nbschema.DSComputedStringAttribute("Circuit ID (CID) of the circuit."),
+			"id":          nbschema.DSIDAttribute("circuit group assignment"),
+			"group_id":    nbschema.DSComputedStringAttribute("ID of the circuit group."),
+			"group_name":  nbschema.DSComputedStringAttribute("Name of the circuit group."),
+			"member_type": nbschema.DSComputedStringAttribute("The type of the assigned object: `circuits.circuit` or `circuits.virtualcircuit`. Requires NetBox 4.2 or later."),
+			"member_id":   nbschema.DSComputedInt64Attribute("The ID of the assigned circuit or virtual circuit. Requires NetBox 4.2 or later."),
+			"circuit_id": schema.StringAttribute{
+				MarkdownDescription: "ID of the circuit; null if the member is a virtual circuit. **Deprecated:** use `member_type` and `member_id` instead.",
+				DeprecationMessage:  "Use member_type and member_id instead. circuit_id will be removed in version 0.3 of the provider.",
+				Computed:            true,
+			},
+			"circuit_cid": schema.StringAttribute{
+				MarkdownDescription: "Circuit ID (CID) of the circuit; null if the member is a virtual circuit. **Deprecated:** look the circuit up by `member_id` with the `netbox_circuit` data source instead.",
+				DeprecationMessage:  "Look the circuit up by member_id with the netbox_circuit data source instead. circuit_cid will be removed in version 0.3 of the provider.",
+				Computed:            true,
+			},
 			"priority":      nbschema.DSComputedStringAttribute("Priority value (primary, secondary, tertiary, inactive)."),
 			"priority_name": nbschema.DSComputedStringAttribute("Display name for the priority."),
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the circuit group assignment."),
@@ -134,10 +146,12 @@ func (d *CircuitGroupAssignmentDataSource) mapResponseToState(ctx context.Contex
 	data.GroupID = types.StringValue(fmt.Sprintf("%d", group.GetId()))
 	data.GroupName = types.StringValue(group.GetName())
 
-	// Circuit (NetBox 4.2 replaced it with a member)
-	if circuit := utils.GetLegacyObject(assignment.AdditionalProperties, "circuit"); circuit != nil {
-		data.CircuitID = types.StringValue(fmt.Sprintf("%d", circuit.GetId()))
-		data.CircuitCID = types.StringValue(circuit.GetString("cid"))
+	// Member. NetBox 4.2 replaced circuit with member_type and member_id.
+	data.MemberType = types.StringValue(assignment.GetMemberType())
+	data.MemberID = types.Int64Value(assignment.GetMemberId())
+	if assignment.GetMemberType() == "circuits.circuit" {
+		data.CircuitID = types.StringValue(fmt.Sprintf("%d", assignment.GetMemberId()))
+		data.CircuitCID = types.StringValue(utils.NewLegacyObject(assignment.GetMember()).GetString("cid"))
 	} else {
 		data.CircuitID = types.StringNull()
 		data.CircuitCID = types.StringNull()

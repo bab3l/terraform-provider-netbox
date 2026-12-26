@@ -22,11 +22,12 @@ resource "netbox_circuit" "test" {
 }
 
 resource "netbox_circuit_termination" "test_a" {
-  circuit     = netbox_circuit.test.id
-  term_side   = "A"
-  site        = netbox_site.test.id
-  port_speed  = 1000000 # 1 Gbps
-  description = "Datacenter A termination"
+  circuit          = netbox_circuit.test.id
+  term_side        = "A"
+  termination_type = "dcim.site"
+  termination_id   = netbox_site.test.id
+  port_speed       = 1000000 # 1 Gbps
+  description      = "Datacenter A termination"
 
   # Partial custom fields management
   # Manage specific custom fields while preserving others in NetBox
@@ -45,6 +46,19 @@ resource "netbox_circuit_termination" "test_a" {
     "datacenter-a",
     "primary"
   ]
+}
+
+# The other side attaches to a provider network
+resource "netbox_provider_network" "test" {
+  name             = "Test Provider Network"
+  circuit_provider = netbox_provider.test.id
+}
+
+resource "netbox_circuit_termination" "test_z" {
+  circuit          = netbox_circuit.test.id
+  term_side        = "Z"
+  termination_type = "circuits.providernetwork"
+  termination_id   = netbox_provider_network.test.id
 }
 
 # Optional: seed owned custom fields during import
