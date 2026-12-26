@@ -38,12 +38,18 @@ resource "netbox_rear_port" "test" {
 }
 
 resource "netbox_front_port" "test" {
-  name               = "Front Port 1"
-  device             = netbox_device.test.id
-  type               = "8p8c"
-  rear_port          = netbox_rear_port.test.id
-  rear_port_position = 1
-  description        = "Front-facing patch port"
+  name        = "Front Port 1"
+  device      = netbox_device.test.id
+  type        = "8p8c"
+  description = "Front-facing patch port"
+
+  rear_ports = [
+    {
+      position           = 1
+      rear_port          = netbox_rear_port.test.id
+      rear_port_position = 1
+    }
+  ]
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -61,6 +67,26 @@ resource "netbox_front_port" "test" {
   tags = [
     "patch-panel",
     "front-port"
+  ]
+}
+
+# A front port with several positions. Requires NetBox 4.5 or later.
+resource "netbox_rear_port" "mpo" {
+  name      = "Rear Port MPO"
+  device    = netbox_device.test.id
+  type      = "mpo"
+  positions = 12
+}
+
+resource "netbox_front_port" "duplex" {
+  name      = "Front Port LC 1"
+  device    = netbox_device.test.id
+  type      = "lc"
+  positions = 2
+
+  rear_ports = [
+    { position = 1, rear_port = netbox_rear_port.mpo.id, rear_port_position = 1 },
+    { position = 2, rear_port = netbox_rear_port.mpo.id, rear_port_position = 12 },
   ]
 }
 

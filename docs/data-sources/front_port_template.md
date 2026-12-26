@@ -84,7 +84,18 @@ output "front_port_template_note" {
 - `description` (String) A description of the front port template.
 - `display_name` (String) The display name of the front port template.
 - `label` (String) Physical label of the front port template.
-- `rear_port` (String) The name of the rear port template this front port maps to.
-- `rear_port_id` (Number) The ID of the rear port template this front port maps to.
-- `rear_port_position` (Number) Position on the rear port that this front port maps to.
+- `positions` (Number) Number of positions on the front port template. Always 1 before NetBox 4.5.
+- `rear_port` (String, Deprecated) The name of the rear port template this front port maps to. Null unless there is exactly one mapping.
+- `rear_port_id` (Number, Deprecated) The ID of the rear port template this front port maps to. Null unless there is exactly one mapping.
+- `rear_port_position` (Number, Deprecated) Position on the rear port that this front port maps to. Null unless there is exactly one mapping.
+- `rear_ports` (Attributes Set) The rear port template positions that the positions of this front port template map to. At most one before NetBox 4.5. (see [below for nested schema](#nestedatt--rear_ports))
 - `type` (String) The type of front port.
+
+<a id="nestedatt--rear_ports"></a>
+### Nested Schema for `rear_ports`
+
+Read-Only:
+
+- `position` (Number) Position on the front port template.
+- `rear_port` (String) The ID of the rear port template.
+- `rear_port_position` (Number) Position on the rear port template.
