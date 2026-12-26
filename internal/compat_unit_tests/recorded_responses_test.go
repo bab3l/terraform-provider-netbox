@@ -160,15 +160,11 @@ func TestRecordedFrontPortRearPort(t *testing.T) {
 }
 
 // The provider maps custom field values from responses to its custom_fields
-// attribute. The select field was set to "alpha" in every recording.
+// attribute. The select field was set to "alpha" in every recording; NetBox 4.7
+// returns it as a {"value": ..., "label": ...} object.
 func TestRecordedCustomFieldValues(t *testing.T) {
 	for _, series := range seriesDirs(t) {
 		t.Run(series, func(t *testing.T) {
-			if atLeast(series, 4, 7) {
-				// NetBox 4.7 returns select values as {"value": ..., "label": ...}
-				// objects. Reading them is planned for provider 0.2 (docs/ROADMAP.md).
-				t.Skip("select values are {value, label} objects from NetBox 4.7; supported from provider 0.2")
-			}
 			var site netbox.Site
 			if err := json.Unmarshal(load(t, series, "site"), &site); err != nil {
 				t.Fatal(err)

@@ -58,7 +58,8 @@ func MatchesCustomFieldFilters(customFields map[string]interface{}, existsNames 
 	if len(valueFilters) > 0 {
 		matched := false
 		for _, f := range valueFilters {
-			if v, ok := customFields[f.Name]; ok && v != nil && fmt.Sprint(v) == f.Value {
+			// Filters match a selection by its value on every NetBox release.
+			if v, _ := unwrapSelection(customFields[f.Name]); v != nil && fmt.Sprint(v) == f.Value {
 				matched = true
 				break
 			}
