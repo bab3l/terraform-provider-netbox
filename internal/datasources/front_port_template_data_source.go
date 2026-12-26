@@ -10,6 +10,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -39,6 +40,8 @@ type FrontPortTemplateDataSourceModel struct {
 	RearPort         types.String `tfsdk:"rear_port"`
 	RearPortID       types.Int64  `tfsdk:"rear_port_id"`
 	RearPortPosition types.Int32  `tfsdk:"rear_port_position"`
+	Positions        types.Int32  `tfsdk:"positions"`
+	RearPorts        types.Set    `tfsdk:"rear_ports"`
 	Description      types.String `tfsdk:"description"`
 	DisplayName      types.String `tfsdk:"display_name"`
 }
@@ -86,16 +89,43 @@ func (d *FrontPortTemplateDataSource) Schema(ctx context.Context, req datasource
 				Computed:            true,
 			},
 			"rear_port": schema.StringAttribute{
-				MarkdownDescription: "The name of the rear port template this front port maps to.",
+				MarkdownDescription: "The name of the rear port template this front port maps to. Null unless there is exactly one mapping.",
+				DeprecationMessage:  "Use rear_ports instead. rear_port will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"rear_port_id": schema.Int64Attribute{
-				MarkdownDescription: "The ID of the rear port template this front port maps to.",
+				MarkdownDescription: "The ID of the rear port template this front port maps to. Null unless there is exactly one mapping.",
+				DeprecationMessage:  "Use rear_ports instead. rear_port_id will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"rear_port_position": schema.Int32Attribute{
-				MarkdownDescription: "Position on the rear port that this front port maps to.",
+				MarkdownDescription: "Position on the rear port that this front port maps to. Null unless there is exactly one mapping.",
+				DeprecationMessage:  "Use rear_ports instead. rear_port_position will be removed in version 0.3 of the provider.",
 				Computed:            true,
+			},
+			"positions": schema.Int32Attribute{
+				MarkdownDescription: "Number of positions on the front port template. Always 1 before NetBox 4.5.",
+				Computed:            true,
+			},
+			"rear_ports": schema.SetNestedAttribute{
+				MarkdownDescription: "The rear port template positions that the positions of this front port template map to. At most one before NetBox 4.5.",
+				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"position": schema.Int32Attribute{
+							MarkdownDescription: "Position on the front port template.",
+							Computed:            true,
+						},
+						"rear_port": schema.StringAttribute{
+							MarkdownDescription: "The ID of the rear port template.",
+							Computed:            true,
+						},
+						"rear_port_position": schema.Int32Attribute{
+							MarkdownDescription: "Position on the rear port template.",
+							Computed:            true,
+						},
+					},
+				},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the front port template.",
@@ -201,12 +231,15 @@ func (d *FrontPortTemplateDataSource) Read(ctx context.Context, req datasource.R
 	}
 
 	// Map response to model
-	d.mapResponseToModel(template, &data)
+	d.mapResponseToModel(ctx, template, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // mapResponseToModel maps the API response to the Terraform model.
-func (d *FrontPortTemplateDataSource) mapResponseToModel(template *netbox.FrontPortTemplate, data *FrontPortTemplateDataSourceModel) {
+func (d *FrontPortTemplateDataSource) mapResponseToModel(ctx context.Context, template *netbox.FrontPortTemplate, data *FrontPortTemplateDataSourceModel, diags *diag.Diagnostics) {
 	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
@@ -241,20 +274,31 @@ func (d *FrontPortTemplateDataSource) mapResponseToModel(template *netbox.FrontP
 		data.Color = types.StringNull()
 	}
 
-	// Map rear port
-	if rearPort := utils.GetLegacyObject(template.AdditionalProperties, "rear_port"); rearPort != nil {
-		data.RearPort = types.StringValue(rearPort.GetName())
-		data.RearPortID = types.Int64Value(rearPort.GetId())
-	} else {
-		data.RearPort = types.StringNull()
-		data.RearPortID = types.Int64Null()
-	}
-
-	// Map rear port position
-	if pos, ok := utils.GetLegacyInt64(template.AdditionalProperties, "rear_port_position"); ok {
-		data.RearPortPosition = types.Int32Value(int32(pos)) // #nosec G115 -- NetBox limits positions to 1024
-	} else {
-		data.RearPortPosition = types.Int32Null()
+	// Map the rear port mappings
+	mappings := utils.FrontPortTemplateMappingsFromAPI(template.RearPorts, template.AdditionalProperties)
+	data.Positions = utils.FrontPortPositionsFromAPI(template.Positions)
+	data.RearPorts = utils.FrontPortMappingsSet(mappings, nil)
+	data.RearPortID = types.Int64Null()
+	data.RearPort = types.StringNull()
+	data.RearPortPosition = types.Int32Null()
+	if len(mappings) == 1 {
+		data.RearPortID = types.Int64Value(mappings[0].RearPort)
+		data.RearPortPosition = types.Int32Value(mappings[0].RearPortPosition)
+		if rearPort := utils.GetLegacyObject(template.AdditionalProperties, "rear_port"); rearPort != nil {
+			data.RearPort = types.StringValue(rearPort.GetName())
+		} else {
+			// From NetBox 4.5 on, a mapping holds only the rear port template's ID.
+			rearPort, httpResp, err := d.client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, mappings[0].RearPort).Execute()
+			defer utils.CloseResponseBody(httpResp)
+			if err != nil {
+				diags.AddError(
+					"Error reading rear port template",
+					utils.FormatAPIError(fmt.Sprintf("read rear port template ID %d", mappings[0].RearPort), err, httpResp),
+				)
+				return
+			}
+			data.RearPort = types.StringValue(rearPort.GetName())
+		}
 	}
 
 	// Map description

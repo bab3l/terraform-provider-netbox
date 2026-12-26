@@ -37,8 +37,8 @@ output "front_port_type" {
   value = data.netbox_front_port.by_id.type
 }
 
-output "front_port_rear_port" {
-  value = data.netbox_front_port.by_device_and_name.rear_port
+output "front_port_rear_ports" {
+  value = data.netbox_front_port.by_device_and_name.rear_ports
 }
 
 # Access all custom fields
@@ -72,9 +72,11 @@ output "front_port_cable_type" {
 - `display_name` (String) The display name of the front port.
 - `label` (String) Physical label of the front port.
 - `mark_connected` (Boolean) Whether the port is marked as connected.
-- `rear_port_id` (Number) The ID of the rear port this front port maps to.
-- `rear_port_name` (String) The name of the rear port this front port maps to.
-- `rear_port_position` (Number) Position on the rear port that this front port maps to.
+- `positions` (Number) Number of positions on the front port. Always 1 before NetBox 4.5.
+- `rear_port_id` (Number, Deprecated) The ID of the rear port this front port maps to. Null unless there is exactly one mapping.
+- `rear_port_name` (String, Deprecated) The name of the rear port this front port maps to. Null unless there is exactly one mapping.
+- `rear_port_position` (Number, Deprecated) Position on the rear port that this front port maps to. Null unless there is exactly one mapping.
+- `rear_ports` (Attributes Set) The rear port positions that the positions of this front port map to. At most one before NetBox 4.5. (see [below for nested schema](#nestedatt--rear_ports))
 - `type` (String) The type of front port.
 
 <a id="nestedatt--custom_fields"></a>
@@ -85,3 +87,13 @@ Read-Only:
 - `name` (String) Name of the custom field.
 - `type` (String) Type of the custom field.
 - `value` (String) Value of the custom field.
+
+
+<a id="nestedatt--rear_ports"></a>
+### Nested Schema for `rear_ports`
+
+Read-Only:
+
+- `position` (Number) Position on the front port.
+- `rear_port` (String) The ID of the rear port.
+- `rear_port_position` (Number) Position on the rear port.

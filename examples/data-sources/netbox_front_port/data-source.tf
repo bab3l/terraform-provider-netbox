@@ -22,8 +22,8 @@ output "front_port_type" {
   value = data.netbox_front_port.by_id.type
 }
 
-output "front_port_rear_port" {
-  value = data.netbox_front_port.by_device_and_name.rear_port
+output "front_port_rear_ports" {
+  value = data.netbox_front_port.by_device_and_name.rear_ports
 }
 
 # Access all custom fields
