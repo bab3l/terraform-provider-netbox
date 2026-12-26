@@ -164,9 +164,20 @@ type LookupConfig[TFull withID] struct {
 	ListBySlug func(ctx context.Context, slug string) ([]TFull, *http.Response, error)
 }
 
+// allDigitsHint explains, when NetBox has no object with an ID, that the
+// reference was read as an ID because it consists of digits only. There is no
+// fallback to the slug or name: it could pick another object than the ID meant.
+func allDigitsHint(resp *http.Response) string {
+	if resp == nil || resp.StatusCode != http.StatusNotFound {
+		return ""
+	}
+	return ". A reference that is only digits is always read as an ID; " +
+		"if this is the object's slug or name, use its ID instead"
+}
+
 // GenericLookup performs a lookup by ID or slug using the provided config.
-// It first tries to parse the value as an integer ID. If that fails,
-// it falls back to looking up by slug.
+// A value that is only digits is an ID (see utils.ParseID); anything else is a
+// slug, and is never looked up as an ID.
 //
 // Returns the primary key, which is how API create/update calls reference the
 // object: names are often not unique (racks per site, VLANs per site or group,
@@ -176,8 +187,7 @@ func GenericLookup[TFull withID](
 	value string,
 	config LookupConfig[TFull],
 ) (*int64, diag.Diagnostics) {
-	var id int64
-	if _, err := fmt.Sscanf(value, "%d", &id); err == nil {
+	if id, err := utils.ParseID(value); err == nil {
 		// Lookup by ID
 		resource, resp, err := config.RetrieveByID(ctx, id)
 		defer utils.CloseResponseBody(resp)
@@ -188,7 +198,7 @@ func GenericLookup[TFull withID](
 			}
 			return nil, diag.Diagnostics{diag.NewErrorDiagnostic(
 				config.ResourceName+" lookup failed",
-				fmt.Sprintf("Could not find %s with ID %d: %s", config.ResourceName, id, errMsg),
+				fmt.Sprintf("Could not find %s with ID %d: %s%s", config.ResourceName, id, errMsg, allDigitsHint(resp)),
 			)}
 		}
 		result := resource.GetId()
@@ -229,8 +239,7 @@ func GenericLookupID[TFull withID](
 	config LookupConfig[TFull],
 	getID func(TFull) int64,
 ) (int64, diag.Diagnostics) {
-	var id int64
-	if _, err := fmt.Sscanf(value, "%d", &id); err == nil {
+	if id, err := utils.ParseID(value); err == nil {
 		// Lookup by ID
 		_, resp, err := config.RetrieveByID(ctx, id)
 		defer utils.CloseResponseBody(resp)
@@ -241,7 +250,7 @@ func GenericLookupID[TFull withID](
 			}
 			return 0, diag.Diagnostics{diag.NewErrorDiagnostic(
 				config.ResourceName+" lookup failed",
-				fmt.Sprintf("Could not find %s with ID %d: %s", config.ResourceName, id, errMsg),
+				fmt.Sprintf("Could not find %s with ID %d: %s%s", config.ResourceName, id, errMsg, allDigitsHint(resp)),
 			)}
 		}
 		return id, nil
@@ -1153,9 +1162,7 @@ func LookupProvider(ctx context.Context, client *netbox.APIClient, value string)
 
 // LookupProviderAccount looks up a provider account by ID or account string, scoped to a provider.
 func LookupProviderAccount(ctx context.Context, client *netbox.APIClient, providerID int64, value string) (*int64, diag.Diagnostics) {
-	var id int64
-
-	if _, err := fmt.Sscanf(value, "%d", &id); err == nil {
+	if id, err := utils.ParseID(value); err == nil {
 		account, resp, err := client.CircuitsAPI.CircuitsProviderAccountsRetrieve(ctx, id).Execute()
 		defer utils.CloseResponseBody(resp)
 		if err != nil || resp == nil || resp.StatusCode != http.StatusOK {
@@ -1165,7 +1172,7 @@ func LookupProviderAccount(ctx context.Context, client *netbox.APIClient, provid
 			}
 			return nil, diag.Diagnostics{diag.NewErrorDiagnostic(
 				"Provider Account lookup failed",
-				fmt.Sprintf("Could not find Provider Account with ID %d: %s", id, errMsg),
+				fmt.Sprintf("Could not find Provider Account with ID %d: %s%s", id, errMsg, allDigitsHint(resp)),
 			)}
 		}
 		accountID := account.GetId()
@@ -1337,8 +1344,7 @@ func LookupCircuit(ctx context.Context, client *netbox.APIClient, value string) 
 
 // LookupCircuitGroup looks up a Circuit Group by ID or slug.
 func LookupCircuitGroup(ctx context.Context, client *netbox.APIClient, value string) (*netbox.CircuitGroup, diag.Diagnostics) {
-	var id int64
-	if _, err := fmt.Sscanf(value, "%d", &id); err == nil {
+	if id, err := utils.ParseID(value); err == nil {
 		// Lookup by ID
 		resource, resp, err := client.CircuitsAPI.CircuitsCircuitGroupsRetrieve(ctx, id).Execute()
 		defer utils.CloseResponseBody(resp)
@@ -1349,7 +1355,7 @@ func LookupCircuitGroup(ctx context.Context, client *netbox.APIClient, value str
 			}
 			return nil, diag.Diagnostics{diag.NewErrorDiagnostic(
 				"Circuit Group lookup failed",
-				fmt.Sprintf("Could not find Circuit Group with ID %d: %s", id, errMsg),
+				fmt.Sprintf("Could not find Circuit Group with ID %d: %s%s", id, errMsg, allDigitsHint(resp)),
 			)}
 		}
 		return resource, nil

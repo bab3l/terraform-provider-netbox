@@ -37,8 +37,9 @@ import (
 )
 
 // Supported is the range of NetBox releases the provider is tested with. The
-// provider warns when it connects to a server outside it.
-var Supported = Range{Min: Version{4, 1}, Max: Version{4, 1}}
+// provider warns when it connects to a server outside it. The releases CI tests
+// are in tools/acceptance/netbox-versions.json; a unit test there compares the two.
+var Supported = Range{Min: Version{4, 2}, Max: Version{4, 7}}
 
 // Version is a NetBox feature release such as 4.7. Patch releases do not
 // change the API, so they are not kept.
