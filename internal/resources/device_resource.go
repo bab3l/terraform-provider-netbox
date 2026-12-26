@@ -11,6 +11,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
@@ -164,6 +165,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					planmodifiers.IgnoreJSONFormatting(),
 				},
 			},
 		},
@@ -1044,18 +1046,14 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 
 	// Handle local context data
 	if device.LocalContextData != nil {
-		localContextJSON, err := utils.ToJSONString(device.LocalContextData)
+		localContext, err := utils.JSONFromAPI(device.LocalContextData, data.LocalContextData)
 		if err != nil {
 			diags.AddError("Failed to serialize local_context_data", fmt.Sprintf("Unable to serialize local_context_data to JSON: %s", err))
 			return
 		}
-		switch {
-		case localContextJSON == "{}" && data.LocalContextData.IsNull():
-			data.LocalContextData = types.StringNull()
-		case localContextJSON != "":
-			data.LocalContextData = types.StringValue(localContextJSON)
-		default:
-			data.LocalContextData = types.StringNull()
+		// An empty object is what clearing leaves behind.
+		if localContext.ValueString() != "{}" || !data.LocalContextData.IsNull() {
+			data.LocalContextData = localContext
 		}
 	} else {
 		data.LocalContextData = types.StringNull()

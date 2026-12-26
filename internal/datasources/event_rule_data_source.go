@@ -213,16 +213,12 @@ func (d *EventRuleDataSource) mapToDataSourceModel(ctx context.Context, result *
 	data.Enabled = types.BoolValue(result.GetEnabled())
 
 	// Map conditions
-	if result.HasConditions() && result.GetConditions() != nil {
-		conditionsJSON, err := utils.ToJSONString(result.GetConditions())
-		if err == nil && conditionsJSON != "" && conditionsJSON != "null" {
-			data.Conditions = types.StringValue(conditionsJSON)
-		} else {
-			data.Conditions = types.StringNull()
-		}
-	} else {
-		data.Conditions = types.StringNull()
+	conditions, err := utils.JSONFromAPI(utils.ConditionsFromAPI(result.GetConditions()), types.StringNull())
+	if err != nil {
+		diags.AddError("Failed to serialize conditions", fmt.Sprintf("Unable to serialize conditions to JSON: %s", err))
+		return
 	}
+	data.Conditions = conditions
 
 	// Map action type - always present (not optional)
 	actionType := result.GetActionType()

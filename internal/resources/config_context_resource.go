@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -16,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -104,6 +106,7 @@ func (r *ConfigContextResource) Schema(ctx context.Context, req resource.SchemaR
 			"data": schema.StringAttribute{
 				MarkdownDescription: "JSON-formatted configuration data. This data will be merged into the configuration context for matching devices/VMs.",
 				Required:            true,
+				PlanModifiers:       []planmodifier.String{planmodifiers.IgnoreJSONFormatting()},
 			},
 			"regions": schema.SetAttribute{
 				MarkdownDescription: "Set of region IDs to assign this config context to.",

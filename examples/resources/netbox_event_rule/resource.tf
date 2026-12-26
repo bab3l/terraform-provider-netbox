@@ -28,6 +28,21 @@ resource "netbox_event_rule" "ip_changes" {
   enabled            = true
 }
 
+# Event rule that only triggers for active devices
+resource "netbox_event_rule" "active_devices" {
+  name               = "active-device-changes"
+  object_types       = ["dcim.device"]
+  event_types        = ["object_updated"]
+  action_type        = "webhook"
+  action_object_type = "extras.webhook"
+  action_object_id   = netbox_webhook.device_changes.id
+  conditions = jsonencode({
+    and = [
+      { attr = "status.value", value = "active" },
+    ]
+  })
+}
+
 import {
   to = netbox_event_rule.device_changes
   id = "123"
