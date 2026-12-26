@@ -64,6 +64,8 @@ start it and run:
 python3 tools/apicompat/record_responses.py --url http://localhost:8047 --out internal/compat_unit_tests/testdata
 ```
 
+`--only service_device,contact` writes just those fixtures and keeps the others.
+
 ## Running the acceptance tests against another release
 
 ```sh

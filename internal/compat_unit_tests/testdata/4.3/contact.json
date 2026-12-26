@@ -1,0 +1,30 @@
+{
+  "address": "",
+  "comments": "",
+  "created": "2026-12-26T07:11:28.634578Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-dm9and",
+  "display_url": "http://netbox.example/tenancy/contacts/2/",
+  "email": "",
+  "groups": [
+    {
+      "_depth": 0,
+      "contact_count": 0,
+      "description": "",
+      "display": "rec-dm9and-1",
+      "id": 1,
+      "name": "rec-dm9and-1",
+      "slug": "rec-dm9and-1",
+      "url": "http://netbox.example/api/tenancy/contact-groups/1/"
+    }
+  ],
+  "id": 2,
+  "last_updated": "2026-12-26T07:11:28.634654Z",
+  "link": "",
+  "name": "rec-dm9and",
+  "phone": "",
+  "tags": [],
+  "title": "Engineer",
+  "url": "http://netbox.example/api/tenancy/contacts/2/"
+}

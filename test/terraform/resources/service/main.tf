@@ -55,10 +55,11 @@ resource "netbox_service" "basic" {
 
 # Test 2: Service with all optional fields
 resource "netbox_service" "complete" {
-  name        = "Test Service Complete"
-  device      = netbox_device.test.id
-  ports       = [443, 8443]
-  protocol    = "tcp"
-  description = "A service for testing"
-  comments    = "This service was created for integration testing."
+  name               = "Test Service Complete"
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
+  ports              = [443, 8443]
+  protocol           = "tcp"
+  description        = "A service for testing"
+  comments           = "This service was created for integration testing."
 }

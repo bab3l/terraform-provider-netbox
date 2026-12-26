@@ -20,14 +20,16 @@ data "netbox_service" "by_id" {
 
 # Look up service by name and device
 data "netbox_service" "by_name_and_device" {
-  name   = "http"
-  device = "1"
+  name               = "http"
+  parent_object_type = "dcim.device"
+  parent_object_id   = 1
 }
 
 # Look up service by name and virtual machine
 data "netbox_service" "by_name_and_vm" {
-  name            = "ssh"
-  virtual_machine = "1"
+  name               = "ssh"
+  parent_object_type = "virtualization.virtualmachine"
+  parent_object_id   = 1
 }
 
 # Use service data in other resources
@@ -74,10 +76,12 @@ output "service_health_check_url" {
 
 ### Optional
 
-- `device` (String) The device this service runs on (ID). Use with name for lookup.
+- `device` (String, Deprecated) The device this service runs on (ID). Null if the parent isn't a device. Use with name for lookup.
 - `id` (String) The unique numeric ID of the service. Use this to look up by ID.
-- `name` (String) The name of the service. Use with device or virtual_machine for lookup.
-- `virtual_machine` (String) The virtual machine this service runs on (ID). Use with name for lookup.
+- `name` (String) The name of the service. Use with `parent_object_type` and `parent_object_id` for lookup.
+- `parent_object_id` (Number) The ID of the object this service belongs to. Use with `parent_object_type` and `name` for lookup.
+- `parent_object_type` (String) The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Use with `parent_object_id` and `name` for lookup.
+- `virtual_machine` (String, Deprecated) The virtual machine this service runs on (ID). Null if the parent isn't a virtual machine. Use with name for lookup.
 
 ### Read-Only
 
