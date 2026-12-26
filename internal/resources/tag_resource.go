@@ -277,10 +277,5 @@ func (r *TagResource) mapTagToState(ctx context.Context, tag *netbox.Tag, data *
 	data.Description = utils.StringFromAPI(tag.HasDescription(), tag.GetDescription, data.Description)
 
 	// Handle object_types
-	if tag.HasObjectTypes() && len(tag.GetObjectTypes()) > 0 {
-		objectTypesValue, _ := types.ListValueFrom(ctx, types.StringType, tag.GetObjectTypes())
-		data.ObjectTypes = objectTypesValue
-	} else {
-		data.ObjectTypes = types.ListNull(types.StringType)
-	}
+	data.ObjectTypes = utils.UnorderedStringListFromAPI(ctx, tag.GetObjectTypes(), data.ObjectTypes)
 }

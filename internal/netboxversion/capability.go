@@ -25,8 +25,8 @@ func (c Capability) String() string { return c.feature }
 var (
 	// Scopes: NetBox 4.2 replaced site on prefixes and clusters with
 	// scope_type and scope_id, which also accept a region, site group or
-	// location.
-	Scopes = Capability{"prefix and cluster scopes", Version{4, 2}}
+	// location. Wireless LANs got the same two fields.
+	Scopes = Capability{"scopes on prefixes, clusters and wireless LANs", Version{4, 2}}
 
 	// CircuitTerminationTargets: NetBox 4.2 replaced site and provider_network
 	// on circuit terminations with termination_type and termination_id.
@@ -58,6 +58,11 @@ var (
 	// front ports and front port templates with rear_ports, a list of position
 	// mappings.
 	PortMappings = Capability{"front port position mappings", Version{4, 5}}
+
+	// RequiredEventRuleAction: NetBox 4.5 rejects an event rule without
+	// action_object_id ("This field cannot be null."). Earlier releases accept
+	// one, although such a rule has nothing to run.
+	RequiredEventRuleAction = Capability{"event rules that always have an action object", Version{4, 5}}
 
 	// V2Tokens: NetBox 4.5 added v2 API tokens (nbt_<key>.<secret>), sent with
 	// the Bearer scheme.

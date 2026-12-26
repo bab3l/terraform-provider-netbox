@@ -37,10 +37,6 @@ output "cluster_group_slug" {
   value = data.netbox_cluster_group.by_name.slug
 }
 
-output "cluster_group_parent" {
-  value = data.netbox_cluster_group.by_name.parent
-}
-
 output "cluster_group_description" {
   value = data.netbox_cluster_group.by_name.description
 }

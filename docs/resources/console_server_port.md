@@ -55,14 +55,17 @@ resource "netbox_console_server_port" "test" {
   custom_fields = [
     {
       name  = "connected_device_hostname"
+      type  = "text"
       value = "switch-01.example.com"
     },
     {
       name  = "access_method"
+      type  = "text"
       value = "ssh"
     },
     {
       name  = "baud_rate"
+      type  = "integer"
       value = "9600"
     }
   ]
@@ -76,9 +79,9 @@ resource "netbox_console_server_port" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_console_server_port.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "connected_device_hostname:text",
       "access_method:text",

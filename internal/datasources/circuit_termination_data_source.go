@@ -41,6 +41,8 @@ type CircuitTerminationDataSourceModel struct {
 	Site            types.String `tfsdk:"site"`
 	SiteName        types.String `tfsdk:"site_name"`
 	ProviderNetwork types.String `tfsdk:"provider_network"`
+	TerminationType types.String `tfsdk:"termination_type"`
+	TerminationID   types.Int64  `tfsdk:"termination_id"`
 	PortSpeed       types.Int64  `tfsdk:"port_speed"`
 	UpstreamSpeed   types.Int64  `tfsdk:"upstream_speed"`
 	XconnectID      types.String `tfsdk:"xconnect_id"`
@@ -80,16 +82,21 @@ func (d *CircuitTerminationDataSource) Schema(ctx context.Context, req datasourc
 				Optional:            true,
 				Computed:            true,
 			},
+			"termination_type": nbschema.DSComputedStringAttribute("The type of object this termination attaches to, for example `dcim.site` or `circuits.providernetwork`. Requires NetBox 4.2 or later."),
+			"termination_id":   nbschema.DSComputedInt64Attribute("The ID of the object this termination attaches to. Requires NetBox 4.2 or later."),
 			"site": schema.StringAttribute{
-				MarkdownDescription: "The ID of the site where this termination is located.",
+				MarkdownDescription: "The ID of the site where this termination is located; null if it attaches to another type of object. **Deprecated:** use `termination_type` and `termination_id` instead.",
+				DeprecationMessage:  "Use termination_type and termination_id instead. site will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"site_name": schema.StringAttribute{
-				MarkdownDescription: "The name of the site where this termination is located.",
+				MarkdownDescription: "The name of the site where this termination is located; null if it attaches to another type of object. **Deprecated:** look the site up by `termination_id` with the `netbox_site` data source instead.",
+				DeprecationMessage:  "Look the site up by termination_id with the netbox_site data source instead. site_name will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"provider_network": schema.StringAttribute{
-				MarkdownDescription: "The ID of the provider network for this termination.",
+				MarkdownDescription: "The ID of the provider network for this termination; null if it attaches to another type of object. **Deprecated:** use `termination_type` and `termination_id` instead.",
+				DeprecationMessage:  "Use termination_type and termination_id instead. provider_network will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"port_speed": schema.Int64Attribute{
@@ -180,7 +187,7 @@ func (d *CircuitTerminationDataSource) Read(ctx context.Context, req datasource.
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error reading circuit termination",
-				fmt.Sprintf("Could not read circuit termination with ID %d: %s\nHTTP Response: %v", id, err.Error(), httpResp),
+				utils.FormatAPIError(fmt.Sprintf("read circuit termination with ID %d", id), err, httpResp),
 			)
 			return
 		}
@@ -215,20 +222,23 @@ func (d *CircuitTerminationDataSource) mapResponseToModel(ctx context.Context, t
 		data.CircuitCID = types.StringValue(circuit.GetCid())
 	}
 
-	// Map Site
-	if site := utils.GetLegacyObject(termination.AdditionalProperties, "site"); site != nil && site.GetId() != 0 {
-		data.Site = types.StringValue(fmt.Sprintf("%d", site.GetId()))
-		data.SiteName = types.StringValue(site.GetName())
-	} else {
-		data.Site = types.StringNull()
-		data.SiteName = types.StringNull()
-	}
-
-	// Map ProviderNetwork
-	if pn := utils.GetLegacyObject(termination.AdditionalProperties, "provider_network"); pn != nil && pn.GetId() != 0 {
-		data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", pn.GetId()))
-	} else {
-		data.ProviderNetwork = types.StringNull()
+	// Map the target. NetBox 4.2 replaced site and provider_network with
+	// termination_type and termination_id.
+	data.TerminationType = types.StringNull()
+	data.TerminationID = types.Int64Null()
+	data.Site = types.StringNull()
+	data.SiteName = types.StringNull()
+	data.ProviderNetwork = types.StringNull()
+	if targetType, targetID := termination.GetTerminationType(), termination.GetTerminationId(); targetType != "" && targetID != 0 {
+		data.TerminationType = types.StringValue(targetType)
+		data.TerminationID = types.Int64Value(targetID)
+		switch targetType {
+		case "dcim.site":
+			data.Site = types.StringValue(fmt.Sprintf("%d", targetID))
+			data.SiteName = types.StringValue(utils.NewLegacyObject(termination.GetTermination()).GetName())
+		case "circuits.providernetwork":
+			data.ProviderNetwork = types.StringValue(fmt.Sprintf("%d", targetID))
+		}
 	}
 
 	// Map port_speed

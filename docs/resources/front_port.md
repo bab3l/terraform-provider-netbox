@@ -52,12 +52,18 @@ resource "netbox_rear_port" "test" {
 }
 
 resource "netbox_front_port" "test" {
-  name               = "Front Port 1"
-  device             = netbox_device.test.id
-  type               = "8p8c"
-  rear_port          = netbox_rear_port.test.id
-  rear_port_position = 1
-  description        = "Front-facing patch port"
+  name        = "Front Port 1"
+  device      = netbox_device.test.id
+  type        = "8p8c"
+  description = "Front-facing patch port"
+
+  rear_ports = [
+    {
+      position           = 1
+      rear_port          = netbox_rear_port.test.id
+      rear_port_position = 1
+    }
+  ]
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -75,6 +81,26 @@ resource "netbox_front_port" "test" {
   tags = [
     "patch-panel",
     "front-port"
+  ]
+}
+
+# A front port with several positions. Requires NetBox 4.5 or later.
+resource "netbox_rear_port" "mpo" {
+  name      = "Rear Port MPO"
+  device    = netbox_device.test.id
+  type      = "mpo"
+  positions = 12
+}
+
+resource "netbox_front_port" "duplex" {
+  name      = "Front Port LC 1"
+  device    = netbox_device.test.id
+  type      = "lc"
+  positions = 2
+
+  rear_ports = [
+    { position = 1, rear_port = netbox_rear_port.mpo.id, rear_port_position = 1 },
+    { position = 2, rear_port = netbox_rear_port.mpo.id, rear_port_position = 12 },
   ]
 }
 
@@ -99,7 +125,6 @@ import {
 
 - `device` (String) The device this front port belongs to (ID or name).
 - `name` (String) The name of the front port.
-- `rear_port` (String) The rear port that this front port maps to (ID).
 - `type` (String) The type of front port (e.g., `8p8c`, `8p6c`, `110-punch`, `bnc`, `f`, `n`, `mrj21`, `fc`, `lc`, `lc-pc`, `lc-upc`, `lc-apc`, `lsh`, `mpo`, `mtrj`, `sc`, `sc-pc`, `sc-upc`, `sc-apc`, `st`, `cs`, `sn`, `splice`, `other`).
 
 ### Optional
@@ -109,7 +134,10 @@ import {
 - `description` (String) Description of the front port.
 - `label` (String) Physical label of the front port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
-- `rear_port_position` (Number) Position on the rear port (1-1024). Default is 1.
+- `positions` (Number) Number of positions on the front port (1-1024). If not set, it is raised to the highest position in `rear_ports` when needed, and otherwise left as it is in NetBox (1 for a new port). Conflicts with `rear_port`. More than 1 requires NetBox 4.5 or later.
+- `rear_port` (String, Deprecated) The rear port that this front port maps to (ID). Works only while the front port has exactly one mapping. Exactly one of `rear_port` and `rear_ports` is required.
+- `rear_port_position` (Number, Deprecated) Position on the rear port that `rear_port` maps to (1-1024). Default is 1. Conflicts with `rear_ports`.
+- `rear_ports` (Attributes Set) The rear port positions that the positions of this front port map to. Exactly one of `rear_port` and `rear_ports` is required. Before NetBox 4.5 it must be a single mapping with `position = 1`; several mappings, other positions or an empty set (no mapping) require NetBox 4.5 or later. (see [below for nested schema](#nestedatt--rear_ports))
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only
@@ -124,6 +152,16 @@ Required:
 - `name` (String) Name of the custom field.
 - `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
 - `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
+
+
+<a id="nestedatt--rear_ports"></a>
+### Nested Schema for `rear_ports`
+
+Required:
+
+- `position` (Number) Position on the front port (1-1024). Each position can be mapped once.
+- `rear_port` (String) The rear port that this front port maps to (ID).
+- `rear_port_position` (Number) Position on the rear port (1-1024).
 
 ## Import
 

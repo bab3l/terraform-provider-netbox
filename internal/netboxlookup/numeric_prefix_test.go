@@ -52,6 +52,29 @@ func TestLookupSlugStartingWithDigits(t *testing.T) {
 	}
 }
 
+// A number that no 32-bit ID can be is a slug or name, as it was in 0.1.x. The
+// objects found may still have larger IDs.
+func TestLookupLargeNumberIsNotAnID(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	const cid, uri = "9876543210", "/api/circuits/circuits/?cid=9876543210"
+	const body = `{"count": 1, "results": [{"id": 3000000000, "cid": "9876543210"}]}`
+	id, diags := LookupCircuit(ctx, lookupClient(t, uri, body), cid)
+	checkLookup(t, id, diags.HasError(), 3000000000)
+
+	config := CircuitLookupConfig(lookupClient(t, uri, body))
+	value, found, diags := ResolveID(ctx, cid, config)
+	checkLookup(t, &value, diags.HasError() || !found, 3000000000)
+	if named, diags := NamesID(ctx, cid, 3000000000, config); !named || diags.HasError() {
+		t.Errorf("NamesID = %t, %v; want true", named, diags)
+	}
+
+	account, diags := LookupProviderAccount(ctx, lookupClient(t, "/api/circuits/provider-accounts/?account=9876543210&provider_id=3",
+		`{"count": 1, "results": [{"id": 7, "account": "9876543210"}]}`), 3, cid)
+	checkLookup(t, account, diags.HasError(), 7)
+}
+
 func TestLookupProviderAccountStartingWithDigits(t *testing.T) {
 	t.Parallel()
 	client := lookupClient(t, "/api/circuits/provider-accounts/?account=1234-5678&provider_id=3",

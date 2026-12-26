@@ -25,14 +25,17 @@ resource "netbox_vlan" "test" {
   custom_fields = [
     {
       name  = "vlan_purpose"
+      type  = "text"
       value = "servers"
     },
     {
       name  = "subnet"
+      type  = "text"
       value = "10.0.100.0/24"
     },
     {
       name  = "security_zone"
+      type  = "text"
       value = "trusted"
     }
   ]
@@ -46,9 +49,9 @@ resource "netbox_vlan" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_vlan.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "vlan_purpose:text",
       "subnet:text",

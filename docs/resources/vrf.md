@@ -33,18 +33,22 @@ resource "netbox_vrf" "test" {
   custom_fields = [
     {
       name  = "customer_name"
+      type  = "text"
       value = "Acme Corporation"
     },
     {
       name  = "vrf_type"
+      type  = "text"
       value = "customer"
     },
     {
       name  = "import_policy"
+      type  = "text"
       value = "65000:100"
     },
     {
       name  = "export_policy"
+      type  = "text"
       value = "65000:200"
     }
   ]
@@ -58,9 +62,9 @@ resource "netbox_vrf" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_vrf.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "customer_name:text",
       "vrf_type:text",

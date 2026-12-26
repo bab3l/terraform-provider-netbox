@@ -13,8 +13,8 @@ Manages an IP address range in Netbox. IP ranges are used to define a contiguous
 
 ```terraform
 resource "netbox_ip_range" "test" {
-  start_address = "10.0.0.1/24"
-  end_address   = "10.0.0.10/24"
+  start_address = "10.0.0.1"
+  end_address   = "10.0.0.10"
   status        = "active"
   description   = "DHCP pool for guest WiFi"
   comments      = "Reserved IP range for dynamic allocation"
@@ -24,14 +24,17 @@ resource "netbox_ip_range" "test" {
   custom_fields = [
     {
       name  = "range_purpose"
+      type  = "text"
       value = "dhcp-pool"
     },
     {
       name  = "allocation_type"
+      type  = "text"
       value = "dynamic"
     },
     {
       name  = "lease_time_hours"
+      type  = "integer"
       value = "24"
     }
   ]
@@ -45,9 +48,9 @@ resource "netbox_ip_range" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_ip_range.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "range_purpose:text",
       "allocation_type:text",

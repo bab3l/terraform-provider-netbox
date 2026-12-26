@@ -13,7 +13,8 @@ resource "netbox_vlan" "test" {
 
 resource "netbox_prefix" "test" {
   prefix      = "10.0.0.0/24"
-  site        = netbox_site.test.id
+  scope_type  = "dcim.site"
+  scope_id    = netbox_site.test.id
   vlan        = netbox_vlan.test.id
   status      = "active"
   description = "Primary datacenter subnet"

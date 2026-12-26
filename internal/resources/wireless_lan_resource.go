@@ -11,6 +11,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -44,6 +45,8 @@ type WirelessLANResource struct {
 
 // WirelessLANResourceModel describes the resource data model.
 type WirelessLANResourceModel struct {
+	scope.Pair // scope_type, scope_id
+
 	ID           types.String `tfsdk:"id"`
 	SSID         types.String `tfsdk:"ssid"`
 	Description  types.String `tfsdk:"description"`
@@ -118,6 +121,8 @@ func (r *WirelessLANResource) Schema(ctx context.Context, req resource.SchemaReq
 		},
 	}
 
+	maps.Copy(resp.Schema.Attributes, scope.PairAttributes("wireless LAN"))
+
 	// Add description and comments attributes
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("wireless LAN"))
 
@@ -158,6 +163,11 @@ func (r *WirelessLANResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Build request
 	apiReq := netbox.NewWritableWirelessLANRequest(data.SSID.ValueString())
+
+	data.ApplyScope(r.client, scope.Pair{}, apiReq, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	// Set optional fields
 	if !data.Description.IsNull() && !data.Description.IsUnknown() {
@@ -350,6 +360,11 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 	// Build request
 	apiReq := netbox.NewWritableWirelessLANRequest(plan.SSID.ValueString())
 
+	plan.ApplyScope(r.client, state.Pair, apiReq, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	// Set optional fields
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		apiReq.SetDescription(plan.Description.ValueString())
@@ -438,7 +453,12 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 		"id": wlanID,
 	})
 
-	response, httpResp, err := r.client.WirelessAPI.WirelessWirelessLansUpdate(ctx, wlanID).WritableWirelessLANRequest(*apiReq).Execute()
+	// PUT would reset the scope, which is left alone unless configured; see partialUpdate.
+	patch := netbox.PatchedWritableWirelessLANRequest{AdditionalProperties: partialUpdate(apiReq, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	response, httpResp, err := r.client.WirelessAPI.WirelessWirelessLansPartialUpdate(ctx, wlanID).PatchedWritableWirelessLANRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -594,6 +614,8 @@ func (r *WirelessLANResource) ImportState(ctx context.Context, req resource.Impo
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *WirelessLANResource) mapResponseToModel(ctx context.Context, wlan *netbox.WirelessLAN, data *WirelessLANResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", wlan.GetId()))
+	// The state holds nothing but the ID while importing.
+	data.ReadScope(wlan, data.SSID.IsNull())
 	data.SSID = types.StringValue(wlan.GetSsid())
 
 	// Map description

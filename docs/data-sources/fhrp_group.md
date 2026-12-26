@@ -41,11 +41,6 @@ output "fhrp_group_auth_type" {
   value = data.netbox_fhrp_group.by_id.auth_type
 }
 
-output "fhrp_group_auth_key" {
-  value     = data.netbox_fhrp_group.by_id.auth_key
-  sensitive = true
-}
-
 # Access all custom fields
 output "fhrp_group_custom_fields" {
   value       = data.netbox_fhrp_group.by_id.custom_fields

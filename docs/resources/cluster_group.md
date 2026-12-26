@@ -22,10 +22,12 @@ resource "netbox_cluster_group" "basic" {
   custom_fields = [
     {
       name  = "environment_type"
+      type  = "text"
       value = "production"
     },
     {
       name  = "sla_tier"
+      type  = "text"
       value = "tier-1"
     }
   ]
@@ -46,10 +48,12 @@ resource "netbox_cluster_group" "development" {
   custom_fields = [
     {
       name  = "environment_type"
+      type  = "text"
       value = "development"
     },
     {
       name  = "auto_shutdown_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -91,9 +95,9 @@ resource "netbox_cluster_group" "with_tags" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cluster_group.basic
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "environment_type:text",
       "sla_tier:text",
@@ -104,9 +108,9 @@ import {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cluster_group.development
-  id = "124"
 
   identity = {
+    id = "124"
     custom_fields = [
       "environment_type:text",
       "auto_shutdown_enabled:boolean",

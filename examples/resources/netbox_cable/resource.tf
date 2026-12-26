@@ -42,14 +42,17 @@ resource "netbox_cable" "example" {
   custom_fields = [
     {
       name  = "cable_vendor"
+      type  = "text"
       value = "Panduit"
     },
     {
       name  = "installation_date"
+      type  = "date"
       value = "2024-01-15"
     },
     {
       name  = "certification_status"
+      type  = "text"
       value = "passed"
     }
   ]
@@ -83,14 +86,17 @@ resource "netbox_cable" "fiber" {
   custom_fields = [
     {
       name  = "cable_vendor"
+      type  = "text"
       value = "Corning"
     },
     {
       name  = "fiber_strand_count"
+      type  = "integer"
       value = "12"
     },
     {
       name  = "attenuation_db"
+      type  = "text"
       value = "0.35"
     }
   ]
@@ -104,9 +110,9 @@ resource "netbox_cable" "fiber" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cable.example
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "cable_vendor:text",
       "installation_date:date",
@@ -118,13 +124,13 @@ import {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cable.fiber
-  id = "124"
 
   identity = {
+    id = "124"
     custom_fields = [
       "cable_vendor:text",
       "fiber_strand_count:integer",
-      "attenuation_db:number",
+      "attenuation_db:text",
     ]
   }
 }

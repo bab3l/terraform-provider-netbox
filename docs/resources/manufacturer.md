@@ -22,14 +22,17 @@ resource "netbox_manufacturer" "test" {
   custom_fields = [
     {
       name  = "support_level"
+      type  = "text"
       value = "premium"
     },
     {
       name  = "support_phone"
+      type  = "text"
       value = "+1-800-555-0100"
     },
     {
       name  = "warranty_default_years"
+      type  = "integer"
       value = "3"
     }
   ]
@@ -43,9 +46,9 @@ resource "netbox_manufacturer" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_manufacturer.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "support_level:text",
       "support_phone:text",

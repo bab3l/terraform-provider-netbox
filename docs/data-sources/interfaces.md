@@ -89,7 +89,7 @@ output "interface_objects" {
 ### Read-Only
 
 - `ids` (List of String) List of interface IDs that match the query.
-- `interfaces` (Attributes List) List of matching interfaces as objects containing `id` and `name`. (see [below for nested schema](#nestedatt--interfaces))
+- `interfaces` (Attributes List) List of matching interfaces as objects containing `id`, `name`, `mac_address` and `primary_mac_address`. (see [below for nested schema](#nestedatt--interfaces))
 - `names` (List of String) List of interface names that match the query.
 
 <a id="nestedblock--filter"></a>
@@ -107,4 +107,6 @@ Required:
 Read-Only:
 
 - `id` (String) Interface ID.
+- `mac_address` (String) The address of the interface's primary MAC address.
 - `name` (String) Interface name.
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).

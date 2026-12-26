@@ -7,19 +7,25 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
-	_ datasource.DataSource              = &ServiceDataSource{}
-	_ datasource.DataSourceWithConfigure = &ServiceDataSource{}
+	_ datasource.DataSource                     = &ServiceDataSource{}
+	_ datasource.DataSourceWithConfigure        = &ServiceDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &ServiceDataSource{}
 )
 
 // NewServiceDataSource returns a new data source implementing the Service data source.
@@ -34,18 +40,20 @@ type ServiceDataSource struct {
 
 // ServiceDataSourceModel describes the data source data model.
 type ServiceDataSourceModel struct {
-	ID             types.String `tfsdk:"id"`
-	Device         types.String `tfsdk:"device"`
-	VirtualMachine types.String `tfsdk:"virtual_machine"`
-	Name           types.String `tfsdk:"name"`
-	Protocol       types.String `tfsdk:"protocol"`
-	Ports          types.List   `tfsdk:"ports"`
-	IPAddresses    types.List   `tfsdk:"ipaddresses"`
-	Description    types.String `tfsdk:"description"`
-	Comments       types.String `tfsdk:"comments"`
-	Tags           types.Set    `tfsdk:"tags"`
-	CustomFields   types.Set    `tfsdk:"custom_fields"`
-	DisplayName    types.String `tfsdk:"display_name"`
+	ID               types.String `tfsdk:"id"`
+	ParentObjectType types.String `tfsdk:"parent_object_type"`
+	ParentObjectID   types.Int64  `tfsdk:"parent_object_id"`
+	Device           types.String `tfsdk:"device"`
+	VirtualMachine   types.String `tfsdk:"virtual_machine"`
+	Name             types.String `tfsdk:"name"`
+	Protocol         types.String `tfsdk:"protocol"`
+	Ports            types.List   `tfsdk:"ports"`
+	IPAddresses      types.List   `tfsdk:"ipaddresses"`
+	Description      types.String `tfsdk:"description"`
+	Comments         types.String `tfsdk:"comments"`
+	Tags             types.Set    `tfsdk:"tags"`
+	CustomFields     types.Set    `tfsdk:"custom_fields"`
+	DisplayName      types.String `tfsdk:"display_name"`
 }
 
 // Metadata returns the data source type name.
@@ -63,18 +71,33 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 				Optional:            true,
 				Computed:            true,
 			},
+			"parent_object_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Use with `parent_object_id` and `name` for lookup.",
+				Optional:            true,
+				Computed:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(utils.ServiceParentDevice, utils.ServiceParentVirtualMachine, utils.ServiceParentFHRPGroup),
+				},
+			},
+			"parent_object_id": schema.Int64Attribute{
+				MarkdownDescription: "The ID of the object this service belongs to. Use with `parent_object_type` and `name` for lookup.",
+				Optional:            true,
+				Computed:            true,
+			},
 			"device": schema.StringAttribute{
-				MarkdownDescription: "The device this service runs on (ID). Use with name for lookup.",
+				MarkdownDescription: "The device this service runs on (ID). Null if the parent isn't a device. Use with name for lookup.",
+				DeprecationMessage:  "Use parent_object_type = \"dcim.device\" and parent_object_id instead. This attribute will be removed in version 0.3.",
 				Optional:            true,
 				Computed:            true,
 			},
 			"virtual_machine": schema.StringAttribute{
-				MarkdownDescription: "The virtual machine this service runs on (ID). Use with name for lookup.",
+				MarkdownDescription: "The virtual machine this service runs on (ID). Null if the parent isn't a virtual machine. Use with name for lookup.",
+				DeprecationMessage:  "Use parent_object_type = \"virtualization.virtualmachine\" and parent_object_id instead. This attribute will be removed in version 0.3.",
 				Optional:            true,
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "The name of the service. Use with device or virtual_machine for lookup.",
+				MarkdownDescription: "The name of the service. Use with `parent_object_type` and `parent_object_id` for lookup.",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -104,6 +127,15 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"tags":          nbschema.DSTagsAttribute(),
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
+	}
+}
+
+// ConfigValidators allows one parent, in one form.
+func (d *ServiceDataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.Conflicting(path.MatchRoot("parent_object_type"), path.MatchRoot("device")),
+		datasourcevalidator.Conflicting(path.MatchRoot("parent_object_type"), path.MatchRoot("virtual_machine")),
+		datasourcevalidator.RequiredTogether(path.MatchRoot("parent_object_type"), path.MatchRoot("parent_object_id")),
 	}
 }
 
@@ -189,6 +221,22 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
 			}
 			listReq = listReq.VirtualMachineId([]int64{vmID})
 		}
+
+		// Filter by parent object if provided
+		if utils.IsSet(data.ParentObjectType) && utils.IsSet(data.ParentObjectID) {
+			parentID := []int64{data.ParentObjectID.ValueInt64()}
+			switch data.ParentObjectType.ValueString() {
+			case utils.ServiceParentDevice:
+				listReq = listReq.DeviceId(parentID)
+			case utils.ServiceParentVirtualMachine:
+				listReq = listReq.VirtualMachineId(parentID)
+			default:
+				if !netboxversion.Require(d.client, netboxversion.ServiceParentObject, path.Root("parent_object_type"), &resp.Diagnostics) {
+					return
+				}
+				listReq = listReq.FhrpgroupId(parentID)
+			}
+		}
 		listResp, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
@@ -203,7 +251,7 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
 			"Service not found",
 			fmt.Sprintf("No service found with name: %s", data.Name.ValueString()),
 			"Multiple services found",
-			fmt.Sprintf("Found %d services with name: %s. Please specify device or virtual_machine to narrow results.", listResp.GetCount(), data.Name.ValueString()),
+			fmt.Sprintf("Found %d services with name: %s. Please specify parent_object_type and parent_object_id to narrow results.", listResp.GetCount(), data.Name.ValueString()),
 			&resp.Diagnostics,
 		)
 		if !ok {
@@ -232,18 +280,18 @@ func (d *ServiceDataSource) mapResponseToModel(ctx context.Context, svc *netbox.
 	data.ID = types.StringValue(fmt.Sprintf("%d", svc.GetId()))
 	data.Name = types.StringValue(svc.GetName())
 
-	// Map device (NetBox 4.3 replaced device and virtual_machine with a parent object)
-	if device := utils.GetLegacyObject(svc.AdditionalProperties, "device"); device != nil {
-		data.Device = types.StringValue(fmt.Sprintf("%d", device.GetId()))
-	} else {
-		data.Device = types.StringNull()
-	}
-
-	// Map virtual_machine
-	if vm := utils.GetLegacyObject(svc.AdditionalProperties, "virtual_machine"); vm != nil {
-		data.VirtualMachine = types.StringValue(fmt.Sprintf("%d", vm.GetId()))
-	} else {
-		data.VirtualMachine = types.StringNull()
+	// Map parent. The deprecated device and virtual_machine follow from it.
+	data.ParentObjectType, data.ParentObjectID = types.StringNull(), types.Int64Null()
+	data.Device, data.VirtualMachine = types.StringNull(), types.StringNull()
+	if parent := utils.ServiceParentFromAPI(svc); parent != nil {
+		data.ParentObjectType = types.StringValue(parent.ObjectType)
+		data.ParentObjectID = types.Int64Value(parent.ID)
+		switch parent.ObjectType {
+		case utils.ServiceParentDevice:
+			data.Device = types.StringValue(fmt.Sprintf("%d", parent.ID))
+		case utils.ServiceParentVirtualMachine:
+			data.VirtualMachine = types.StringValue(fmt.Sprintf("%d", parent.ID))
+		}
 	}
 
 	// Map protocol

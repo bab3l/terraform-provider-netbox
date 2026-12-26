@@ -41,14 +41,17 @@ resource "netbox_circuit" "test" {
   custom_fields = [
     {
       name  = "circuit_vendor_id"
+      type  = "text"
       value = "VENDOR-12345"
     },
     {
       name  = "monthly_cost"
+      type  = "integer"
       value = "5000"
     },
     {
       name  = "contract_end_date"
+      type  = "date"
       value = "2026-12-31"
     }
   ]
@@ -62,9 +65,9 @@ resource "netbox_circuit" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_circuit.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "circuit_vendor_id:text",
       "monthly_cost:integer",

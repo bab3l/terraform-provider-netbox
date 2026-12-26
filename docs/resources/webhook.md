@@ -59,9 +59,9 @@ resource "netbox_webhook" "insecure" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_webhook.insecure
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "owner_team:text",
       "delivery_target:text",

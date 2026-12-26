@@ -2,12 +2,10 @@ package resources_unit_tests
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
-	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -36,16 +34,10 @@ func TestInterfaceResourceSchema(t *testing.T) {
 
 	testutil.ValidateResourceSchema(t, schemaResponse.Schema.Attributes, testutil.SchemaValidation{
 		Required: []string{"device", "name", "type"},
-		Optional: []string{"label", "enabled", "parent", "bridge", "lag", "mtu", "mac_address", "speed", "duplex", "wwn", "mgmt_only", "description", "mode", "mark_connected", "tags", "custom_fields"},
-		Computed: []string{"id"},
+		Optional: []string{"label", "enabled", "parent", "bridge", "lag", "mtu", "speed", "duplex", "wwn", "mgmt_only", "description", "mode", "mark_connected", "tags", "custom_fields"},
+		Computed: []string{"id", "mac_address", "primary_mac_address"},
 	})
-
-	testutil.ValidateStringAttributeHasValidatorType(
-		t,
-		schemaResponse.Schema.Attributes["mac_address"],
-		"mac_address",
-		reflect.TypeOf(validators.MACAddressValidator{}),
-	)
+	testMACAddressAttributesReadOnly(t, schemaResponse.Schema.Attributes)
 }
 
 func TestInterfaceResourceMetadata(t *testing.T) {

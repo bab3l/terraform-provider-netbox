@@ -3,6 +3,7 @@ package resources_acceptance_tests
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
@@ -609,6 +610,29 @@ resource "netbox_ipsec_profile" "test" {
 `
 				},
 				ExpectedError: testutil.ErrPatternRequired,
+			},
+		},
+	})
+}
+
+// Policies are given by ID. Anything else used to be sent to NetBox as ID 0.
+func TestAccIPSecProfileResource_policyNotAnID(t *testing.T) {
+	t.Parallel()
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "netbox_ipsec_profile" "test" {
+  name         = %q
+  mode         = "esp"
+  ike_policy   = "my-ike-policy"
+  ipsec_policy = "1-ipsec-policy"
+}
+`, testutil.RandomName("tf-test-ipsec-profile")),
+				ExpectError: regexp.MustCompile(`(?s)Invalid IKE policy ID.*Invalid IPSec policy ID|Invalid IPSec policy ID.*Invalid IKE policy ID`),
 			},
 		},
 	})

@@ -50,18 +50,22 @@ resource "netbox_virtual_machine" "test" {
   custom_fields = [
     {
       name  = "operating_system"
+      type  = "text"
       value = "Ubuntu 22.04 LTS"
     },
     {
       name  = "environment"
+      type  = "text"
       value = "production"
     },
     {
       name  = "backup_policy"
+      type  = "text"
       value = "daily"
     },
     {
       name  = "vm_owner"
+      type  = "text"
       value = "web-team"
     }
   ]
@@ -76,9 +80,9 @@ resource "netbox_virtual_machine" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_virtual_machine.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "operating_system:text",
       "environment:text",

@@ -8,14 +8,17 @@ resource "netbox_site_group" "example" {
   custom_fields = [
     {
       name  = "business_region"
+      type  = "text"
       value = "North America"
     },
     {
       name  = "regional_manager"
+      type  = "text"
       value = "Jane Doe"
     },
     {
       name  = "cost_center"
+      type  = "text"
       value = "DC-NA-001"
     }
   ]
@@ -29,9 +32,9 @@ resource "netbox_site_group" "example" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_site_group.example
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "business_region:text",
       "regional_manager:text",

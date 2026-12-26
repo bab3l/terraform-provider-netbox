@@ -5,9 +5,9 @@ package datasources
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -116,7 +116,7 @@ func (d *DeviceBayTemplateDataSource) Read(ctx context.Context, req datasource.R
 	switch {
 	case utils.IsSet(data.ID):
 		// Looking up by ID
-		id, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
+		id, err := utils.ParseID(data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error parsing DeviceBayTemplate ID",
@@ -149,10 +149,12 @@ func (d *DeviceBayTemplateDataSource) Read(ctx context.Context, req datasource.R
 
 		// If device_type is specified, filter by it
 		if utils.IsSet(data.DeviceType) {
-			// Try to parse as ID first
-			if deviceTypeID, err := strconv.ParseInt(data.DeviceType.ValueString(), 10, 64); err == nil {
-				listReq = listReq.DeviceTypeId([]int64{deviceTypeID})
+			deviceTypeID, diags := netboxlookup.LookupDeviceType(ctx, d.client, data.DeviceType.ValueString())
+			resp.Diagnostics.Append(diags...)
+			if resp.Diagnostics.HasError() {
+				return
 			}
+			listReq = listReq.DeviceTypeId([]int64{*deviceTypeID})
 		}
 		results, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)

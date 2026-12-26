@@ -871,34 +871,6 @@ func (c *CleanupResource) RegisterRackReservationCleanup(id int64) {
 
 }
 
-// RegisterVirtualDeviceContextCleanup registers a cleanup function that will delete
-
-// a virtual device context by ID after the test completes.
-
-func (c *CleanupResource) RegisterVirtualDeviceContextCleanup(id int64) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		_, err := c.client.DcimAPI.DcimVirtualDeviceContextsDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete virtual device context %d: %v", id, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted virtual device context %d", id)
-
-		}
-
-	})
-
-}
-
 // RegisterModuleBayTemplateCleanup registers a cleanup function that will delete
 
 // a module bay template by ID after the test completes.

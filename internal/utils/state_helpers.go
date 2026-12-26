@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
@@ -692,6 +693,42 @@ func PopulateCustomFieldsFromAPI(ctx context.Context, hasCustomFields bool, cust
 	return types.SetNull(GetCustomFieldsAttributeType().ElemType)
 }
 
+// UnorderedStringListFromAPI maps a list whose order has no meaning in NetBox,
+// such as object_types. NetBox returns these in an order of its own (it changed
+// in 4.2), so when current holds the same values as the API, current is
+// returned and the order from the configuration stays in the state. Otherwise
+// it returns the API's values, or null when there are none.
+func UnorderedStringListFromAPI(ctx context.Context, apiValues []string, current types.List) types.List {
+	if IsSet(current) {
+		var values []string
+		if d := current.ElementsAs(ctx, &values, false); !d.HasError() && sameStrings(values, apiValues) {
+			return current
+		}
+	}
+	if len(apiValues) == 0 {
+		return types.ListNull(types.StringType)
+	}
+	elements := make([]attr.Value, len(apiValues))
+	for i, v := range apiValues {
+		elements[i] = types.StringValue(v)
+	}
+	return types.ListValueMust(types.StringType, elements)
+}
+
+// sameStrings reports whether a and b hold the same values, regardless of
+// order and repetition.
+func sameStrings(a, b []string) bool {
+	inA := make(map[string]bool, len(a))
+	for _, v := range a {
+		inA[v] = true
+	}
+	inB := make(map[string]bool, len(b))
+	for _, v := range b {
+		inB[v] = true
+	}
+	return maps.Equal(inA, inB)
+}
+
 // SetToStringSlice converts a Terraform string set into a []string.
 // Returns an empty slice for null/unknown values.
 func SetToStringSlice(ctx context.Context, set types.Set) []string {
@@ -928,10 +965,9 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
-// It also decides whether a reference written as an ID, slug or name is an ID:
-// only a value made up entirely of digits, and greater than zero, is one.
-// "9200-switch" is a slug, not ID 9200 (fmt.Sscanf with %d would read it so).
-// An object whose slug or name is all digits must be referenced by its ID.
+// Only a value made up entirely of digits, and greater than zero, is an ID:
+// "9200-switch" is not (fmt.Sscanf with %d would read it as 9200). For a value
+// that may also be a slug or name, use ParseReferenceID.
 //
 // Example:
 //
@@ -956,6 +992,24 @@ func ParseID(idString string) (int64, error) {
 	}
 
 	return parsed, nil
+}
+
+// ParseReferenceID parses a user-supplied reference that may be an ID, slug or
+// name. ok is false if the value is a slug or name.
+//
+// It is ParseID, except that a number above the int32 range is a slug or name.
+// Provider 0.1.x had 32-bit IDs, so there a reference such as the circuit CID
+// "9876543210" was looked up by CID, and configurations rely on that. NetBox's
+// real IDs don't get near that range. Smaller numbers are always IDs: an object
+// whose slug or name is such a number must be referenced by its ID.
+//
+// Don't use it for values that can only be IDs: ParseID accepts all of int64.
+func ParseReferenceID(value string) (id int64, ok bool) {
+	id, err := ParseID(value)
+	if err != nil || id > math.MaxInt32 {
+		return 0, false
+	}
+	return id, true
 }
 
 // MustParseID parses a string ID, panicking if parsing fails.

@@ -14,9 +14,9 @@ resource "netbox_rack_type" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rack_type.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "mounting_type:text",
       "shipping_class:text",

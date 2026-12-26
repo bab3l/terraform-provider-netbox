@@ -30,7 +30,7 @@ output "by_id" {
 }
 
 output "circuit_provider" {
-  value = data.netbox_circuit.by_cid.provider
+  value = data.netbox_circuit.by_cid.circuit_provider
 }
 
 output "circuit_type" {

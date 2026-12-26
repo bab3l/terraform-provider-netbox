@@ -25,8 +25,8 @@ output "prefix_tenant" {
   value = data.netbox_prefix.by_id.tenant
 }
 
-output "prefix_site" {
-  value = data.netbox_prefix.by_id.site
+output "prefix_scope" {
+  value = "${data.netbox_prefix.by_id.scope_type} ${data.netbox_prefix.by_id.scope_id}"
 }
 
 output "prefix_role" {

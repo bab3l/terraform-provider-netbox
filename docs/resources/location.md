@@ -29,14 +29,17 @@ resource "netbox_location" "test" {
   custom_fields = [
     {
       name  = "floor"
+      type  = "integer"
       value = "2"
     },
     {
       name  = "room_number"
+      type  = "text"
       value = "SR-201"
     },
     {
       name  = "access_level"
+      type  = "text"
       value = "restricted"
     }
   ]
@@ -50,9 +53,9 @@ resource "netbox_location" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_location.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "floor:integer",
       "room_number:text",

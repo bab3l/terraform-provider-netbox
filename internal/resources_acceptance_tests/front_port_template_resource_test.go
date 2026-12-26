@@ -102,7 +102,6 @@ func TestAccFrontPortTemplateResource_update(t *testing.T) {
 }
 
 func TestAccFrontPortTemplateResource_full(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 5, "B5: front port rear_port/rear_port_position became rear_ports mappings")
 	t.Parallel()
 
 	manufacturerName := testutil.RandomName("mfr")
@@ -382,7 +381,6 @@ resource "netbox_front_port_template" "test" {
 }
 
 func TestAccFrontPortTemplateResource_removeOptionalFields(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 5, "B5: front port rear_port/rear_port_position became rear_ports mappings")
 	t.Parallel()
 
 	mfgName := testutil.RandomName("tf-test-mfg-rem")

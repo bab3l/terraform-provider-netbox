@@ -2,12 +2,12 @@
 page_title: "netbox_circuit_group_assignment Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit to a circuit group with an optional priority.
+  Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit or virtual circuit to a circuit group with an optional priority.
 ---
 
 # netbox_circuit_group_assignment (Resource)
 
-Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit to a circuit group with an optional priority.
+Manages a circuit group assignment in Netbox. A circuit group assignment links a circuit or virtual circuit to a circuit group with an optional priority.
 
 ## Example Usage
 
@@ -35,9 +35,10 @@ resource "netbox_circuit_group" "test" {
 }
 
 resource "netbox_circuit_group_assignment" "test" {
-  circuit_id = netbox_circuit.test.id
-  group      = netbox_circuit_group.test.id
-  priority   = "primary"
+  group_id    = netbox_circuit_group.test.id
+  member_type = "circuits.circuit"
+  member_id   = netbox_circuit.test.id
+  priority    = "primary"
 
   # Note: circuit_group_assignment is tags-only (no custom_fields support)
   # Tags use replace-all semantics (not merge like custom fields)
@@ -58,13 +59,15 @@ import {
 
 ### Required
 
-- `circuit_id` (String) The ID of the circuit to assign to the group.
-- `group_id` (String) The ID of the circuit group to assign the circuit to.
+- `group_id` (String) The ID of the circuit group to assign the member to.
 
 ### Optional
 
+- `circuit_id` (String, Deprecated) The ID or CID of the circuit to assign to the group. **Deprecated:** use `member_type = "circuits.circuit"` and `member_id` instead. Conflicts with `member_type`.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
-- `priority` (String) The priority of this circuit within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.
+- `member_id` (Number) The ID of the circuit or virtual circuit to assign to the group. Must be used together with `member_type`. Requires NetBox 4.2 or later.
+- `member_type` (String) The type of object to assign to the group. Valid values: `circuits.circuit`, `circuits.virtualcircuit`. Must be used together with `member_id`. Requires NetBox 4.2 or later.
+- `priority` (String) The priority of this member within the group. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.
 - `tags` (Attributes Set) Tags assigned to this resource. Tags must already exist in Netbox. (see [below for nested schema](#nestedatt--tags))
 
 ### Read-Only

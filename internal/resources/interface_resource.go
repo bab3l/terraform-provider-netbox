@@ -13,7 +13,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -32,6 +31,8 @@ var (
 	_ resource.Resource                = &InterfaceResource{}
 	_ resource.ResourceWithImportState = &InterfaceResource{}
 	_ resource.ResourceWithIdentity    = &InterfaceResource{}
+
+	_ resource.ResourceWithValidateConfig = &InterfaceResource{}
 )
 
 func NewInterfaceResource() resource.Resource {
@@ -67,6 +68,8 @@ type InterfaceResourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+
+	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
 }
 
 func (r *InterfaceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -111,13 +114,6 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(1, 65536),
-				},
-			},
-			"mac_address": schema.StringAttribute{
-				MarkdownDescription: "MAC address of the interface in format `AA:BB:CC:DD:EE:FF`.",
-				Optional:            true,
-				Validators: []validator.String{
-					validators.ValidMACAddress(),
 				},
 			},
 			"speed": schema.Int64Attribute{
@@ -169,6 +165,8 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 		},
 	}
 
+	addInterfaceMACAddressAttributes(resp.Schema.Attributes, "netbox_interface")
+
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("interface"))
 
@@ -179,6 +177,11 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 
 func (r *InterfaceResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = nbschema.ImportIdentityWithCustomFieldsSchema()
+}
+
+// ValidateConfig rejects configurations that still set mac_address.
+func (r *InterfaceResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	validateMACAddressNotConfigured(ctx, req.Config, "netbox_interface", macAddressObjectTypeInterface, &resp.Diagnostics)
 }
 
 // Configure adds the provider configured client to the resource.
@@ -571,14 +574,6 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		interfaceReq.Mtu.Set(nil)
 	}
 
-	// MAC Address
-	if !data.MacAddress.IsNull() && !data.MacAddress.IsUnknown() {
-		macAddr := data.MacAddress.ValueString()
-		interfaceReq.MacAddress = *netbox.NewNullableString(&macAddr)
-	} else if data.MacAddress.IsNull() {
-		interfaceReq.MacAddress.Set(nil)
-	}
-
 	// Speed
 	if !data.Speed.IsNull() && !data.Speed.IsUnknown() {
 		interfaceReq.SetSpeed(data.Speed.ValueInt64())
@@ -730,12 +725,8 @@ func (r *InterfaceResource) mapInterfaceToState(ctx context.Context, iface *netb
 		data.Mtu = types.Int64Null()
 	}
 
-	// MAC Address
-	if macAddr, ok := iface.GetMacAddressOk(); ok && macAddr != nil && *macAddr != "" {
-		data.MacAddress = types.StringValue(*macAddr)
-	} else {
-		data.MacAddress = types.StringNull()
-	}
+	// MAC addresses
+	data.MacAddress, data.PrimaryMacAddress = interfaceMACAddressState(iface.MacAddress.Get(), iface.PrimaryMacAddress.Get())
 
 	// Speed
 	if speed, ok := iface.GetSpeedOk(); ok && speed != nil {

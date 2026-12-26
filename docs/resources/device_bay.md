@@ -54,10 +54,12 @@ resource "netbox_device_bay" "test" {
   custom_fields = [
     {
       name  = "bay_type"
+      type  = "text"
       value = "network-module"
     },
     {
       name  = "max_power_watts"
+      type  = "integer"
       value = "50"
     }
   ]
@@ -71,9 +73,9 @@ resource "netbox_device_bay" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_device_bay.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "bay_type:text",
       "max_power_watts:integer",

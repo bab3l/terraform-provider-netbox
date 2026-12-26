@@ -8,6 +8,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -29,6 +30,7 @@ type ContactDataSourceModel struct {
 	ID           types.String             `tfsdk:"id"`
 	Name         types.String             `tfsdk:"name"`
 	Group        types.String             `tfsdk:"group"`
+	Groups       types.Set                `tfsdk:"groups"`
 	Title        types.String             `tfsdk:"title"`
 	Phone        types.String             `tfsdk:"phone"`
 	Email        types.String             `tfsdk:"email"`
@@ -49,9 +51,18 @@ func (d *ContactDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Use this data source to get information about a contact in Netbox. You can identify the contact using `id`, `name`, or `email`.",
 		Attributes: map[string]schema.Attribute{
-			"id":    nbschema.DSIDAttribute("contact"),
-			"name":  nbschema.DSNameAttribute("contact"),
-			"group": nbschema.DSComputedStringAttribute("ID of the contact group this contact belongs to."),
+			"id":   nbschema.DSIDAttribute("contact"),
+			"name": nbschema.DSNameAttribute("contact"),
+			"groups": schema.SetAttribute{
+				MarkdownDescription: "IDs of the contact groups this contact belongs to. NetBox before 4.3 supports only one.",
+				ElementType:         types.StringType,
+				Computed:            true,
+			},
+			"group": schema.StringAttribute{
+				MarkdownDescription: "Name of the contact group this contact belongs to. Null if it belongs to more than one.",
+				DeprecationMessage:  "Use groups instead, which holds IDs. This attribute will be removed in version 0.3.",
+				Computed:            true,
+			},
 			"title": nbschema.DSComputedStringAttribute("Job title or role of the contact."),
 			"phone": nbschema.DSComputedStringAttribute("Phone number of the contact."),
 			"email": schema.StringAttribute{
@@ -158,15 +169,20 @@ func (d *ContactDataSource) mapContactToState(ctx context.Context, contact *netb
 	data.ID = types.StringValue(fmt.Sprintf("%d", contact.GetId()))
 	data.Name = types.StringValue(contact.GetName())
 
-	// Handle optional group (NetBox 4.3 replaced it with groups)
-	if group := utils.GetLegacyObject(contact.AdditionalProperties, "group"); group != nil && group.GetId() != 0 {
-		data.Group = types.StringValue(group.GetName())
-	} else {
-		data.Group = types.StringNull()
+	// Map groups. The deprecated group is only set while there is exactly one.
+	groups := utils.ContactGroupsFromAPI(contact)
+	groupIDs := make([]attr.Value, len(groups))
+	for i, group := range groups {
+		groupIDs[i] = types.StringValue(fmt.Sprintf("%d", group.ID))
+	}
+	data.Groups = types.SetValueMust(types.StringType, groupIDs)
+	data.Group = types.StringNull()
+	if len(groups) == 1 {
+		data.Group = types.StringValue(groups[0].Name)
 	}
 
 	// Map optional string fields
-	if title, _ := utils.GetLegacyString(contact.AdditionalProperties, "title"); title != "" {
+	if title := utils.ContactTitle(contact); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()
