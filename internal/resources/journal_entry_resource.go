@@ -259,7 +259,12 @@ func (r *JournalEntryResource) Update(ctx context.Context, req resource.UpdateRe
 	planCustomFields := plan.CustomFields
 
 	// Update the Journal Entry via API
-	journalEntry, httpResp, err := r.client.ExtrasAPI.ExtrasJournalEntriesUpdate(ctx, id).WritableJournalEntryRequest(journalEntryRequest).Execute()
+	// PUT would reset created_by; see partialUpdate.
+	patch := netbox.PatchedWritableJournalEntryRequest{AdditionalProperties: partialUpdate(&journalEntryRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	journalEntry, httpResp, err := r.client.ExtrasAPI.ExtrasJournalEntriesPartialUpdate(ctx, id).PatchedWritableJournalEntryRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

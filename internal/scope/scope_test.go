@@ -260,3 +260,77 @@ func TestRead(t *testing.T) {
 		})
 	}
 }
+
+// pair parses "scope_type scope_id", each as str does.
+func pair(t *testing.T, s string) Pair {
+	t.Helper()
+	m := model(t, "- "+s)
+	return Pair{ScopeType: m.ScopeType, ScopeID: m.ScopeID}
+}
+
+func TestPairApplyScope(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		version, plan, prior string
+		want                 string // the request's scope fields; "" for an error
+	}{
+		"never configured": {"4.2", "- -", "- -", `{"ssid":"x"}`},
+		"configured":       {"4.2", "dcim.site 5", "- -", `{"scope_id":5,"scope_type":"dcim.site","ssid":"x"}`},
+		"changed":          {"4.7", "dcim.region 6", "dcim.site 5", `{"scope_id":6,"scope_type":"dcim.region","ssid":"x"}`},
+		"removed":          {"4.7", "- -", "dcim.site 5", `{"scope_id":null,"scope_type":null,"ssid":"x"}`},
+		"incomplete":       {"4.7", "dcim.site -", "- -", ""},
+		"NetBox 4.1":       {"4.1", "dcim.site 5", "- -", ""},
+		"unused on 4.1":    {"4.1", "- -", "- -", `{"ssid":"x"}`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			client := netboxversiontest.NewClient(t, tt.version, http.NotFoundHandler())
+			req := netbox.NewWritableWirelessLANRequest("x")
+			plan := pair(t, tt.plan)
+			var diags diag.Diagnostics
+			plan.ApplyScope(client, pair(t, tt.prior), req, &diags)
+			if diags.HasError() != (tt.want == "") {
+				t.Fatalf("diagnostics: %v", diags)
+			}
+			if tt.want == "" {
+				return
+			}
+			got, err := json.Marshal(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("request = %s, want %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPairReadScope(t *testing.T) {
+	t.Parallel()
+	scoped, unscoped := &netbox.WirelessLAN{}, &netbox.WirelessLAN{}
+	scoped.SetScopeType("dcim.site")
+	scoped.SetScopeId(5)
+	tests := map[string]struct {
+		state     string
+		object    *netbox.WirelessLAN
+		importing bool
+		want      string
+	}{
+		"not configured": {"- -", scoped, false, "- -"},
+		"import":         {"- -", scoped, true, "dcim.site 5"},
+		"drift":          {"dcim.region 6", scoped, false, "dcim.site 5"},
+		"scope removed":  {"dcim.site 5", unscoped, false, "- -"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got := pair(t, tt.state)
+			got.ReadScope(tt.object, tt.importing)
+			if want := pair(t, tt.want); got != want {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
+	}
+}

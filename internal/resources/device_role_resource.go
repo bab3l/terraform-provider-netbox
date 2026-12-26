@@ -365,7 +365,12 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	// Call the API
-	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesUpdate(ctx, deviceRoleIDInt).WritableDeviceRoleRequest(deviceRoleRequest).Execute()
+	// PUT would reset parent; see partialUpdate.
+	patch := netbox.PatchedWritableDeviceRoleRequest{AdditionalProperties: partialUpdate(&deviceRoleRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	deviceRole, httpResp, err := r.client.DcimAPI.DcimDeviceRolesPartialUpdate(ctx, deviceRoleIDInt).PatchedWritableDeviceRoleRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

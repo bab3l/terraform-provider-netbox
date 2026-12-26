@@ -3,6 +3,7 @@ package resources_acceptance_tests
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"regexp"
 	"testing"
 
@@ -239,6 +240,57 @@ func TestAccScope_validation(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+// Wireless LANs have a scope, but never had a site attribute.
+func TestAccWirelessLANResource_scope(t *testing.T) {
+	t.Parallel()
+	const address = "netbox_wireless_lan.test"
+	fixture := newScopeFixture(t)
+	step := func(scope string, action plancheck.ResourceActionType, checks ...resource.TestCheckFunc) resource.TestStep {
+		return resource.TestStep{
+			Config:           fixture.targets() + fmt.Sprintf("resource \"netbox_wireless_lan\" \"test\" {\n  ssid = %q\n%s\n}\n", fixture.slug, scope),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action)}},
+			Check:            resource.ComposeAggregateTestCheckFunc(checks...),
+		}
+	}
+	steps := []resource.TestStep{}
+	for i, target := range []struct{ scopeType, resource string }{
+		{"dcim.region", "region"}, {"dcim.sitegroup", "site_group"}, {"dcim.site", "site"}, {"dcim.location", "location"},
+	} {
+		action := plancheck.ResourceActionUpdate
+		if i == 0 {
+			action = plancheck.ResourceActionCreate
+		}
+		steps = append(steps, step(scopeOf(target.scopeType, target.resource), action,
+			resource.TestCheckResourceAttr(address, "scope_type", target.scopeType),
+			resource.TestCheckResourceAttrPair(address, "scope_id", "netbox_"+target.resource+".test", "id"),
+		))
+	}
+	steps = append(steps,
+		resource.TestStep{ResourceName: address, ImportState: true, ImportStateVerify: true},
+		step("", plancheck.ResourceActionUpdate,
+			resource.TestCheckNoResourceAttr(address, "scope_type"),
+			resource.TestCheckNoResourceAttr(address, "scope_id"),
+			func(s *terraform.State) error {
+				id, err := refStateID(s, address)
+				if err != nil {
+					return err
+				}
+				object := fmt.Sprintf("wireless/wireless-lans/%d/", id)
+				_, got, err := netboxAPI(http.MethodGet, object, nil)
+				if err == nil && got["scope_id"] != nil {
+					err = fmt.Errorf("the scope is still %v %v", got["scope_type"], got["scope_id"])
+				}
+				return err
+			}),
+	)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy:             testutil.CheckWirelessLANDestroy,
 		Steps:                    steps,
 	})
 }
