@@ -266,11 +266,11 @@ func TestAccLocalContextData_upgrade(t *testing.T) {
 		}
 	}
 	old := func(config string, action plancheck.ResourceActionType, want string) resource.TestStep {
-		s := step(config, action, want)
-		s.Config = header("      version = \"0.2.0\"\n") + config
-		s.ProtoV6ProviderFactories = nil
-		s.ExternalProviders = map[string]resource.ExternalProvider{"netbox": {Source: "bab3l/netbox", VersionConstraint: "0.2.0"}}
-		return s
+		before := step(config, action, want)
+		before.Config = header("      version = \"0.2.0\"\n") + config
+		before.ProtoV6ProviderFactories = nil
+		before.ExternalProviders = map[string]resource.ExternalProvider{"netbox": {Source: "bab3l/netbox", VersionConstraint: "0.2.0"}}
+		return before
 	}
 	const (
 		create = plancheck.ResourceActionCreate
