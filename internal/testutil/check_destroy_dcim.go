@@ -590,9 +590,7 @@ func CheckDeviceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.DcimAPI.DcimDevicesRetrieve(ctx, idInt).Execute()
 
@@ -640,9 +638,7 @@ func CheckInterfaceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.DcimAPI.DcimInterfacesRetrieve(ctx, idInt).Execute()
 
@@ -1481,8 +1477,7 @@ func CheckCableDestroy(s *terraform.State) error {
 
 		id := rs.Primary.ID
 		if id != "" {
-			var idInt int64
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 				//nolint:gosec // Safe conversion - ID is from Terraform state, not user input
 				_, resp, err := client.DcimAPI.DcimCablesRetrieve(ctx, idInt).Execute()
 				if err == nil && resp.StatusCode == http.StatusOK {

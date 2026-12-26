@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
@@ -13,7 +14,6 @@ import (
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -80,12 +80,7 @@ func (r *VirtualDiskResource) Schema(ctx context.Context, req resource.SchemaReq
 			"size": schema.StringAttribute{
 				MarkdownDescription: "Size of the virtual disk in GB. Required.",
 				Required:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 		},
 	}
@@ -137,17 +132,13 @@ func (r *VirtualDiskResource) Create(ctx context.Context, req resource.CreateReq
 	}
 
 	// Parse size to int32
-	var size int32
-	if _, err := fmt.Sscanf(data.Size.ValueString(), "%d", &size); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Size",
-			fmt.Sprintf("Unable to parse size %q: %s", data.Size.ValueString(), err.Error()),
-		)
+	size := int32Attribute("size", data.Size, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Create the VirtualDisk request
-	vdRequest := netbox.NewVirtualDiskRequest(*vmRef, data.Name.ValueString(), size)
+	vdRequest := netbox.NewVirtualDiskRequest(*vmRef, data.Name.ValueString(), *size)
 
 	// Set optional fields - pass empty state since this is Create()
 	var emptyState VirtualDiskResourceModel
@@ -158,7 +149,7 @@ func (r *VirtualDiskResource) Create(ctx context.Context, req resource.CreateReq
 	tflog.Debug(ctx, "Creating VirtualDisk", map[string]interface{}{
 		"name":            data.Name.ValueString(),
 		"virtual_machine": data.VirtualMachine.ValueString(),
-		"size":            size,
+		"size":            *size,
 	})
 
 	// Create the VirtualDisk
@@ -293,17 +284,13 @@ func (r *VirtualDiskResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	// Parse size to int32
-	var size int32
-	if _, err := fmt.Sscanf(plan.Size.ValueString(), "%d", &size); err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Size",
-			fmt.Sprintf("Unable to parse size %q: %s", plan.Size.ValueString(), err.Error()),
-		)
+	size := int32Attribute("size", plan.Size, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Create the VirtualDisk request
-	vdRequest := netbox.NewVirtualDiskRequest(*vmRef, plan.Name.ValueString(), size)
+	vdRequest := netbox.NewVirtualDiskRequest(*vmRef, plan.Name.ValueString(), *size)
 
 	// Set optional fields
 	r.setOptionalFields(ctx, vdRequest, &plan, &state, &resp.Diagnostics)

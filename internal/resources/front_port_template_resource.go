@@ -132,6 +132,19 @@ func (r *FrontPortTemplateResource) rearPortLookup(ctx context.Context, apiReq *
 	}
 }
 
+// rearPortPositions returns the number of positions of a rear port template in
+// NetBox.
+func (r *FrontPortTemplateResource) rearPortPositions(ctx context.Context) func(id int64) (*int32, error) {
+	return func(id int64) (*int32, error) {
+		template, httpResp, err := r.client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, id).Execute()
+		defer utils.CloseResponseBody(httpResp)
+		if err != nil {
+			return nil, errors.New(utils.FormatAPIError(fmt.Sprintf("read rear port template ID %d", id), err, httpResp))
+		}
+		return template.Positions, nil
+	}
+}
+
 // Create creates the resource and sets the initial Terraform state.
 func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data FrontPortTemplateResourceModel
@@ -172,6 +185,10 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 
 	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
 	if netboxversion.Supports(r.client, netboxversion.PortMappings) {
+		checkRearPortPositions(mappings, nil, r.rearPortPositions(ctx), &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		apiReq.RearPorts = frontPortTemplateMappingRequests(mappings)
 		if utils.IsSet(data.Positions) {
 			apiReq.SetPositions(data.Positions.ValueInt32())
@@ -346,8 +363,13 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 			)
 			return
 		}
+		currentMappings := utils.FrontPortTemplateMappingsFromAPI(current.RearPorts, current.AdditionalProperties)
+		checkRearPortPositions(mappings, currentMappings, r.rearPortPositions(ctx), &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		if !updateFrontPortMappings(
-			utils.FrontPortTemplateMappingsFromAPI(current.RearPorts, current.AdditionalProperties), current.Positions, mappings, data.Positions,
+			currentMappings, current.Positions, mappings, data.Positions,
 			func(m []utils.FrontPortMapping) { apiReq.RearPorts = frontPortTemplateMappingRequests(m) },
 			func(m []utils.FrontPortMapping, positions int32) error {
 				patch := netbox.PatchedWritableFrontPortTemplateRequest{RearPorts: frontPortTemplateMappingRequests(m), Positions: &positions}

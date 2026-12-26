@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
@@ -14,8 +15,10 @@ import (
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
+	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -117,37 +120,23 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				MarkdownDescription: "Height of the rack in rack units. Defaults to 42.",
 				Optional:            true,
 				Computed:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"starting_unit": schema.StringAttribute{
 				MarkdownDescription: "Starting unit number for the rack (bottom). Defaults to 1.",
 				Optional:            true,
 				Computed:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"weight": schema.StringAttribute{
 				MarkdownDescription: "Weight of the rack itself (numeric value).",
 				Optional:            true,
+				Validators:          []validator.String{validators.Decimal()},
 			},
 			"max_weight": schema.StringAttribute{
 				MarkdownDescription: "Maximum weight capacity of the rack.",
 				Optional:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"weight_unit": schema.StringAttribute{
 				MarkdownDescription: "Unit of measurement for weight. Valid values: " + choices.List(netbox.AllowedRackWeightUnitValueEnumValues) + ".",
@@ -165,22 +154,12 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"outer_width": schema.StringAttribute{
 				MarkdownDescription: "Outer width of the rack.",
 				Optional:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"outer_depth": schema.StringAttribute{
 				MarkdownDescription: "Outer depth of the rack.",
 				Optional:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"outer_unit": schema.StringAttribute{
 				MarkdownDescription: "Unit of measurement for outer dimensions. Valid values: " + choices.List(netbox.AllowedRackOuterUnitValueEnumValues) + ".",
@@ -193,12 +172,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"mounting_depth": schema.StringAttribute{
 				MarkdownDescription: "Maximum depth of equipment that can be installed (in mm).",
 				Optional:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(
-						validators.IntegerRegex(),
-						"must be a valid integer",
-					),
-				},
+				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"airflow": schema.StringAttribute{
 				MarkdownDescription: "Direction of airflow through the rack. Valid values: " + choices.ExtensibleList(netbox.AllowedRackAirflowValueEnumValues) + ".",
@@ -236,6 +210,22 @@ func (r *RackResource) Configure(ctx context.Context, req resource.ConfigureRequ
 		return
 	}
 	r.client = client
+}
+
+// rackWidth returns the width for a request, or nil if it is null or unknown, or
+// invalid, which is reported.
+func rackWidth(value types.String, diags *diag.Diagnostics) *netbox.RackWidthValue {
+	width := int32Attribute("width", value, diags)
+	if width == nil {
+		return nil
+	}
+	allowed, err := netbox.NewRackWidthValueFromValue(*width)
+	if err != nil {
+		diags.Append(validatordiag.InvalidAttributeValueDiagnostic(path.Root("width"),
+			"must be one of "+choices.List(netbox.AllowedRackWidthValueEnumValues), value.ValueString()))
+		return nil
+	}
+	return allowed
 }
 
 // buildRackRequest creates a WritableRackRequest from the model.
@@ -309,46 +299,22 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 	}
 
 	// Set width (integer value: 10, 19, 21, 23)
-	if !data.Width.IsNull() {
-		var widthInt int32
-		if _, err := fmt.Sscanf(data.Width.ValueString(), "%d", &widthInt); err == nil {
-			widthValue, err := netbox.NewRackWidthValueFromValue(widthInt)
-			if err == nil {
-				rackRequest.Width = widthValue
-			}
-		}
-	}
+	rackRequest.Width = rackWidth(data.Width, &resp.Diagnostics)
 
 	// Set u_height
-	if !data.UHeight.IsNull() {
-		var uHeight int32
-		if _, err := fmt.Sscanf(data.UHeight.ValueString(), "%d", &uHeight); err == nil {
-			rackRequest.UHeight = &uHeight
-		}
-	}
+	rackRequest.UHeight = int32Attribute("u_height", data.UHeight, &resp.Diagnostics)
 
 	// Set starting_unit
-	if !data.StartingUnit.IsNull() {
-		var startingUnit int32
-		if _, err := fmt.Sscanf(data.StartingUnit.ValueString(), "%d", &startingUnit); err == nil {
-			rackRequest.StartingUnit = &startingUnit
-		}
-	}
+	rackRequest.StartingUnit = int32Attribute("starting_unit", data.StartingUnit, &resp.Diagnostics)
 
 	// Set weight
-	if !data.Weight.IsNull() {
-		var weight float64
-		if _, err := fmt.Sscanf(data.Weight.ValueString(), "%f", &weight); err == nil {
-			rackRequest.Weight = *netbox.NewNullableFloat64(&weight)
-		}
+	if weight := decimalAttribute("weight", data.Weight, &resp.Diagnostics); weight != nil {
+		rackRequest.Weight = *netbox.NewNullableFloat64(weight)
 	}
 
 	// Set max_weight
-	if !data.MaxWeight.IsNull() {
-		var maxWeight int32
-		if _, err := fmt.Sscanf(data.MaxWeight.ValueString(), "%d", &maxWeight); err == nil {
-			rackRequest.MaxWeight = *netbox.NewNullableInt32(&maxWeight)
-		}
+	if maxWeight := int32Attribute("max_weight", data.MaxWeight, &resp.Diagnostics); maxWeight != nil {
+		rackRequest.MaxWeight = *netbox.NewNullableInt32(maxWeight)
 	}
 
 	// Set weight_unit
@@ -364,19 +330,13 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 	}
 
 	// Set outer_width
-	if !data.OuterWidth.IsNull() {
-		var outerWidth int32
-		if _, err := fmt.Sscanf(data.OuterWidth.ValueString(), "%d", &outerWidth); err == nil {
-			rackRequest.OuterWidth = *netbox.NewNullableInt32(&outerWidth)
-		}
+	if outerWidth := int32Attribute("outer_width", data.OuterWidth, &resp.Diagnostics); outerWidth != nil {
+		rackRequest.OuterWidth = *netbox.NewNullableInt32(outerWidth)
 	}
 
 	// Set outer_depth
-	if !data.OuterDepth.IsNull() {
-		var outerDepth int32
-		if _, err := fmt.Sscanf(data.OuterDepth.ValueString(), "%d", &outerDepth); err == nil {
-			rackRequest.OuterDepth = *netbox.NewNullableInt32(&outerDepth)
-		}
+	if outerDepth := int32Attribute("outer_depth", data.OuterDepth, &resp.Diagnostics); outerDepth != nil {
+		rackRequest.OuterDepth = *netbox.NewNullableInt32(outerDepth)
 	}
 
 	// Set outer_unit
@@ -386,11 +346,8 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 	}
 
 	// Set mounting_depth
-	if !data.MountingDepth.IsNull() {
-		var mountingDepth int32
-		if _, err := fmt.Sscanf(data.MountingDepth.ValueString(), "%d", &mountingDepth); err == nil {
-			rackRequest.MountingDepth = *netbox.NewNullableInt32(&mountingDepth)
-		}
+	if mountingDepth := int32Attribute("mounting_depth", data.MountingDepth, &resp.Diagnostics); mountingDepth != nil {
+		rackRequest.MountingDepth = *netbox.NewNullableInt32(mountingDepth)
 	}
 
 	// Set airflow
@@ -621,49 +578,25 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 	}
 
 	// Set width (integer value: 10, 19, 21, 23)
-	if !data.Width.IsNull() {
-		var widthInt int32
-		if _, err := fmt.Sscanf(data.Width.ValueString(), "%d", &widthInt); err == nil {
-			widthValue, err := netbox.NewRackWidthValueFromValue(widthInt)
-			if err == nil {
-				rackRequest.Width = widthValue
-			}
-		}
-	}
+	rackRequest.Width = rackWidth(data.Width, &resp.Diagnostics)
 
 	// Set u_height
-	if !data.UHeight.IsNull() {
-		var uHeight int32
-		if _, err := fmt.Sscanf(data.UHeight.ValueString(), "%d", &uHeight); err == nil {
-			rackRequest.UHeight = &uHeight
-		}
-	}
+	rackRequest.UHeight = int32Attribute("u_height", data.UHeight, &resp.Diagnostics)
 
 	// Set starting_unit
-	if !data.StartingUnit.IsNull() {
-		var startingUnit int32
-		if _, err := fmt.Sscanf(data.StartingUnit.ValueString(), "%d", &startingUnit); err == nil {
-			rackRequest.StartingUnit = &startingUnit
-		}
-	}
+	rackRequest.StartingUnit = int32Attribute("starting_unit", data.StartingUnit, &resp.Diagnostics)
 
 	// Set weight
-	if !data.Weight.IsNull() {
-		var weight float64
-		if _, err := fmt.Sscanf(data.Weight.ValueString(), "%f", &weight); err == nil {
-			rackRequest.Weight = *netbox.NewNullableFloat64(&weight)
-		}
-	} else {
+	if weight := decimalAttribute("weight", data.Weight, &resp.Diagnostics); weight != nil {
+		rackRequest.Weight = *netbox.NewNullableFloat64(weight)
+	} else if data.Weight.IsNull() {
 		rackRequest.SetWeightNil()
 	}
 
 	// Set max_weight
-	if !data.MaxWeight.IsNull() {
-		var maxWeight int32
-		if _, err := fmt.Sscanf(data.MaxWeight.ValueString(), "%d", &maxWeight); err == nil {
-			rackRequest.MaxWeight = *netbox.NewNullableInt32(&maxWeight)
-		}
-	} else {
+	if maxWeight := int32Attribute("max_weight", data.MaxWeight, &resp.Diagnostics); maxWeight != nil {
+		rackRequest.MaxWeight = *netbox.NewNullableInt32(maxWeight)
+	} else if data.MaxWeight.IsNull() {
 		rackRequest.SetMaxWeightNil()
 	}
 
@@ -680,22 +613,16 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 	}
 
 	// Set outer_width
-	if !data.OuterWidth.IsNull() {
-		var outerWidth int32
-		if _, err := fmt.Sscanf(data.OuterWidth.ValueString(), "%d", &outerWidth); err == nil {
-			rackRequest.OuterWidth = *netbox.NewNullableInt32(&outerWidth)
-		}
-	} else {
+	if outerWidth := int32Attribute("outer_width", data.OuterWidth, &resp.Diagnostics); outerWidth != nil {
+		rackRequest.OuterWidth = *netbox.NewNullableInt32(outerWidth)
+	} else if data.OuterWidth.IsNull() {
 		rackRequest.SetOuterWidthNil()
 	}
 
 	// Set outer_depth
-	if !data.OuterDepth.IsNull() {
-		var outerDepth int32
-		if _, err := fmt.Sscanf(data.OuterDepth.ValueString(), "%d", &outerDepth); err == nil {
-			rackRequest.OuterDepth = *netbox.NewNullableInt32(&outerDepth)
-		}
-	} else {
+	if outerDepth := int32Attribute("outer_depth", data.OuterDepth, &resp.Diagnostics); outerDepth != nil {
+		rackRequest.OuterDepth = *netbox.NewNullableInt32(outerDepth)
+	} else if data.OuterDepth.IsNull() {
 		rackRequest.SetOuterDepthNil()
 	}
 
@@ -706,12 +633,9 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 	}
 
 	// Set mounting_depth
-	if !data.MountingDepth.IsNull() {
-		var mountingDepth int32
-		if _, err := fmt.Sscanf(data.MountingDepth.ValueString(), "%d", &mountingDepth); err == nil {
-			rackRequest.MountingDepth = *netbox.NewNullableInt32(&mountingDepth)
-		}
-	} else {
+	if mountingDepth := int32Attribute("mounting_depth", data.MountingDepth, &resp.Diagnostics); mountingDepth != nil {
+		rackRequest.MountingDepth = *netbox.NewNullableInt32(mountingDepth)
+	} else if data.MountingDepth.IsNull() {
 		rackRequest.SetMountingDepthNil()
 	}
 
@@ -748,6 +672,9 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 		rackRequest.SetFacilityId(data.FacilityID.ValueString())
 	} else if data.FacilityID.IsNull() {
 		rackRequest.SetFacilityIdNil()
+	}
+	if resp.Diagnostics.HasError() {
+		return nil
 	}
 	return &rackRequest
 }
