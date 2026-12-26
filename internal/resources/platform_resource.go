@@ -212,7 +212,12 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Apply description
 	utils.ApplyDescription(&platformRequest, data.Description)
-	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsUpdate(ctx, platformIDInt).WritablePlatformRequest(platformRequest).Execute()
+	// PUT would reset parent and config_template; see partialUpdate.
+	patch := netbox.PatchedWritablePlatformRequest{AdditionalProperties: partialUpdate(&platformRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsPartialUpdate(ctx, platformIDInt).PatchedWritablePlatformRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating platform", utils.FormatAPIError(fmt.Sprintf("update platform ID %s", platformID), err, httpResp))
