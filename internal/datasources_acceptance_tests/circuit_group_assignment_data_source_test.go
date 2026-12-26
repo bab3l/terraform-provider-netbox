@@ -11,6 +11,7 @@ import (
 // Acceptance Tests
 
 func TestAccCircuitGroupAssignmentDataSource_IDPreservation(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit group assignment circuit became member_type and member_id")
 	t.Parallel()
 
 	// Generate unique names to avoid conflicts between test runs
@@ -50,6 +51,7 @@ func TestAccCircuitGroupAssignmentDataSource_IDPreservation(t *testing.T) {
 }
 
 func TestAccCircuitGroupAssignmentDataSource_byID(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B2: circuit group assignment circuit became member_type and member_id")
 	t.Parallel()
 
 	// Generate unique names to avoid conflicts between test runs

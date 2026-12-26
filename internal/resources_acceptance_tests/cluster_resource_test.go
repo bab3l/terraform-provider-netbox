@@ -159,6 +159,7 @@ func TestAccClusterResource_import(t *testing.T) {
 // TestAccConsistency_Cluster_LiteralNames tests that reference attributes specified as literal string names
 // are preserved and do not cause drift when the API returns numeric IDs.
 func TestAccConsistency_Cluster_LiteralNames(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterName := testutil.RandomName("cluster")
@@ -315,6 +316,7 @@ func TestAccClusterResource_externalDeletion(t *testing.T) {
 // This addresses the bug where removing a nullable reference field from the configuration would not clear it in NetBox,
 // causing "Provider produced inconsistent result after apply" errors.
 func TestAccClusterResource_removeOptionalFields(t *testing.T) {
+	testutil.SkipNetBoxFrom(t, 4, 2, "B1: prefix/cluster site became scope_type and scope_id")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-remove")
