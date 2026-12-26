@@ -896,7 +896,6 @@ resource "netbox_interface" "test" {
 }
 
 func TestAccInterfaceResource_removeOptionalFields(t *testing.T) {
-	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	interfaceName := testutil.RandomName("tf-test-iface-optional")
@@ -932,12 +931,11 @@ func TestAccInterfaceResource_removeOptionalFields(t *testing.T) {
 			)
 		},
 		OptionalFields: map[string]string{
-			"duplex":      "full",
-			"label":       "Test Label",
-			"mac_address": "00:11:22:33:44:55",
-			"mode":        "access",
-			"mtu":         "1500",
-			"speed":       "1000000",
+			"duplex": "full",
+			"label":  "Test Label",
+			"mode":   "access",
+			"mtu":    "1500",
+			"speed":  "1000000",
 		},
 		RequiredFields: map[string]string{
 			"name": interfaceName,
@@ -1022,7 +1020,6 @@ resource "netbox_interface" "test" {
   type        = "1000base-t"
   duplex      = "full"
   label       = "Test Label"
-  mac_address = "00:11:22:33:44:55"
   mode        = "access"
   mtu         = 1500
   speed       = 1000000

@@ -37,6 +37,9 @@ type InterfacesDataSourceModel struct {
 type interfaceQueryResultModel struct {
 	ID   types.String `tfsdk:"id"`
 	Name types.String `tfsdk:"name"`
+
+	MacAddress        types.String `tfsdk:"mac_address"`
+	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
 }
 
 func interfaceQueryResultObjectType() attr.Type {
@@ -44,6 +47,9 @@ func interfaceQueryResultObjectType() attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"id":   types.StringType,
 			"name": types.StringType,
+
+			"mac_address":         types.StringType,
+			"primary_mac_address": types.StringType,
 		},
 	}
 }
@@ -67,7 +73,7 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 				ElementType:         types.StringType,
 			},
 			"interfaces": schema.ListNestedAttribute{
-				MarkdownDescription: "List of matching interfaces as objects containing `id` and `name`.",
+				MarkdownDescription: "List of matching interfaces as objects containing `id`, `name`, `mac_address` and `primary_mac_address`.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -77,6 +83,14 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 						},
 						"name": schema.StringAttribute{
 							MarkdownDescription: "Interface name.",
+							Computed:            true,
+						},
+						"mac_address": schema.StringAttribute{
+							MarkdownDescription: "The address of the interface's primary MAC address.",
+							Computed:            true,
+						},
+						"primary_mac_address": schema.StringAttribute{
+							MarkdownDescription: "ID of the interface's primary MAC address (a `netbox_mac_address`).",
 							Computed:            true,
 						},
 					},
@@ -293,7 +307,14 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		name := iface.GetName()
 		ids = append(ids, id)
 		names = append(names, name)
-		items = append(items, interfaceQueryResultModel{ID: types.StringValue(id), Name: types.StringValue(name)})
+		item := interfaceQueryResultModel{ID: types.StringValue(id), Name: types.StringValue(name)}
+		if mac := iface.GetMacAddress(); mac != "" {
+			item.MacAddress = types.StringValue(mac)
+		}
+		if primary := iface.PrimaryMacAddress.Get(); primary != nil {
+			item.PrimaryMacAddress = types.StringValue(fmt.Sprintf("%d", primary.GetId()))
+		}
+		items = append(items, item)
 	}
 
 	idsValue, idDiags := types.ListValueFrom(ctx, types.StringType, ids)

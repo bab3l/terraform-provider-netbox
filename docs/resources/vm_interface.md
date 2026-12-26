@@ -66,7 +66,6 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the VM interface.
 - `enabled` (Boolean) Whether the interface is enabled. Defaults to true.
-- `mac_address` (String) The MAC address of the interface.
 - `mode` (String) The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`.
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
 - `parent` (String) Name or ID of the parent interface (for sub-interfaces).
@@ -78,6 +77,8 @@ import {
 ### Read-Only
 
 - `id` (String) The unique numeric ID of the VM interface.
+- `mac_address` (String) The address of the interface's primary MAC address. Read-only since provider 0.2: use `netbox_mac_address` and `netbox_vm_interface_primary_mac_address` to set it.
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`). Use `netbox_vm_interface_primary_mac_address` to set it.
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

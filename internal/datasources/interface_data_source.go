@@ -51,6 +51,8 @@ type InterfaceDataSourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+
+	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
 }
 
 func (d *InterfaceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -79,7 +81,7 @@ func (d *InterfaceDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"bridge":         nbschema.DSComputedStringAttribute("ID of the bridge interface this interface belongs to."),
 			"lag":            nbschema.DSComputedStringAttribute("ID of the LAG this interface is a member of."),
 			"mtu":            nbschema.DSComputedInt64Attribute("Maximum transmission unit (MTU) size."),
-			"mac_address":    nbschema.DSComputedStringAttribute("MAC address of the interface."),
+			"mac_address":    nbschema.DSComputedStringAttribute("The address of the interface's primary MAC address."),
 			"speed":          nbschema.DSComputedInt64Attribute("Interface speed in Kbps."),
 			"duplex":         nbschema.DSComputedStringAttribute("Duplex mode (half, full, auto)."),
 			"wwn":            nbschema.DSComputedStringAttribute("World Wide Name for Fibre Channel interfaces."),
@@ -90,6 +92,8 @@ func (d *InterfaceDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"mark_connected": nbschema.DSComputedBoolAttribute("Treat as if a cable is connected."),
 			"tags":           nbschema.DSTagsAttribute(),
 			"custom_fields":  nbschema.DSCustomFieldsAttribute(),
+
+			"primary_mac_address": nbschema.DSComputedStringAttribute("ID of the interface's primary MAC address (a `netbox_mac_address`)."),
 		},
 	}
 }
@@ -298,6 +302,11 @@ func (d *InterfaceDataSource) mapInterfaceToDataSource(ctx context.Context, ifac
 		data.MacAddress = types.StringValue(*macAddr)
 	} else {
 		data.MacAddress = types.StringNull()
+	}
+	if primary := iface.PrimaryMacAddress.Get(); primary != nil {
+		data.PrimaryMacAddress = types.StringValue(fmt.Sprintf("%d", primary.GetId()))
+	} else {
+		data.PrimaryMacAddress = types.StringNull()
 	}
 
 	// Speed
