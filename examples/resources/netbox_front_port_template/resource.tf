@@ -29,30 +29,9 @@ resource "netbox_front_port_template" "test" {
       rear_port_position = 1
     }
   ]
-
-  # Partial custom fields management
-  # Only specified custom fields are managed, others preserved
-  custom_fields = [
-    {
-      name  = "patch_label"
-      value = "PP-TPL-01"
-    },
-    {
-      name  = "port_assignment"
-      value = "distribution"
-    }
-  ]
 }
 
-# Optional: seed owned custom fields during import
 import {
   to = netbox_front_port_template.test
   id = "123"
-
-  identity = {
-    custom_fields = [
-      "patch_label:text",
-      "port_assignment:text",
-    ]
-  }
 }

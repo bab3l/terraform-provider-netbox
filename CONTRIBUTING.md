@@ -20,6 +20,7 @@ Thank you for your interest in contributing!
   - `go test ./internal/... -v`
 - For acceptance tests, see Testing section below.
 - Ensure docs are generated: `c:\GitRoot\terraform-plugin-docs\tfplugindocs.exe generate --provider-dir=. --rendered-website-dir=docs`.
+- After changing an example or a guide, run `python3 tools/examples/validate.py` (needs Go and Terraform, but no NetBox). CI fails if one is invalid or uses a deprecated attribute.
 
 ## Testing
 

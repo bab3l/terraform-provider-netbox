@@ -14,18 +14,22 @@ resource "netbox_cluster" "test" {
   custom_fields = [
     {
       name  = "hypervisor_version"
+      type  = "text"
       value = "vSphere 8.0"
     },
     {
       name  = "cluster_nodes"
+      type  = "integer"
       value = "4"
     },
     {
       name  = "management_url"
+      type  = "text"
       value = "https://vcenter.example.com"
     },
     {
       name  = "ha_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -39,9 +43,8 @@ resource "netbox_cluster" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cluster.test
-  id = "123"
-
   identity = {
+    id = "123"
     custom_fields = [
       "hypervisor_version:text",
       "cluster_nodes:integer",

@@ -42,7 +42,7 @@ terraform {
   required_providers {
     netbox = {
       source = "bab3l/netbox"
-      version = "~> 0.1.0"
+      version = "~> 0.2.0"
     }
   }
 }
@@ -54,7 +54,7 @@ provider "netbox" {
   # Optional
   insecure        = false # Set to true to skip TLS certificate verification
   request_timeout = 60    # Seconds per API request
-  max_retries     = 3     # Retries for requests NetBox did not process (429, and 502/503/504 or connection errors for reads, PUT updates and deletes)
+  max_retries     = 3     # Retries for requests NetBox did not process (429, and 502/503/504 or connection errors for reads, updates and deletes)
 }
 ```
 

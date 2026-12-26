@@ -43,7 +43,7 @@ Rules:
 |---|---|---|
 | 4.2 | `prefix`/`cluster` `site` → `scope_type`/`scope_id` | New attributes; `site` kept as a deprecated alias |
 | 4.2 | `circuit_termination` `site`/`provider_network` → `termination_type`/`termination_id` | New attributes; aliases |
-| 4.2 | `circuit_group_assignment` `circuit` → `member_type`/`member_id` | New attributes; alias |
+| 4.2 | `circuit_group_assignment` `circuit` (provider attribute `circuit_id`) → `member_type`/`member_id` | New attributes; alias |
 | 4.2 | Interface `mac_address` → MAC address objects | `netbox_mac_address` resource and `primary_mac_address`; `mac_address` read-only |
 | 4.2 | Choice fields return null instead of `""` (e.g. cable `type`, FHRP `auth_type`) | Tolerant decoding; map both to null |
 | 4.2 | `object_types` returned in a different order | Order-insensitive comparison (works on every version) |
@@ -69,7 +69,7 @@ its changes:
   |---|---|---|---|
   | `netbox_prefix`, `netbox_cluster` | `site` | `scope_type` + `scope_id` | the scope is a site |
   | `netbox_circuit_termination` | `site`, `provider_network` | `termination_type` + `termination_id` | always |
-  | `netbox_circuit_group_assignment` | `circuit` | `member_type` + `member_id` | the member is a circuit |
+  | `netbox_circuit_group_assignment` | `circuit_id` | `member_type` + `member_id` | the member is a circuit |
   | `netbox_service` | `device`, `virtual_machine` | `parent_object_type` + `parent_object_id` | the parent is a device or VM |
   | `netbox_contact` | `group` | `groups` | there's exactly one group |
   | `netbox_front_port` and its template | `rear_port`, `rear_port_position` | `rear_ports`, `positions` | there's exactly one mapping |
