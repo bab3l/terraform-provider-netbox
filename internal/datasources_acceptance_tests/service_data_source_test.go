@@ -9,7 +9,6 @@ import (
 )
 
 func TestAccServiceDataSource_IDPreservation(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-service-site-ds-id")
@@ -55,7 +54,6 @@ func TestAccServiceDataSource_IDPreservation(t *testing.T) {
 }
 
 func TestAccServiceDataSource_basic(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-service-site-ds")
@@ -101,7 +99,6 @@ func TestAccServiceDataSource_basic(t *testing.T) {
 }
 
 func TestAccServiceDataSource_byNameAndDevice(t *testing.T) {
-	testutil.SkipNetBoxFrom(t, 4, 3, "B4: service device/virtual_machine became parent_object_type and parent_object_id")
 	t.Parallel()
 
 	siteName := testutil.RandomName("tf-test-service-site-ds")
