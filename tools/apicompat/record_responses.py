@@ -82,8 +82,8 @@ def mac_address_fixtures(nb, create, name, device_id):
 
 def scope_fixtures(create, name, octet, site_id):
     """Prefixes and clusters with each kind of scope (NetBox 4.2 and later)."""
-    region = create("/api/dcim/regions/", {"name": name, "slug": name})
-    ctype = create("/api/virtualization/cluster-types/", {"name": name, "slug": name})
+    region = create("/api/dcim/regions/", {"name": f"{name}-scope", "slug": f"{name}-scope"})
+    ctype = create("/api/virtualization/cluster-types/", {"name": f"{name}-scope", "slug": f"{name}-scope"})
     fixtures = {}
     for label, scope in (("site", ("dcim.site", site_id)), ("region", ("dcim.region", region["id"]))):
         fields = {"scope_type": scope[0], "scope_id": scope[1]}
