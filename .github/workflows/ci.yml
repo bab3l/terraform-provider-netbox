@@ -113,6 +113,9 @@ jobs:
       - name: Test tools/schemaguard
         run: python -m pytest -v tools/schemaguard
 
+      - name: Test tools/acceptance
+        run: python -m pytest -v tools/acceptance
+
       - name: Find the release to compare with
         id: baseline
         run: echo "tag=$(tools/schemaguard/check.sh baseline)" >> "$GITHUB_OUTPUT"

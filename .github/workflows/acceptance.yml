@@ -1,13 +1,19 @@
 name: Acceptance
 
-# Runs the acceptance suites against the NetBox release go-netbox is generated
-# for (see docker-compose.yml). The parallel-safe suite runs on every PR and
-# push to main; the custom-field suite must run serially (60-90 minutes), so it
-# runs weekly and on demand.
+# Runs the acceptance suites against real NetBox releases:
 #
-# Pull requests and pushes to release/* branches (maintenance of older
-# provider lines) run the same suites against that branch's NetBox release.
-# Scheduled runs use main only.
+#   pull requests, pushes to main   standard suite, one release per behaviour region
+#   nightly                         standard suite, every supported release
+#   weekly                          custom-field suite, oldest and newest release,
+#                                   and each maintained older provider line
+#
+# The releases are listed in tools/acceptance/netbox-versions.json, and
+# tools/acceptance/plan.py picks the ones a run needs. The custom-field suite
+# must run serially (60-90 minutes), so it isn't part of pull requests.
+#
+# release/* branches have their own copy of this workflow and their own NetBox
+# release. Only their weekly run starts here, because scheduled runs always use
+# the default branch.
 
 on:
   pull_request:
@@ -15,7 +21,8 @@ on:
   push:
     branches: [ main, 'release/**' ]
   schedule:
-    - cron: "41 2 * * 0"
+    - cron: "41 0 * * *" # nightly
+    - cron: "41 4 * * 0" # weekly; the plan job compares with this string
   workflow_dispatch:
     inputs:
       suite:
@@ -23,15 +30,20 @@ on:
         type: choice
         options: [ standard, customfields, all ]
         default: standard
+      netbox:
+        description: NetBox versions, e.g. "4.5" or "4.3, 4.6.9" or "all" (empty - the suite's usual ones)
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 # A new push to a pull request replaces its running suite. Runs on main
-# (pushes, the weekly schedule, manual runs) each get their own group and are
-# never cancelled, so a merge cannot kill a long custom-field run.
+# (pushes, schedules, manual runs) are never cancelled while running, so a merge
+# cannot kill a long custom-field run. The nightly and weekly schedules have
+# separate groups, so neither waits for the other.
 concurrency:
-  group: acceptance-${{ github.event_name }}-${{ github.ref }}
+  group: acceptance-${{ github.event_name }}-${{ github.event.schedule }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -41,10 +53,55 @@ env:
   NETBOX_API_TOKEN: "0123456789abcdef0123456789abcdef01234567"
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      standard: ${{ steps.plan.outputs.standard }}
+      customfields: ${{ steps.plan.outputs.customfields }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: List changed files
+        if: github.event_name == 'pull_request'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        # A renamed file counts under both names.
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
+          echo "CHANGED_FILES=$RUNNER_TEMP/changed.txt" >> "$GITHUB_ENV"
+
+      - name: Pick suites and NetBox releases
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          WEEKLY: ${{ github.event.schedule == '41 4 * * 0' }}
+          SUITE: ${{ inputs.suite }}
+          NETBOX: ${{ inputs.netbox }}
+        run: python3 tools/acceptance/plan.py | tee -a "$GITHUB_OUTPUT"
+        shell: bash # with pipefail, so a plan error fails the job
+
+  # The two suites have no `name:`. GitHub adds the matrix values itself, as in
+  # "standard (4.7.8)", and shows a skipped job without them; a name with
+  # expressions would show those unevaluated when the job is skipped.
   standard:
-    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.suite != 'customfields')
+    needs: plan
+    if: needs.plan.outputs.standard != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        netbox: ${{ fromJSON(needs.plan.outputs.standard) }}
+    env:
+      NETBOX_VERSION: v${{ matrix.netbox }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -70,23 +127,24 @@ jobs:
         run: docker compose logs --tail 300 netbox
 
   customfields:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite != 'standard')
+    needs: plan
+    if: needs.plan.outputs.customfields != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        # Scheduled runs only ever start from main, so the weekly run checks out
-        # every supported provider line itself; each branch brings its own
-        # tests and docker-compose.yml (and so its own NetBox release). Remove
-        # release/0.1 when 0.1.x reaches end of life (see docs/ROADMAP.md).
-        # Manual runs test the branch they were started on.
-        ref: ${{ fromJSON(github.event_name == 'schedule' && '["main", "release/0.1"]' || format('["{0}"]', github.ref_name)) }}
+        # Each entry checks out its own branch: the weekly run also covers the
+        # older provider lines, which bring their own tests and docker-compose.yml.
+        # For the branch the run is for, that is the run's own commit.
+        include: ${{ fromJSON(needs.plan.outputs.customfields) }}
+    env:
+      NETBOX_VERSION: v${{ matrix.netbox }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.ref }}
+          ref: ${{ matrix.branch == github.ref_name && github.sha || matrix.branch }}
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -108,13 +166,33 @@ jobs:
         if: failure()
         run: docker compose logs --tail 300 netbox
 
+  acceptance:
+    # One result for the whole matrix, whatever versions it has, so it can be a
+    # required check. It passes when the plan needs no tests (docs-only pull
+    # requests), where the matrix jobs are skipped.
+    needs: [plan, standard, customfields]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          PASSED: ${{ needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+          RESULTS: plan ${{ needs.plan.result }}, standard ${{ needs.standard.result }}, customfields ${{ needs.customfields.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$PASSED" = true ]
+
   scheduled-failure:
     # Nobody watches scheduled runs, so a failure opens an issue (or comments
-    # on the open one) instead of going unnoticed.
-    needs: [customfields]
-    if: github.event_name == 'schedule' && failure()
+    # on the open one) instead of going unnoticed. A job that hits its timeout
+    # counts as cancelled.
+    needs: [plan, standard, customfields]
+    if: >-
+      !cancelled() && github.event_name == 'schedule' &&
+      (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -123,7 +201,11 @@ jobs:
       - name: Open or update an issue
         run: |
           title="Scheduled acceptance run failed"
-          body="The scheduled acceptance run failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          failed="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "acceptance" and (.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")) | "- " + .name')"
+          body="The scheduled acceptance run failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+          ${failed}"
           existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"

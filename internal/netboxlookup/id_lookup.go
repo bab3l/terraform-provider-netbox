@@ -55,7 +55,7 @@ func retrievedID[T withID](resourceName string, id int64, object T, resp *http.R
 	if err != nil {
 		return nil, diag.Diagnostics{diag.NewErrorDiagnostic(
 			resourceName+" lookup failed",
-			utils.FormatAPIError(fmt.Sprintf("read %s ID %d", resourceName, id), err, resp),
+			utils.FormatAPIError(fmt.Sprintf("read %s ID %d", resourceName, id), err, resp)+allDigitsHint(resp),
 		)}
 	}
 	result := object.GetId()
