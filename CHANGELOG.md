@@ -13,6 +13,8 @@ Supports NetBox 4.1, as before. No schema changes.
 - **Integer custom field values of 1000000 or more** no longer fail with "Provider produced inconsistent result after apply". The provider read the value back as `1e+06`.
 - **Import IDs and data source `id` values** with other characters after the number are rejected. They were cut off at the first non-digit.
 - **`netbox_l2vpn` route targets, and `parent`, `bridge` and `lag` of `netbox_interface`:** a value that isn't an ID is an error. It used to be left out, or cut off: the route target `65000:1` became ID 65000.
+- **Updating a device no longer removes it from its virtual chassis.** Any change to a `netbox_device` cleared its virtual chassis, which the resource has no attribute for, without showing it in the plan. In the same way, an update cleared the config template of a `netbox_platform` and the module of a `netbox_module_bay`, and made the provider's API user the author of a `netbox_journal_entry`. These values are now left alone. Removing `vc_position` from a device's configuration still takes the device out of its virtual chassis, because a member must have a position.
+  *What to do:* check in NetBox whether devices that Terraform updated are still in their virtual chassis. The provider can't restore what earlier updates cleared; NetBox's change log shows the old values.
 
 ### Changed
 - When a reference that is only digits matches no object, the error explains that such a value is always read as an ID. If an object's slug or name is only digits, reference it by its ID.

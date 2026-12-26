@@ -299,7 +299,12 @@ func (r *ModuleBayResource) Update(ctx context.Context, req resource.UpdateReque
 	tflog.Debug(ctx, "Updating module bay", map[string]interface{}{
 		"id": bayID,
 	})
-	response, httpResp, err := r.client.DcimAPI.DcimModuleBaysUpdate(ctx, bayID).ModuleBayRequest(*apiReq).Execute()
+	// PUT would reset module; see partialUpdate.
+	patch := netbox.PatchedModuleBayRequest{AdditionalProperties: partialUpdate(apiReq, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	response, httpResp, err := r.client.DcimAPI.DcimModuleBaysPartialUpdate(ctx, bayID).PatchedModuleBayRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
