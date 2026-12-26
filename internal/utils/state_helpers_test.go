@@ -63,10 +63,10 @@ func TestParseID(t *testing.T) {
 			wantError: true,
 		},
 		{
-			name:      "negative ID",
-			input:     "-123",
-			want:      -123,
-			wantError: false,
+			name:      "negative number",
+			input:     "-123", // a valid slug, and no object has this ID
+			want:      0,
+			wantError: true,
 		},
 		{
 			name:      "ID beyond int32",
@@ -100,9 +100,39 @@ func TestParseID(t *testing.T) {
 		},
 		{
 			name:      "zero",
-			input:     "0",
+			input:     "0", // no object has this ID
 			want:      0,
-			wantError: false,
+			wantError: true,
+		},
+		{
+			name:      "zeros",
+			input:     "000",
+			want:      0,
+			wantError: true,
+		},
+		{
+			name:      "explicit plus sign",
+			input:     "+5",
+			want:      0,
+			wantError: true,
+		},
+		{
+			name:      "slug starting with digits",
+			input:     "9200-switch",
+			want:      0,
+			wantError: true,
+		},
+		{
+			name:      "slug starting with a hyphen and digits",
+			input:     "-5-switch",
+			want:      0,
+			wantError: true,
+		},
+		{
+			name:      "number followed by a newline",
+			input:     "5\n",
+			want:      0,
+			wantError: true,
 		},
 	}
 
@@ -205,9 +235,14 @@ func TestParseIDFromString(t *testing.T) {
 			want:  0,
 		},
 		{
-			name:  "negative number",
+			name:  "negative number returns 0",
 			input: "-789",
-			want:  -789,
+			want:  0,
+		},
+		{
+			name:  "slug starting with digits returns 0",
+			input: "9200-switch",
+			want:  0,
 		},
 		{
 			name:  "invalid returns 0",

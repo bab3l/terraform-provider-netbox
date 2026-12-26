@@ -881,21 +881,21 @@ func ParseInt32(value types.String) int32 {
 		return 0
 	}
 
-	var result int32
-	_, _ = fmt.Sscanf(value.ValueString(), "%d", &result)
-	return result
-}
-
-// ParseIDFromString parses a string ID.
-// Returns 0 if the string is empty or cannot be parsed.
-func ParseIDFromString(s string) int64 {
-	if s == "" {
+	result, err := strconv.ParseInt(value.ValueString(), 10, 32)
+	if err != nil {
 		return 0
 	}
+	return int32(result)
+}
 
-	var result int64
-	_, _ = fmt.Sscanf(s, "%d", &result)
-	return result
+// ParseIDFromString is ParseID for callers that check for 0 instead of an error.
+// Returns 0 if the string is not an ID.
+func ParseIDFromString(s string) int64 {
+	id, err := ParseID(s)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 // =====================================================
@@ -965,6 +965,11 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
+// It also decides whether a reference written as an ID, slug or name is an ID:
+// only a value made up entirely of digits, and greater than zero, is one.
+// "9200-switch" is a slug, not ID 9200 (fmt.Sscanf with %d would read it so).
+// An object whose slug or name is all digits must be referenced by its ID.
+//
 // Example:
 //
 //	id, err := utils.ParseID(data.ID.ValueString())
@@ -975,6 +980,11 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 func ParseID(idString string) (int64, error) {
 	if idString == "" {
 		return 0, fmt.Errorf("ID cannot be empty")
+	}
+
+	// ParseInt alone would accept a sign, and so read the name "+5" as ID 5.
+	if strings.Trim(idString, "0123456789") != "" || strings.Trim(idString, "0") == "" {
+		return 0, fmt.Errorf("invalid ID %q: must be a whole number greater than zero", idString)
 	}
 
 	parsed, err := strconv.ParseInt(idString, 10, 64)

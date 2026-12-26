@@ -112,8 +112,8 @@ func (d *LocationDataSource) Read(ctx context.Context, req datasource.ReadReques
 		tflog.Debug(ctx, "Reading location by ID", map[string]interface{}{
 			"id": locationID,
 		})
-		var locationIDInt int64
-		if _, parseErr := fmt.Sscanf(locationID, "%d", &locationIDInt); parseErr != nil {
+		locationIDInt, parseErr := utils.ParseID(locationID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Location ID",
 				fmt.Sprintf("Location ID must be a number, got: %s", locationID),

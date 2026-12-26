@@ -42,7 +42,10 @@ func TestAccCircuitGroupAssignmentDataSource_IDPreservation(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "id"),
 					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "group_id"),
-					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "circuit_id"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "circuit_id", "netbox_circuit.test", "id"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "circuit_cid", "netbox_circuit.test", "cid"),
+					resource.TestCheckResourceAttr("data.netbox_circuit_group_assignment.test", "member_type", "circuits.circuit"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "member_id", "netbox_circuit.test", "id"),
 				),
 			},
 		},
@@ -81,7 +84,10 @@ func TestAccCircuitGroupAssignmentDataSource_byID(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "id"),
 					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "group_id"),
-					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "circuit_id"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "circuit_id", "netbox_circuit.test", "id"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "circuit_cid", "netbox_circuit.test", "cid"),
+					resource.TestCheckResourceAttr("data.netbox_circuit_group_assignment.test", "member_type", "circuits.circuit"),
+					resource.TestCheckResourceAttrPair("data.netbox_circuit_group_assignment.test", "member_id", "netbox_circuit.test", "id"),
 				),
 			},
 		},
@@ -120,6 +126,47 @@ func TestAccCircuitGroupAssignmentDataSource_withPriority(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("data.netbox_circuit_group_assignment.test", "id"),
 					resource.TestCheckResourceAttr("data.netbox_circuit_group_assignment.test", "priority", "primary"),
+				),
+			},
+		},
+	})
+}
+
+func TestAccCircuitGroupAssignmentDataSource_virtualCircuit(t *testing.T) {
+	t.Parallel()
+
+	virtualCircuitID := testutil.CreateVirtualCircuit(t)
+	name := testutil.RandomSlug("tf-test-cga-ds-vc")
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterCircuitGroupCleanup(name)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		CheckDestroy:             testutil.CheckCircuitGroupAssignmentDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "netbox_circuit_group" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_circuit_group_assignment" "test" {
+  group_id    = netbox_circuit_group.test.id
+  member_type = "circuits.virtualcircuit"
+  member_id   = %[2]d
+}
+
+data "netbox_circuit_group_assignment" "test" {
+  id = netbox_circuit_group_assignment.test.id
+}
+`, name, virtualCircuitID),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("data.netbox_circuit_group_assignment.test", "member_type", "circuits.virtualcircuit"),
+					resource.TestCheckResourceAttr("data.netbox_circuit_group_assignment.test", "member_id", fmt.Sprint(virtualCircuitID)),
+					resource.TestCheckNoResourceAttr("data.netbox_circuit_group_assignment.test", "circuit_id"),
+					resource.TestCheckNoResourceAttr("data.netbox_circuit_group_assignment.test", "circuit_cid"),
 				),
 			},
 		},

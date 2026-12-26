@@ -1,0 +1,46 @@
+{
+  "_occupied": false,
+  "cable": null,
+  "cable_end": null,
+  "circuit": {
+    "cid": "rec-uu835d-provider_network",
+    "description": "",
+    "display": "rec-uu835d-provider_network",
+    "id": 2,
+    "provider": {
+      "description": "",
+      "display": "rec-uu835d",
+      "id": 1,
+      "name": "rec-uu835d",
+      "slug": "rec-uu835d",
+      "url": "http://netbox.example/api/circuits/providers/1/"
+    },
+    "url": "http://netbox.example/api/circuits/circuits/2/"
+  },
+  "created": "2026-12-26T07:01:27.901806Z",
+  "custom_fields": {},
+  "description": "",
+  "display": "rec-uu835d-provider_network: Termination A",
+  "display_url": "http://netbox.example/circuits/circuit-terminations/2/",
+  "id": 2,
+  "last_updated": "2026-12-26T07:01:27.901829Z",
+  "link_peers": [],
+  "link_peers_type": null,
+  "mark_connected": false,
+  "port_speed": null,
+  "pp_info": "",
+  "tags": [],
+  "term_side": "A",
+  "termination": {
+    "description": "",
+    "display": "rec-uu835d",
+    "id": 1,
+    "name": "rec-uu835d",
+    "url": "http://netbox.example/api/circuits/provider-networks/1/"
+  },
+  "termination_id": 1,
+  "termination_type": "circuits.providernetwork",
+  "upstream_speed": null,
+  "url": "http://netbox.example/api/circuits/circuit-terminations/2/",
+  "xconnect_id": ""
+}

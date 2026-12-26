@@ -1,0 +1,87 @@
+{
+  "version": 4,
+  "terraform_version": "1.17.3",
+  "serial": 3,
+  "lineage": "2b2f7111-84b0-1a44-7955-a9276f385c25",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "netbox_custom_field",
+      "name": "limits",
+      "provider": "provider[\"registry.terraform.io/bab3l/netbox\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "choice_set": null,
+            "comments": null,
+            "default": null,
+            "description": null,
+            "filter_logic": "loose",
+            "group_name": null,
+            "id": "4",
+            "is_cloneable": false,
+            "label": "Limits",
+            "name": "b6_state_limits",
+            "object_types": [
+              "dcim.site"
+            ],
+            "related_object_type": null,
+            "required": false,
+            "search_weight": 1000,
+            "type": "integer",
+            "ui_editable": "yes",
+            "ui_visible": "always",
+            "validation_maximum": 9007199254740993,
+            "validation_minimum": 10,
+            "validation_regex": null,
+            "weight": 100
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "netbox_custom_field",
+      "name": "plain",
+      "provider": "provider[\"registry.terraform.io/bab3l/netbox\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "choice_set": null,
+            "comments": null,
+            "default": null,
+            "description": null,
+            "filter_logic": "loose",
+            "group_name": null,
+            "id": "5",
+            "is_cloneable": false,
+            "label": null,
+            "name": "b6_state_plain",
+            "object_types": [
+              "dcim.rack",
+              "dcim.site"
+            ],
+            "related_object_type": null,
+            "required": false,
+            "search_weight": 1000,
+            "type": "text",
+            "ui_editable": "yes",
+            "ui_visible": "always",
+            "validation_maximum": null,
+            "validation_minimum": null,
+            "validation_regex": "^[a-z]+$",
+            "weight": 100
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

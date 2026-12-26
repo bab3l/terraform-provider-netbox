@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-26T07:01:16.357543Z",
+  "display": "rec-gzjj88 (Primary)",
+  "display_url": "http://netbox.example/circuits/circuit-group-assignments/14/",
+  "group": {
+    "display": "rec-gzjj88",
+    "id": 26,
+    "name": "rec-gzjj88",
+    "url": "http://netbox.example/api/circuits/circuit-groups/26/"
+  },
+  "id": 14,
+  "last_updated": "2026-12-26T07:01:16.357565Z",
+  "member": {
+    "cid": "rec-gzjj88-virtual",
+    "description": "",
+    "display": "rec-gzjj88-virtual",
+    "id": 1,
+    "provider_network": {
+      "description": "",
+      "display": "rec-gzjj88",
+      "id": 14,
+      "name": "rec-gzjj88",
+      "url": "http://netbox.example/api/circuits/provider-networks/14/"
+    },
+    "url": "http://netbox.example/api/circuits/virtual-circuits/1/"
+  },
+  "member_id": 1,
+  "member_type": "circuits.virtualcircuit",
+  "priority": {
+    "label": "Primary",
+    "value": "primary"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/circuits/circuit-group-assignments/14/"
+}
