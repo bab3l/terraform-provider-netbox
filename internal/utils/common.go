@@ -243,6 +243,13 @@ func NestedTagsToTagModels(tags []netbox.NestedTag) []TagModel {
 	return result
 }
 
+// Custom field types that need their own handling.
+const (
+	cfTypeJSON        = "json"
+	cfTypeSelect      = "select"
+	cfTypeMultiselect = "multiselect"
+)
+
 // CustomFieldModel represents a custom field in Terraform schema.
 type CustomFieldModel struct {
 	Name  types.String `tfsdk:"name"`
@@ -279,13 +286,13 @@ func CustomFieldsToMap(customFields []CustomFieldModel) map[string]interface{} {
 				result[name] = false
 			}
 
-		case "json":
+		case cfTypeJSON:
 			var jsonValue interface{}
 			if err := json.Unmarshal([]byte(value), &jsonValue); err == nil {
 				result[name] = jsonValue
 			}
 
-		case "multiselect", "multiple":
+		case cfTypeMultiselect, "multiple":
 			// Handle comma-separated values
 			values := strings.Split(value, ",")
 			for i, v := range values {
@@ -304,6 +311,58 @@ func CustomFieldsToMap(customFields []CustomFieldModel) map[string]interface{} {
 
 }
 
+// selectionValue returns the value of a selection as NetBox 4.7 and later
+// represent it, {"value": "a", "label": "A"}, with exactly those two strings.
+func selectionValue(v interface{}) (string, bool) {
+	object, ok := v.(map[string]interface{})
+	if !ok || len(object) != 2 {
+		return "", false
+	}
+	value, valueOK := object["value"].(string)
+	_, labelOK := object["label"].(string)
+	return value, valueOK && labelOK
+}
+
+// unwrapSelection turns the value of a select or multiselect custom field as
+// NetBox 4.7 returns it into what older releases return: the bare value, or a
+// list of them. kind is "select" or "multiselect". For anything else it returns
+// v unchanged and an empty kind.
+//
+// A json custom field can contain the same structure, so don't call this for a
+// field that is known to be json. Where the type isn't known (data sources,
+// imports without type hints), such a json field is reported as a selection:
+// the response alone doesn't tell them apart.
+func unwrapSelection(v interface{}) (unwrapped interface{}, kind string) {
+	if value, ok := selectionValue(v); ok {
+		return value, cfTypeSelect
+	}
+	list, ok := v.([]interface{})
+	if !ok || len(list) == 0 {
+		return v, ""
+	}
+	values := make([]interface{}, len(list))
+	for i, item := range list {
+		value, ok := selectionValue(item)
+		if !ok {
+			return v, ""
+		}
+		values[i] = value
+	}
+	return values, cfTypeMultiselect
+}
+
+// selectionModel returns the model of a custom field of unknown type if its
+// value looks like a selection from NetBox 4.7 or later.
+func selectionModel(name string, v interface{}) (CustomFieldModel, bool) {
+	unwrapped, kind := unwrapSelection(v)
+	if kind == "" {
+		return CustomFieldModel{}, false
+	}
+	// With the type known, the value is formatted as in a resource.
+	model := CustomFieldModel{Name: types.StringValue(name), Type: types.StringValue(kind)}
+	return MapToCustomFieldModels(map[string]interface{}{name: unwrapped}, []CustomFieldModel{model})[0], true
+}
+
 // BuildCustomFieldModelsFromAPI converts API custom fields to Terraform models WITHOUT requiring existing state.
 // This is used for import and initial create where we need to infer the type from the API response.
 // It returns all custom fields from the API response with their types inferred from the values.
@@ -317,6 +376,11 @@ func BuildCustomFieldModelsFromAPI(customFields map[string]interface{}) []Custom
 	for name, value := range customFields {
 		if value == nil {
 			// Skip nil values - these are custom fields that exist but have no value set
+			continue
+		}
+
+		if cf, ok := selectionModel(name, value); ok {
+			result = append(result, cf)
 			continue
 		}
 
@@ -354,7 +418,7 @@ func BuildCustomFieldModelsFromAPI(customFields map[string]interface{}) []Custom
 			cf.Value = types.StringValue(v)
 		case map[string]interface{}:
 			// JSON object
-			cf.Type = types.StringValue("json")
+			cf.Type = types.StringValue(cfTypeJSON)
 			if jsonBytes, err := json.Marshal(v); err == nil {
 				cf.Value = types.StringValue(string(jsonBytes))
 			} else {
@@ -363,7 +427,7 @@ func BuildCustomFieldModelsFromAPI(customFields map[string]interface{}) []Custom
 		case []interface{}:
 			// Could be multiselect or JSON array
 			// For now, treat as JSON
-			cf.Type = types.StringValue("json")
+			cf.Type = types.StringValue(cfTypeJSON)
 			if jsonBytes, err := json.Marshal(v); err == nil {
 				cf.Value = types.StringValue(string(jsonBytes))
 			} else {
@@ -396,15 +460,20 @@ func MapToCustomFieldModels(customFields map[string]interface{}, stateCustomFiel
 			Type: stateCF.Type,
 		}
 		if value, exists := customFields[name]; exists && value != nil {
+			// The declared type decides: a json field may really contain an
+			// object that looks like a selection.
+			if cfType != cfTypeJSON {
+				value, _ = unwrapSelection(value)
+			}
 			switch cfType {
-			case "json":
+			case cfTypeJSON:
 				if jsonBytes, err := json.Marshal(value); err == nil {
 					cf.Value = types.StringValue(string(jsonBytes))
 				} else {
 					cf.Value = types.StringValue("")
 				}
 
-			case "multiselect", "multiple":
+			case cfTypeMultiselect, "multiple":
 				if valueSlice, ok := value.([]interface{}); ok {
 					var stringValues []string
 					for _, v := range valueSlice {
@@ -421,7 +490,13 @@ func MapToCustomFieldModels(customFields map[string]interface{}, stateCustomFiel
 
 			default:
 				if s, ok := value.(string); ok {
-					cf.Value = types.StringValue(strings.TrimSpace(s))
+					s = strings.TrimSpace(s)
+					// NetBox 4.7 stores a URL written without a scheme with
+					// https:// in front. That isn't a change.
+					if cfType == "url" && s == "https://"+stateCF.Value.ValueString() {
+						s = stateCF.Value.ValueString()
+					}
+					cf.Value = types.StringValue(s)
 				} else {
 					cf.Value = types.StringValue(fmt.Sprintf("%v", value))
 				}
@@ -451,6 +526,11 @@ func MapAllCustomFieldsToModels(customFields map[string]interface{}) []CustomFie
 			continue // Skip null values
 		}
 
+		if cf, ok := selectionModel(name, value); ok {
+			result = append(result, cf)
+			continue
+		}
+
 		cf := CustomFieldModel{
 			Name: types.StringValue(name),
 		}
@@ -459,7 +539,7 @@ func MapAllCustomFieldsToModels(customFields map[string]interface{}) []CustomFie
 		switch v := value.(type) {
 		case map[string]interface{}:
 			// JSON/object type
-			cf.Type = types.StringValue("json")
+			cf.Type = types.StringValue(cfTypeJSON)
 			if jsonBytes, err := json.Marshal(v); err == nil {
 				cf.Value = types.StringValue(string(jsonBytes))
 			} else {
@@ -468,7 +548,7 @@ func MapAllCustomFieldsToModels(customFields map[string]interface{}) []CustomFie
 
 		case []interface{}:
 			// Multiselect type
-			cf.Type = types.StringValue("multiselect")
+			cf.Type = types.StringValue(cfTypeMultiselect)
 			var stringValues []string
 			for _, item := range v {
 				if s, ok := item.(string); ok {

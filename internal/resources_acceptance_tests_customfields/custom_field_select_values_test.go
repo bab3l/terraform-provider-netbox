@@ -106,6 +106,143 @@ func TestAccCustomFieldMultiselectValue_tenant(t *testing.T) {
 	})
 }
 
+// NetBox 4.7 adds https:// to a URL without a scheme; that must not show up as
+// a difference.
+func TestAccCustomFieldURLValue_withoutScheme(t *testing.T) {
+	// NOTE: t.Parallel() intentionally omitted - this test creates/deletes global custom fields.
+	cfName := testutil.RandomCustomFieldName("cf_url")
+	tenantName := testutil.RandomName("tf-test-tenant-cf-url")
+	tenantSlug := testutil.RandomSlug("tf-test-tenant-cf-url")
+
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterTenantCleanup(tenantSlug)
+
+	config := fmt.Sprintf(`
+resource "netbox_custom_field" "test" {
+  name         = %q
+  type         = "url"
+  object_types = ["tenancy.tenant"]
+}
+
+resource "netbox_tenant" "test" {
+  name = %q
+  slug = %q
+
+  custom_fields = [
+    { name = netbox_custom_field.test.name, type = "url", value = "example.com/a" },
+  ]
+}
+`, cfName, tenantName, tenantSlug)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check:  resource.TestCheckResourceAttr("netbox_tenant.test", "custom_fields.0.value", "example.com/a"),
+			},
+			{
+				Config:   config,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
+// Data sources get no type from the configuration, so they infer it. A json
+// field keeps its type in the resource even if its content looks like a
+// selection from NetBox 4.7.
+func TestAccCustomFieldSelectValue_readByDataSource(t *testing.T) {
+	// NOTE: t.Parallel() intentionally omitted - this test creates/deletes global custom fields.
+	testutil.TestAccPreCheck(t)
+	suffix := testutil.RandomCustomFieldName("v")
+	tenantName := testutil.RandomName("tf-test-tenant-cf-ds")
+	tenantSlug := testutil.RandomSlug("tf-test-tenant-cf-ds")
+
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterTenantCleanup(tenantSlug)
+
+	// NetBox 4.7 returns selections as {value, label} objects:
+	// https://github.com/netbox-community/netbox/issues/20897
+	selectType := "text"
+	if testutil.NetBoxAtLeast(t, 4, 7) {
+		selectType = "select"
+	}
+	const lookalike = `{"label":"Alpha","value":"alpha"}`
+
+	field := func(address, name, cfType, value string) resource.TestCheckFunc {
+		return resource.TestCheckTypeSetElemNestedAttrs(address, "custom_fields.*", map[string]string{
+			"name": name + "_" + suffix, "type": cfType, "value": value,
+		})
+	}
+	config := fmt.Sprintf(`
+resource "netbox_custom_field_choice_set" "test" {
+  name = "cs_%[1]s"
+  extra_choices = [
+    { value = "alpha", label = "Alpha" },
+    { value = "bravo", label = "Bravo" },
+  ]
+}
+
+resource "netbox_custom_field" "select" {
+  name         = "select_%[1]s"
+  type         = "select"
+  object_types = ["tenancy.tenant"]
+  choice_set   = netbox_custom_field_choice_set.test.name
+}
+
+resource "netbox_custom_field" "multiselect" {
+  name         = "multiselect_%[1]s"
+  type         = "multiselect"
+  object_types = ["tenancy.tenant"]
+  choice_set   = netbox_custom_field_choice_set.test.name
+}
+
+resource "netbox_custom_field" "json" {
+  name         = "json_%[1]s"
+  type         = "json"
+  object_types = ["tenancy.tenant"]
+}
+
+resource "netbox_tenant" "test" {
+  name = %[2]q
+  slug = %[3]q
+
+  custom_fields = [
+    { name = netbox_custom_field.select.name, type = "select", value = "alpha" },
+    { name = netbox_custom_field.multiselect.name, type = "multiselect", value = "alpha,bravo" },
+    { name = netbox_custom_field.json.name, type = "json", value = %[4]q },
+  ]
+}
+
+data "netbox_tenant" "test" {
+  id = netbox_tenant.test.id
+}
+`, suffix, tenantName, tenantSlug, lookalike)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					field("netbox_tenant.test", "select", "select", "alpha"),
+					field("netbox_tenant.test", "multiselect", "multiselect", "alpha,bravo"),
+					field("netbox_tenant.test", "json", "json", lookalike),
+					field("data.netbox_tenant.test", "select", selectType, "alpha"),
+					field("data.netbox_tenant.test", "multiselect", "multiselect", "alpha,bravo"),
+				),
+			},
+			{
+				Config:   config,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
 func testAccCustomFieldSelectValueConfig(choiceSet, cfName, cfType, tenantName, tenantSlug, value string) string {
 	return fmt.Sprintf(`
 resource "netbox_custom_field_choice_set" "test" {

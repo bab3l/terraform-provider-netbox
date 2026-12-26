@@ -47,8 +47,8 @@ type CustomFieldDataSourceModel struct {
 	IsCloneable       types.Bool   `tfsdk:"is_cloneable"`
 	Default           types.String `tfsdk:"default"`
 	Weight            types.Int64  `tfsdk:"weight"`
-	ValidationMinimum types.Int64  `tfsdk:"validation_minimum"`
-	ValidationMaximum types.Int64  `tfsdk:"validation_maximum"`
+	ValidationMinimum types.Number `tfsdk:"validation_minimum"`
+	ValidationMaximum types.Number `tfsdk:"validation_maximum"`
 	ValidationRegex   types.String `tfsdk:"validation_regex"`
 	ChoiceSet         types.String `tfsdk:"choice_set"`
 	Comments          types.String `tfsdk:"comments"`
@@ -134,11 +134,11 @@ func (d *CustomFieldDataSource) Schema(ctx context.Context, req datasource.Schem
 				MarkdownDescription: "Fields with higher weights appear lower in a form.",
 				Computed:            true,
 			},
-			"validation_minimum": schema.Int64Attribute{
+			"validation_minimum": schema.NumberAttribute{
 				MarkdownDescription: "Minimum allowed value (for numeric fields).",
 				Computed:            true,
 			},
-			"validation_maximum": schema.Int64Attribute{
+			"validation_maximum": schema.NumberAttribute{
 				MarkdownDescription: "Maximum allowed value (for numeric fields).",
 				Computed:            true,
 			},
@@ -365,18 +365,10 @@ func (d *CustomFieldDataSource) mapResponseToModel(ctx context.Context, customFi
 	}
 
 	// Map validation_minimum
-	if valMin, ok := customField.GetValidationMinimumOk(); ok && valMin != nil {
-		data.ValidationMinimum = types.Int64Value(int64(*valMin))
-	} else {
-		data.ValidationMinimum = types.Int64Null()
-	}
+	data.ValidationMinimum = utils.NumberFromAPI(customField.ValidationMinimum.Get(), types.NumberNull())
 
 	// Map validation_maximum
-	if valMax, ok := customField.GetValidationMaximumOk(); ok && valMax != nil {
-		data.ValidationMaximum = types.Int64Value(int64(*valMax))
-	} else {
-		data.ValidationMaximum = types.Int64Null()
-	}
+	data.ValidationMaximum = utils.NumberFromAPI(customField.ValidationMaximum.Get(), types.NumberNull())
 
 	// Map validation_regex
 	if valRegex, ok := customField.GetValidationRegexOk(); ok && valRegex != nil && *valRegex != "" {

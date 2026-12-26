@@ -3,12 +3,15 @@ package resources
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
+	"math/big"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -31,6 +34,7 @@ var (
 	_ resource.Resource                = &CustomFieldResource{}
 	_ resource.ResourceWithImportState = &CustomFieldResource{}
 	_ resource.ResourceWithConfigure   = &CustomFieldResource{}
+	_ resource.ResourceWithModifyPlan  = &CustomFieldResource{}
 )
 
 // NewCustomFieldResource returns a new resource implementing the CustomField resource.
@@ -61,8 +65,8 @@ type CustomFieldResourceModel struct {
 	IsCloneable       types.Bool   `tfsdk:"is_cloneable"`
 	Default           types.String `tfsdk:"default"`
 	Weight            types.Int64  `tfsdk:"weight"`
-	ValidationMinimum types.Int64  `tfsdk:"validation_minimum"`
-	ValidationMaximum types.Int64  `tfsdk:"validation_maximum"`
+	ValidationMinimum types.Number `tfsdk:"validation_minimum"`
+	ValidationMaximum types.Number `tfsdk:"validation_maximum"`
 	ValidationRegex   types.String `tfsdk:"validation_regex"`
 	ChoiceSet         types.String `tfsdk:"choice_set"`
 	Comments          types.String `tfsdk:"comments"`
@@ -76,6 +80,8 @@ func (r *CustomFieldResource) Metadata(ctx context.Context, req resource.Metadat
 // Schema defines the schema for the resource.
 func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		// Version 1: validation_minimum and validation_maximum became decimals.
+		Version:             1,
 		MarkdownDescription: "Manages a custom field in NetBox. Custom fields allow extending NetBox objects with additional user-defined attributes.",
 
 		Attributes: map[string]schema.Attribute{
@@ -169,12 +175,12 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				Computed:            true,
 				Default:             int64default.StaticInt64(100),
 			},
-			"validation_minimum": schema.Int64Attribute{
-				MarkdownDescription: "Minimum allowed value (for numeric fields).",
+			"validation_minimum": schema.NumberAttribute{
+				MarkdownDescription: "Minimum allowed value (for numeric fields). A fractional value requires NetBox 4.4 or later, which accepts up to 4 decimal places.",
 				Optional:            true,
 			},
-			"validation_maximum": schema.Int64Attribute{
-				MarkdownDescription: "Maximum allowed value (for numeric fields).",
+			"validation_maximum": schema.NumberAttribute{
+				MarkdownDescription: "Maximum allowed value (for numeric fields). A fractional value requires NetBox 4.4 or later, which accepts up to 4 decimal places.",
 				Optional:            true,
 			},
 			"validation_regex": schema.StringAttribute{
@@ -208,6 +214,57 @@ func (r *CustomFieldResource) Configure(ctx context.Context, req resource.Config
 	}
 
 	r.client = client
+}
+
+// ModifyPlan reports fractional limits that the server can't store, so the error
+// comes at plan time.
+func (r *CustomFieldResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return // destroy
+	}
+	var data CustomFieldResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	r.requireDecimalLimits(&data, &resp.Diagnostics)
+}
+
+// requireDecimalLimits adds an error for each fractional validation limit when
+// the server only stores whole numbers (before NetBox 4.4).
+func (r *CustomFieldResource) requireDecimalLimits(data *CustomFieldResourceModel, diags *diag.Diagnostics) {
+	for _, limit := range []struct {
+		attribute string
+		value     types.Number
+	}{
+		{"validation_minimum", data.ValidationMinimum},
+		{"validation_maximum", data.ValidationMaximum},
+	} {
+		if utils.IsSet(limit.value) && !limit.value.ValueBigFloat().IsInt() {
+			netboxversion.Require(r.client, netboxversion.DecimalCustomFieldLimits, path.Root(limit.attribute), diags)
+		}
+	}
+}
+
+// customFieldLimit returns a validation limit as the API client takes it. The
+// client's float64 can't hold every integer above 2^53, which NetBox 4.2 and 4.3
+// accept as limits; for those, exact is the number to send instead.
+func customFieldLimit(limit types.Number) (value float64, exact json.Number) {
+	number := limit.ValueBigFloat()
+	value, accuracy := number.Float64()
+	if accuracy != big.Exact && number.IsInt() {
+		exact = json.Number(number.Text('f', 0))
+	}
+	return value, exact
+}
+
+// setAdditionalProperty overrides a field of the request with a value the
+// client's own type can't represent.
+func setAdditionalProperty(req *netbox.WritableCustomFieldRequest, name string, value any) {
+	if req.AdditionalProperties == nil {
+		req.AdditionalProperties = make(map[string]interface{})
+	}
+	req.AdditionalProperties[name] = value
 }
 
 // Create creates the resource and sets the initial Terraform state.
@@ -435,6 +492,11 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 		return nil, diags
 	}
 
+	r.requireDecimalLimits(data, &diags)
+	if diags.HasError() {
+		return nil, diags
+	}
+
 	// Create the request
 	createReq := netbox.NewWritableCustomFieldRequest(objectTypes, data.Name.ValueString())
 
@@ -518,14 +580,28 @@ func (r *CustomFieldResource) buildCustomFieldRequest(ctx context.Context, data 
 		createReq.SetWeight(weight)
 	}
 
-	// Handle validation_minimum (optional)
-	if !data.ValidationMinimum.IsNull() && !data.ValidationMinimum.IsUnknown() {
-		createReq.SetValidationMinimum(float64(data.ValidationMinimum.ValueInt64()))
+	// Handle validation_minimum (optional). Null is sent explicitly: NetBox keeps the
+	// old limit when the field is omitted.
+	if utils.IsSet(data.ValidationMinimum) {
+		value, exact := customFieldLimit(data.ValidationMinimum)
+		createReq.SetValidationMinimum(value)
+		if exact != "" {
+			setAdditionalProperty(createReq, "validation_minimum", exact)
+		}
+	} else {
+		createReq.SetValidationMinimumNil()
 	}
 
-	// Handle validation_maximum (optional)
-	if !data.ValidationMaximum.IsNull() && !data.ValidationMaximum.IsUnknown() {
-		createReq.SetValidationMaximum(float64(data.ValidationMaximum.ValueInt64()))
+	// Handle validation_maximum (optional). Null is sent explicitly: NetBox keeps the
+	// old limit when the field is omitted.
+	if utils.IsSet(data.ValidationMaximum) {
+		value, exact := customFieldLimit(data.ValidationMaximum)
+		createReq.SetValidationMaximum(value)
+		if exact != "" {
+			setAdditionalProperty(createReq, "validation_maximum", exact)
+		}
+	} else {
+		createReq.SetValidationMaximumNil()
 	}
 
 	// Handle validation_regex (optional)
@@ -653,18 +729,10 @@ func (r *CustomFieldResource) mapResponseToModel(ctx context.Context, customFiel
 	}
 
 	// Map validation_minimum
-	if valMin, ok := customField.GetValidationMinimumOk(); ok && valMin != nil {
-		data.ValidationMinimum = types.Int64Value(int64(*valMin))
-	} else {
-		data.ValidationMinimum = types.Int64Null()
-	}
+	data.ValidationMinimum = utils.NumberFromAPI(customField.ValidationMinimum.Get(), data.ValidationMinimum)
 
 	// Map validation_maximum
-	if valMax, ok := customField.GetValidationMaximumOk(); ok && valMax != nil {
-		data.ValidationMaximum = types.Int64Value(int64(*valMax))
-	} else {
-		data.ValidationMaximum = types.Int64Null()
-	}
+	data.ValidationMaximum = utils.NumberFromAPI(customField.ValidationMaximum.Get(), data.ValidationMaximum)
 
 	// Map validation_regex
 	if valRegex, ok := customField.GetValidationRegexOk(); ok && valRegex != nil && *valRegex != "" {
