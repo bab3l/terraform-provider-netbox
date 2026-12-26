@@ -72,7 +72,7 @@ func (d *UserDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 				Computed:            true,
 			},
 			"is_staff": schema.BoolAttribute{
-				MarkdownDescription: "Whether the user can log into the admin site.",
+				MarkdownDescription: "Whether the user can log into the admin site. Always null on NetBox 4.5 and later, which removed this field.",
 				Computed:            true,
 			},
 			"is_active": schema.BoolAttribute{

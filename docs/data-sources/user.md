@@ -85,5 +85,5 @@ output "user_custom_field_example" {
 - `email` (String) Email address of the user.
 - `first_name` (String) First name of the user.
 - `is_active` (Boolean) Whether the user account is active.
-- `is_staff` (Boolean) Whether the user can log into the admin site.
+- `is_staff` (Boolean) Whether the user can log into the admin site. Always null on NetBox 4.5 and later, which removed this field.
 - `last_name` (String) Last name of the user.
