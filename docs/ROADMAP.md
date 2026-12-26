@@ -68,7 +68,7 @@ its changes:
   | Resource | Old attribute | New attribute | Alias works while |
   |---|---|---|---|
   | `netbox_prefix`, `netbox_cluster` | `site` | `scope_type` + `scope_id` | the scope is a site |
-  | `netbox_circuit_termination` | `site`, `provider_network` | `termination_type` + `termination_id` | always |
+  | `netbox_circuit_termination` | `site`, `provider_network` | `termination_type` + `termination_id` | the target is a site or provider network |
   | `netbox_circuit_group_assignment` | `circuit_id` | `member_type` + `member_id` | the member is a circuit |
   | `netbox_service` | `device`, `virtual_machine` | `parent_object_type` + `parent_object_id` | the parent is a device or VM |
   | `netbox_contact` | `group` | `groups` | there's exactly one group |
@@ -144,7 +144,14 @@ Measured on the result:
    - never send null `action_object_id`
 6. **v2 tokens.**
 7. **The schema changes listed above.**
-8. **Allow interface terminations:** `netbox_tunnel_termination` should accept `dcim.interface` and `virtualization.vminterface`, which NetBox's own UI uses. Its validator only allows devices and virtual machines today.
+8. **Allow interface terminations:** `netbox_tunnel_termination` should accept `dcim.interface` and `virtualization.vminterface`, which NetBox's own UI uses. Its validator only allowed devices and virtual machines.
+
+**Status (2026-12-26): implemented,** to be released as 0.2.0. Besides the plan above:
+
+- **`netbox_wireless_lan` has `scope_type` and `scope_id`,** which NetBox added in 4.2.
+- **Updates keep fields that the provider has no attribute for,** such as a device's virtual chassis. They used to be cleared.
+- **Custom fields:** values can have the types `decimal`, `datetime`, `object` and `multiobject`, and `default` is sent as a value of the field's type.
+- **CI runs `terraform validate` on every example** and on the code in the guides (`tools/examples`), and compares the schema with the last release (`tools/schemaguard`).
 
 ### Phase 3: Release 0.2.0
 
