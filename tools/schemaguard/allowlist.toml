@@ -1,0 +1,17 @@
+# Configuration and allowlist of the provider schema guard (see README.md).
+
+# The provider line this branch builds. The guard compares with the newest
+# release of this line, or with first_baseline until the line has a release.
+# This is the maintenance line for NetBox 4.1: releases of newer lines (0.2.x)
+# are never the baseline here.
+line = "0.1"
+first_baseline = "v0.1.2"
+
+# Breaking changes that are intended. Each entry needs:
+#   baseline  the release the change is relative to; the entry stops applying
+#             once a newer release becomes the baseline, and can then be deleted
+#   path      as printed by the guard
+#   kind      as printed by the guard, in brackets
+#   reason    why existing configurations may break, and where users move to
+#
+# None are planned for this line.
