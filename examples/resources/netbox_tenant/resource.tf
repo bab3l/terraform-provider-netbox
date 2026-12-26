@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     netbox = {
-      source = "local/bab3l/netbox"
+      source = "bab3l/netbox"
     }
   }
 }
@@ -31,31 +31,29 @@ resource "netbox_tenant" "example_tenant" {
   custom_fields = [
     {
       name  = "account_id"
+      type  = "text"
       value = "ACCT-12345"
     },
     {
       name  = "billing_contact"
+      type  = "text"
       value = "billing@example.com"
     },
     {
       name  = "contract_end_date"
+      type  = "date"
       value = "2026-12-31"
     },
     {
       name  = "support_tier"
+      type  = "text"
       value = "premium"
     }
   ]
 
   tags = [
-    {
-      name = "production"
-      slug = "production"
-    },
-    {
-      name = "critical"
-      slug = "critical"
-    }
+    "production",
+    "critical",
   ]
 }
 
@@ -69,9 +67,9 @@ resource "netbox_tenant" "standalone_tenant" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_tenant.example_tenant
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "account_id:text",
       "billing_contact:text",

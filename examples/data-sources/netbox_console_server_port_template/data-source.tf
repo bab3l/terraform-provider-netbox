@@ -25,11 +25,6 @@ output "console_server_port_template_type" {
   description = "The type of console server port (DB9, RJ45, etc.)"
 }
 
-output "console_server_port_template_connector" {
-  value       = data.netbox_console_server_port_template.by_device_type_and_name.connector
-  description = "The connector type for this console server port"
-}
-
 output "console_server_port_template_device_type" {
   value       = data.netbox_console_server_port_template.by_device_type_and_name.device_type
   description = "The device type this template belongs to"

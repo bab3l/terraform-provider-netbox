@@ -59,6 +59,11 @@ var (
 	// mappings.
 	PortMappings = Capability{"front port position mappings", Version{4, 5}}
 
+	// RequiredEventRuleAction: NetBox 4.5 rejects an event rule without
+	// action_object_id ("This field cannot be null."). Earlier releases accept
+	// one, although such a rule has nothing to run.
+	RequiredEventRuleAction = Capability{"event rules that always have an action object", Version{4, 5}}
+
 	// V2Tokens: NetBox 4.5 added v2 API tokens (nbt_<key>.<secret>), sent with
 	// the Bearer scheme.
 	V2Tokens = Capability{"v2 API tokens", Version{4, 5}}

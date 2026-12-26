@@ -1,3 +1,23 @@
+resource "netbox_cluster_type" "example" {
+  name = "Example Cluster Type"
+  slug = "example-cluster-type"
+}
+
+resource "netbox_cluster" "example" {
+  name = "example-cluster"
+  type = netbox_cluster_type.example.id
+}
+
+resource "netbox_virtual_machine" "example" {
+  name    = "web-server-1"
+  cluster = netbox_cluster.example.id
+}
+
+resource "netbox_virtual_machine" "db" {
+  name    = "db-server-1"
+  cluster = netbox_cluster.example.id
+}
+
 # Example: Basic virtual disk
 resource "netbox_virtual_disk" "root" {
   virtual_machine = netbox_virtual_machine.example.id
@@ -8,9 +28,9 @@ resource "netbox_virtual_disk" "root" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_virtual_disk.root
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "disk_tier:text",
       "iops_limit:integer",

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"strconv"
@@ -692,6 +693,42 @@ func PopulateCustomFieldsFromAPI(ctx context.Context, hasCustomFields bool, cust
 	return types.SetNull(GetCustomFieldsAttributeType().ElemType)
 }
 
+// UnorderedStringListFromAPI maps a list whose order has no meaning in NetBox,
+// such as object_types. NetBox returns these in an order of its own (it changed
+// in 4.2), so when current holds the same values as the API, current is
+// returned and the order from the configuration stays in the state. Otherwise
+// it returns the API's values, or null when there are none.
+func UnorderedStringListFromAPI(ctx context.Context, apiValues []string, current types.List) types.List {
+	if IsSet(current) {
+		var values []string
+		if d := current.ElementsAs(ctx, &values, false); !d.HasError() && sameStrings(values, apiValues) {
+			return current
+		}
+	}
+	if len(apiValues) == 0 {
+		return types.ListNull(types.StringType)
+	}
+	elements := make([]attr.Value, len(apiValues))
+	for i, v := range apiValues {
+		elements[i] = types.StringValue(v)
+	}
+	return types.ListValueMust(types.StringType, elements)
+}
+
+// sameStrings reports whether a and b hold the same values, regardless of
+// order and repetition.
+func sameStrings(a, b []string) bool {
+	inA := make(map[string]bool, len(a))
+	for _, v := range a {
+		inA[v] = true
+	}
+	inB := make(map[string]bool, len(b))
+	for _, v := range b {
+		inB[v] = true
+	}
+	return maps.Equal(inA, inB)
+}
+
 // SetToStringSlice converts a Terraform string set into a []string.
 // Returns an empty slice for null/unknown values.
 func SetToStringSlice(ctx context.Context, set types.Set) []string {
@@ -844,21 +881,21 @@ func ParseInt32(value types.String) int32 {
 		return 0
 	}
 
-	var result int32
-	_, _ = fmt.Sscanf(value.ValueString(), "%d", &result)
-	return result
-}
-
-// ParseIDFromString parses a string ID.
-// Returns 0 if the string is empty or cannot be parsed.
-func ParseIDFromString(s string) int64 {
-	if s == "" {
+	result, err := strconv.ParseInt(value.ValueString(), 10, 32)
+	if err != nil {
 		return 0
 	}
+	return int32(result)
+}
 
-	var result int64
-	_, _ = fmt.Sscanf(s, "%d", &result)
-	return result
+// ParseIDFromString is ParseID for callers that check for 0 instead of an error.
+// Returns 0 if the string is not an ID.
+func ParseIDFromString(s string) int64 {
+	id, err := ParseID(s)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 // =====================================================
@@ -928,6 +965,10 @@ func SafeInt32FromValue(v types.Int64) (int32, error) {
 // This is the preferred method for parsing resource IDs in Read, Update, and Delete
 // operations where invalid IDs should result in an error.
 //
+// Only a value made up entirely of digits, and greater than zero, is an ID:
+// "9200-switch" is not (fmt.Sscanf with %d would read it as 9200). For a value
+// that may also be a slug or name, use ParseReferenceID.
+//
 // Example:
 //
 //	id, err := utils.ParseID(data.ID.ValueString())
@@ -940,12 +981,35 @@ func ParseID(idString string) (int64, error) {
 		return 0, fmt.Errorf("ID cannot be empty")
 	}
 
+	// ParseInt alone would accept a sign, and so read the name "+5" as ID 5.
+	if strings.Trim(idString, "0123456789") != "" || strings.Trim(idString, "0") == "" {
+		return 0, fmt.Errorf("invalid ID %q: must be a whole number greater than zero", idString)
+	}
+
 	parsed, err := strconv.ParseInt(idString, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("invalid ID %q: %w", idString, err)
 	}
 
 	return parsed, nil
+}
+
+// ParseReferenceID parses a user-supplied reference that may be an ID, slug or
+// name. ok is false if the value is a slug or name.
+//
+// It is ParseID, except that a number above the int32 range is a slug or name.
+// Provider 0.1.x had 32-bit IDs, so there a reference such as the circuit CID
+// "9876543210" was looked up by CID, and configurations rely on that. NetBox's
+// real IDs don't get near that range. Smaller numbers are always IDs: an object
+// whose slug or name is such a number must be referenced by its ID.
+//
+// Don't use it for values that can only be IDs: ParseID accepts all of int64.
+func ParseReferenceID(value string) (id int64, ok bool) {
+	id, err := ParseID(value)
+	if err != nil || id > math.MaxInt32 {
+		return 0, false
+	}
+	return id, true
 }
 
 // MustParseID parses a string ID, panicking if parsing fails.

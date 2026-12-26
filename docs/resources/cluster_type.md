@@ -22,14 +22,17 @@ resource "netbox_cluster_type" "test" {
   custom_fields = [
     {
       name  = "platform_vendor"
+      type  = "text"
       value = "VMware"
     },
     {
       name  = "platform_type"
+      type  = "text"
       value = "vSphere"
     },
     {
       name  = "default_overcommit_ratio"
+      type  = "text"
       value = "2.0"
     }
   ]
@@ -43,13 +46,13 @@ resource "netbox_cluster_type" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_cluster_type.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "platform_vendor:text",
       "platform_type:text",
-      "default_overcommit_ratio:number",
+      "default_overcommit_ratio:text",
     ]
   }
 }

@@ -55,6 +55,7 @@ func TestAccVMInterfaceResource_basic(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_full(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-full")
@@ -174,6 +175,7 @@ func TestAccConsistency_VMInterface_LiteralNames(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_update(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := testutil.RandomName("tf-test-cluster-type-update")
@@ -450,6 +452,7 @@ func TestAccVMInterfaceResource_externalDeletion(t *testing.T) {
 }
 
 func TestAccVMInterfaceResource_import(t *testing.T) {
+	testutil.SkipNetBoxBefore(t, 4, 7, "B3: interface mac_address became MAC address objects")
 	t.Parallel()
 
 	clusterTypeName := "test-cluster-type-" + testutil.GenerateSlug("ct")

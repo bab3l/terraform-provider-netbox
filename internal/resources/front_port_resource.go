@@ -4,12 +4,14 @@ package resources
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -17,7 +19,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -30,6 +31,7 @@ var (
 	_ resource.ResourceWithConfigure   = &FrontPortResource{}
 	_ resource.ResourceWithImportState = &FrontPortResource{}
 	_ resource.ResourceWithIdentity    = &FrontPortResource{}
+	_ resource.ResourceWithModifyPlan  = &FrontPortResource{}
 )
 
 // NewFrontPortResource returns a new resource implementing the front port resource.
@@ -44,18 +46,18 @@ type FrontPortResource struct {
 
 // FrontPortResourceModel describes the resource data model.
 type FrontPortResourceModel struct {
-	ID               types.String `tfsdk:"id"`
-	Device           types.String `tfsdk:"device"`
-	Name             types.String `tfsdk:"name"`
-	Label            types.String `tfsdk:"label"`
-	Type             types.String `tfsdk:"type"`
-	Color            types.String `tfsdk:"color"`
-	RearPort         types.String `tfsdk:"rear_port"`
-	RearPortPosition types.Int32  `tfsdk:"rear_port_position"`
-	Description      types.String `tfsdk:"description"`
-	MarkConnected    types.Bool   `tfsdk:"mark_connected"`
-	Tags             types.Set    `tfsdk:"tags"`
-	CustomFields     types.Set    `tfsdk:"custom_fields"`
+	ID            types.String `tfsdk:"id"`
+	Device        types.String `tfsdk:"device"`
+	Name          types.String `tfsdk:"name"`
+	Label         types.String `tfsdk:"label"`
+	Type          types.String `tfsdk:"type"`
+	Color         types.String `tfsdk:"color"`
+	Description   types.String `tfsdk:"description"`
+	MarkConnected types.Bool   `tfsdk:"mark_connected"`
+	Tags          types.Set    `tfsdk:"tags"`
+	CustomFields  types.Set    `tfsdk:"custom_fields"`
+
+	FrontPortMappingsModel
 }
 
 // Metadata returns the resource type name.
@@ -95,16 +97,6 @@ func (r *FrontPortResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: "Color of the front port in hex format (e.g., `aa1409`).",
 				Optional:            true,
 			},
-			"rear_port": nbschema.RequiredReferenceAttributeWithDiffSuppress(
-				"rear_port",
-				"The rear port that this front port maps to (ID).",
-			),
-			"rear_port_position": schema.Int32Attribute{
-				MarkdownDescription: "Position on the rear port (1-1024). Default is 1.",
-				Optional:            true,
-				Computed:            true,
-				Default:             int32default.StaticInt32(1),
-			},
 			"mark_connected": schema.BoolAttribute{
 				MarkdownDescription: "Treat as if a cable is connected.",
 				Optional:            true,
@@ -113,6 +105,8 @@ func (r *FrontPortResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 		},
 	}
+
+	maps.Copy(resp.Schema.Attributes, frontPortMappingAttributes("The rear port that this front port maps to (ID)."))
 
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("front port"))
@@ -142,6 +136,23 @@ func (r *FrontPortResource) Configure(ctx context.Context, req resource.Configur
 	r.client = client
 }
 
+// ModifyPlan plans the rear port mappings.
+func (r *FrontPortResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	planFrontPortMappings(ctx, r.client, req, resp)
+}
+
+// lookupFrontPortRearPort returns the ID a rear port reference denotes.
+func lookupFrontPortRearPort(reference string) (int64, diag.Diagnostics) {
+	id, err := utils.ParseID(reference)
+	if err != nil {
+		return 0, diag.Diagnostics{diag.NewErrorDiagnostic(
+			"Invalid Rear Port ID",
+			fmt.Sprintf("Could not parse rear port ID %q: %s", reference, err),
+		)}
+	}
+	return id, nil
+}
+
 // Create creates the resource.
 func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data FrontPortResourceModel
@@ -157,13 +168,8 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	// Parse rear port ID
-	rearPortID, err := utils.ParseID(data.RearPort.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Rear Port ID",
-			fmt.Sprintf("Could not parse rear port ID %q: %s", data.RearPort.ValueString(), err),
-		)
+	mappings := data.resolve(ctx, lookupFrontPortRearPort, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -171,17 +177,20 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 	apiReq := netbox.NewWritableFrontPortRequest(*device, data.Name.ValueString(), netbox.FrontPortTypeValue(data.Type.ValueString()))
 
 	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
-	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", rearPortID)
+	if netboxversion.Supports(r.client, netboxversion.PortMappings) {
+		apiReq.RearPorts = frontPortMappingRequests(mappings)
+		if utils.IsSet(data.Positions) {
+			apiReq.SetPositions(data.Positions.ValueInt32())
+		}
+	} else {
+		setLegacyFrontPortMapping(&apiReq.AdditionalProperties, mappings)
+	}
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 
 	if !data.Color.IsNull() && !data.Color.IsUnknown() {
 		apiReq.SetColor(data.Color.ValueString())
-	}
-
-	if !data.RearPortPosition.IsNull() && !data.RearPortPosition.IsUnknown() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", data.RearPortPosition.ValueInt32())
 	}
 
 	if !data.MarkConnected.IsNull() && !data.MarkConnected.IsUnknown() {
@@ -196,9 +205,8 @@ func (r *FrontPortResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	tflog.Debug(ctx, "Creating front port", map[string]interface{}{
-		"device":    data.Device.ValueString(),
-		"name":      data.Name.ValueString(),
-		"rear_port": rearPortID,
+		"device": data.Device.ValueString(),
+		"name":   data.Name.ValueString(),
 	})
 
 	response, httpResp, err := r.client.DcimAPI.DcimFrontPortsCreate(ctx).WritableFrontPortRequest(*apiReq).Execute()
@@ -301,13 +309,8 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	// Parse rear port ID
-	rearPortID, err := utils.ParseID(plan.RearPort.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Invalid Rear Port ID",
-			fmt.Sprintf("Could not parse rear port ID %q: %s", plan.RearPort.ValueString(), err),
-		)
+	mappings := plan.resolve(ctx, lookupFrontPortRearPort, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -315,7 +318,12 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 	apiReq := netbox.NewWritableFrontPortRequest(*device, plan.Name.ValueString(), netbox.FrontPortTypeValue(plan.Type.ValueString()))
 
 	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
-	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", rearPortID)
+	hasMappings := netboxversion.Supports(r.client, netboxversion.PortMappings)
+	if !hasMappings {
+		setLegacyFrontPortMapping(&apiReq.AdditionalProperties, mappings)
+	} else if utils.IsSet(plan.Positions) {
+		apiReq.SetPositions(plan.Positions.ValueInt32())
+	}
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, plan.Label)
@@ -325,10 +333,6 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 		apiReq.SetColor("")
 	} else if !plan.Color.IsUnknown() {
 		apiReq.SetColor(plan.Color.ValueString())
-	}
-
-	if !plan.RearPortPosition.IsNull() && !plan.RearPortPosition.IsUnknown() {
-		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", plan.RearPortPosition.ValueInt32())
 	}
 
 	if !plan.MarkConnected.IsNull() && !plan.MarkConnected.IsUnknown() {
@@ -345,16 +349,47 @@ func (r *FrontPortResource) Update(ctx context.Context, req resource.UpdateReque
 	tflog.Debug(ctx, "Updating front port", map[string]interface{}{
 		"id": portID,
 	})
-	response, httpResp, err := r.client.DcimAPI.DcimFrontPortsUpdate(ctx, portID).WritableFrontPortRequest(*apiReq).Execute()
-	defer utils.CloseResponseBody(httpResp)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error updating front port",
-			utils.FormatAPIError(fmt.Sprintf("update front port ID %d", portID), err, httpResp),
-		)
-		return
+	var response *netbox.FrontPort
+	update := func() bool {
+		updated, httpResp, err := r.client.DcimAPI.DcimFrontPortsUpdate(ctx, portID).WritableFrontPortRequest(*apiReq).Execute()
+		defer utils.CloseResponseBody(httpResp)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error updating front port",
+				utils.FormatAPIError(fmt.Sprintf("update front port ID %d", portID), err, httpResp),
+			)
+			return false
+		}
+		response = updated
+		return utils.ValidateStatusCode(&resp.Diagnostics, "update front port", httpResp, http.StatusOK)
 	}
-	if !utils.ValidateStatusCode(&resp.Diagnostics, "update front port", httpResp, http.StatusOK) {
+	if hasMappings {
+		current, httpResp, err := r.client.DcimAPI.DcimFrontPortsRetrieve(ctx, portID).Execute()
+		defer utils.CloseResponseBody(httpResp)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error updating front port",
+				utils.FormatAPIError(fmt.Sprintf("read front port ID %d", portID), err, httpResp),
+			)
+			return
+		}
+		if !updateFrontPortMappings(
+			utils.FrontPortMappingsFromAPI(current.RearPorts, current.AdditionalProperties), current.Positions, mappings, plan.Positions,
+			func(m []utils.FrontPortMapping) { apiReq.RearPorts = frontPortMappingRequests(m) },
+			func(m []utils.FrontPortMapping, positions int32) error {
+				patch := netbox.PatchedWritableFrontPortRequest{RearPorts: frontPortMappingRequests(m), Positions: &positions}
+				_, httpResp, err := r.client.DcimAPI.DcimFrontPortsPartialUpdate(ctx, portID).PatchedWritableFrontPortRequest(patch).Execute()
+				defer utils.CloseResponseBody(httpResp)
+				if err != nil {
+					return errors.New(utils.FormatAPIError(fmt.Sprintf("set the mappings of front port ID %d", portID), err, httpResp))
+				}
+				return nil
+			},
+			update, &resp.Diagnostics,
+		) {
+			return
+		}
+	} else if !update() {
 		return
 	}
 
@@ -436,9 +471,6 @@ func (r *FrontPortResource) ImportState(ctx context.Context, req resource.Import
 		var data FrontPortResourceModel
 		if device := response.GetDevice(); device.Id != 0 {
 			data.Device = utils.UpdateReferenceAttribute(data.Device, device.GetName(), "", device.GetId())
-		}
-		if rearPort := utils.GetLegacyObject(response.AdditionalProperties, "rear_port"); rearPort != nil {
-			data.RearPort = types.StringValue(fmt.Sprintf("%d", rearPort.GetId()))
 		}
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, response.HasTags(), response.GetTags(), data.Tags)
 		if parsed.HasCustomFields {
@@ -545,17 +577,8 @@ func (r *FrontPortResource) mapResponseToModel(ctx context.Context, port *netbox
 		data.Color = types.StringNull()
 	}
 
-	// Map rear port - preserve user's input format
-	if rearPort := utils.GetLegacyObject(port.AdditionalProperties, "rear_port"); rearPort != nil {
-		data.RearPort = utils.UpdateReferenceAttribute(data.RearPort, rearPort.GetName(), "", rearPort.GetId())
-	}
-
-	// Map rear port position
-	if rearPortPos, ok := utils.GetLegacyInt64(port.AdditionalProperties, "rear_port_position"); ok {
-		data.RearPortPosition = types.Int32Value(int32(rearPortPos)) // #nosec G115 -- NetBox limits positions to 1024
-	} else {
-		data.RearPortPosition = types.Int32Value(1)
-	}
+	// Map the rear port mappings
+	data.refresh(ctx, port.Positions, utils.FrontPortMappingsFromAPI(port.RearPorts, port.AdditionalProperties), isRearPortID, diags)
 
 	// Map description
 	if desc, ok := port.GetDescriptionOk(); ok && desc != nil && *desc != "" {

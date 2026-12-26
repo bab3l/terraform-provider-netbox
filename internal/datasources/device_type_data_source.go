@@ -127,8 +127,8 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		})
 
 		// Parse the device type ID for the API call
-		var deviceTypeIDInt int64
-		if _, parseErr := fmt.Sscanf(deviceTypeID, "%d", &deviceTypeIDInt); parseErr != nil {
+		deviceTypeIDInt, parseErr := utils.ParseID(deviceTypeID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Device Type ID",
 				fmt.Sprintf("Device Type ID must be a number, got: %s", deviceTypeID),
@@ -284,16 +284,14 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	// Handle subdevice_role
-	if deviceType.HasSubdeviceRole() && deviceType.SubdeviceRole.IsSet() {
-		subdeviceRole := deviceType.GetSubdeviceRole()
+	if subdeviceRole := deviceType.GetSubdeviceRole(); subdeviceRole.GetValue() != "" {
 		data.SubdeviceRole = types.StringValue(string(subdeviceRole.GetValue()))
 	} else {
 		data.SubdeviceRole = types.StringNull()
 	}
 
 	// Handle airflow
-	if deviceType.HasAirflow() && deviceType.Airflow.IsSet() {
-		airflow := deviceType.GetAirflow()
+	if airflow := deviceType.GetAirflow(); airflow.GetValue() != "" {
 		data.Airflow = types.StringValue(string(airflow.GetValue()))
 	} else {
 		data.Airflow = types.StringNull()
@@ -307,8 +305,7 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	// Handle weight_unit
-	if deviceType.HasWeightUnit() && deviceType.WeightUnit.IsSet() {
-		weightUnit := deviceType.GetWeightUnit()
+	if weightUnit := deviceType.GetWeightUnit(); weightUnit.GetValue() != "" {
 		data.WeightUnit = types.StringValue(string(weightUnit.GetValue()))
 	} else {
 		data.WeightUnit = types.StringNull()

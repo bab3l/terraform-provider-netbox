@@ -1,0 +1,29 @@
+{
+  "comments": "",
+  "created": "2026-12-26T07:05:47.807652Z",
+  "custom_fields": {},
+  "description": "",
+  "device": {
+    "description": "",
+    "display": "rec-w1v7p3",
+    "id": 254,
+    "name": "rec-w1v7p3",
+    "url": "http://netbox.example/api/dcim/devices/254/"
+  },
+  "display": "rec-w1v7p3 (TCP/443)",
+  "display_url": "http://netbox.example/ipam/services/14/",
+  "id": 14,
+  "ipaddresses": [],
+  "last_updated": "2026-12-26T07:05:47.807690Z",
+  "name": "rec-w1v7p3",
+  "ports": [
+    443
+  ],
+  "protocol": {
+    "label": "TCP",
+    "value": "tcp"
+  },
+  "tags": [],
+  "url": "http://netbox.example/api/ipam/services/14/",
+  "virtual_machine": null
+}

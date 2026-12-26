@@ -17,33 +17,21 @@ data "netbox_circuit_group_assignment" "example" {
   id = "456"
 }
 
-output "assignment_circuit" {
-  value = data.netbox_circuit_group_assignment.example.circuit_cid
+# The assigned object: a circuits.circuit or circuits.virtualcircuit
+output "assignment_member_type" {
+  value = data.netbox_circuit_group_assignment.example.member_type
+}
+
+output "assignment_member_id" {
+  value = data.netbox_circuit_group_assignment.example.member_id
 }
 
 output "assignment_group" {
-  value = data.netbox_circuit_group_assignment.example.group
+  value = data.netbox_circuit_group_assignment.example.group_name
 }
 
 output "assignment_priority" {
   value = data.netbox_circuit_group_assignment.example.priority
-}
-
-# Access all custom fields
-output "assignment_custom_fields" {
-  value       = data.netbox_circuit_group_assignment.example.custom_fields
-  description = "All custom fields defined in NetBox for this circuit group assignment"
-}
-
-# Access specific custom field by name
-output "assignment_failover_mode" {
-  value       = try([for cf in data.netbox_circuit_group_assignment.example.custom_fields : cf.value if cf.name == "failover_mode"][0], null)
-  description = "Example: accessing a select custom field for failover mode"
-}
-
-output "assignment_is_active" {
-  value       = try([for cf in data.netbox_circuit_group_assignment.example.custom_fields : cf.value if cf.name == "is_active"][0], null)
-  description = "Example: accessing a boolean custom field for active status"
 }
 ```
 
@@ -56,11 +44,13 @@ output "assignment_is_active" {
 
 ### Read-Only
 
-- `circuit_cid` (String) Circuit ID (CID) of the circuit.
-- `circuit_id` (String) ID of the circuit.
+- `circuit_cid` (String, Deprecated) Circuit ID (CID) of the circuit; null if the member is a virtual circuit. **Deprecated:** look the circuit up by `member_id` with the `netbox_circuit` data source instead.
+- `circuit_id` (String, Deprecated) ID of the circuit; null if the member is a virtual circuit. **Deprecated:** use `member_type` and `member_id` instead.
 - `display_name` (String) The display name of the circuit group assignment.
 - `group_id` (String) ID of the circuit group.
 - `group_name` (String) Name of the circuit group.
+- `member_id` (Number) The ID of the assigned circuit or virtual circuit. Requires NetBox 4.2 or later.
+- `member_type` (String) The type of the assigned object: `circuits.circuit` or `circuits.virtualcircuit`. Requires NetBox 4.2 or later.
 - `priority` (String) Priority value (primary, secondary, tertiary, inactive).
 - `priority_name` (String) Display name for the priority.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))

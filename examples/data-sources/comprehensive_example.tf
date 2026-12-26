@@ -20,10 +20,7 @@ resource "netbox_site_group" "global" {
   description = "Top-level site group for all infrastructure"
 
   tags = [
-    {
-      name = "global"
-      slug = "global"
-    }
+    "global",
   ]
 }
 
@@ -34,10 +31,7 @@ resource "netbox_site_group" "regional" {
   description = "North American sites"
 
   tags = [
-    {
-      name = "region"
-      slug = "region"
-    }
+    "region",
   ]
 }
 
@@ -48,10 +42,7 @@ resource "netbox_site_group" "country" {
   description = "United States sites"
 
   tags = [
-    {
-      name = "country"
-      slug = "country"
-    }
+    "country",
   ]
 }
 
@@ -65,10 +56,7 @@ resource "netbox_site" "headquarters" {
   facility    = "HQ Building"
 
   tags = [
-    {
-      name = "headquarters"
-      slug = "headquarters"
-    }
+    "headquarters",
   ]
 }
 
@@ -81,14 +69,8 @@ resource "netbox_site" "datacenter" {
   facility    = "DC-01"
 
   tags = [
-    {
-      name = "datacenter"
-      slug = "datacenter"
-    },
-    {
-      name = "production"
-      slug = "production"
-    }
+    "datacenter",
+    "production",
   ]
 }
 

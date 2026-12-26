@@ -1,9 +1,9 @@
 resource "netbox_ike_proposal" "test" {
   name                     = "Test IKE Proposal"
-  authentication_method    = "pre-shared-keys"
+  authentication_method    = "preshared-keys"
   encryption_algorithm     = "aes-256-cbc"
-  authentication_algorithm = "sha-256"
-  group                    = "group-14"
+  authentication_algorithm = "hmac-sha256"
+  group                    = 14
 }
 
 import {

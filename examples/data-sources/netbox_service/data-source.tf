@@ -5,14 +5,16 @@ data "netbox_service" "by_id" {
 
 # Look up service by name and device
 data "netbox_service" "by_name_and_device" {
-  name   = "http"
-  device = "1"
+  name               = "http"
+  parent_object_type = "dcim.device"
+  parent_object_id   = 1
 }
 
 # Look up service by name and virtual machine
 data "netbox_service" "by_name_and_vm" {
-  name            = "ssh"
-  virtual_machine = "1"
+  name               = "ssh"
+  parent_object_type = "virtualization.virtualmachine"
+  parent_object_id   = 1
 }
 
 # Use service data in other resources

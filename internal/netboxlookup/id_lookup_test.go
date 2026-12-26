@@ -36,7 +36,8 @@ func TestLookupProviderNetwork(t *testing.T) {
 		value, uri, body string
 		want             int64 // 0 means an error
 	}{
-		"by ID":           {"3000000000", "/api/circuits/provider-networks/3000000000/", `{"id": 3000000000, "name": "n"}`, 3000000000},
+		"by ID":           {"2147483647", "/api/circuits/provider-networks/2147483647/", `{"id": 2147483647, "name": "n"}`, 2147483647},
+		"large number":    {"3000000000", "/api/circuits/provider-networks/?name=3000000000", `{"count": 1, "results": [{"id": 7, "name": "3000000000"}]}`, 7},
 		"by name":         {"net", "/api/circuits/provider-networks/?name=net", `{"count": 1, "results": [{"id": 7, "name": "net"}]}`, 7},
 		"starts as an ID": {"1st-net", "/api/circuits/provider-networks/?name=1st-net", `{"count": 1, "results": [{"id": 8, "name": "1st-net"}]}`, 8},
 		"no match":        {"net", "/api/circuits/provider-networks/?name=net", `{"count": 0, "results": []}`, 0},

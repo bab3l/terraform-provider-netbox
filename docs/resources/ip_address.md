@@ -28,14 +28,17 @@ resource "netbox_ip_address" "test_v4" {
   custom_fields = [
     {
       name  = "owner_team"
+      type  = "text"
       value = "web-ops"
     },
     {
       name  = "purpose"
+      type  = "text"
       value = "load-balancer-vip"
     },
     {
       name  = "monitoring_enabled"
+      type  = "boolean"
       value = "true"
     }
   ]
@@ -55,6 +58,7 @@ resource "netbox_ip_address" "test_v6" {
   custom_fields = [
     {
       name  = "ipv6_deployment_phase"
+      type  = "text"
       value = "production"
     }
   ]
@@ -80,10 +84,12 @@ resource "netbox_ip_address" "test_vrf" {
   custom_fields = [
     {
       name  = "gateway_role"
+      type  = "text"
       value = "default"
     },
     {
       name  = "vrf_priority"
+      type  = "text"
       value = "high"
     }
   ]
@@ -174,9 +180,9 @@ resource "netbox_ip_address" "assigned_vm" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_ip_address.test_v4
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "owner_team:text",
       "purpose:text",
@@ -188,9 +194,9 @@ import {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_ip_address.test_v6
-  id = "124"
 
   identity = {
+    id = "124"
     custom_fields = [
       "ipv6_deployment_phase:text",
     ]
@@ -200,9 +206,9 @@ import {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_ip_address.test_vrf
-  id = "125"
 
   identity = {
+    id = "125"
     custom_fields = [
       "gateway_role:text",
       "vrf_priority:text",

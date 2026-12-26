@@ -40,18 +40,22 @@ resource "netbox_rack" "test" {
   custom_fields = [
     {
       name  = "power_circuit_a"
+      type  = "text"
       value = "PDU-A-001"
     },
     {
       name  = "power_circuit_b"
+      type  = "text"
       value = "PDU-B-001"
     },
     {
       name  = "max_power_draw_watts"
+      type  = "integer"
       value = "5000"
     },
     {
       name  = "cooling_zone"
+      type  = "text"
       value = "hot-aisle-1"
     }
   ]
@@ -65,9 +69,9 @@ resource "netbox_rack" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_rack.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "power_circuit_a:text",
       "power_circuit_b:text",

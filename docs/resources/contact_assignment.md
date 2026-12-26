@@ -53,26 +53,28 @@ resource "netbox_contact_role" "test" {
 }
 
 resource "netbox_contact_assignment" "test" {
-  content_type = "dcim.device"
-  object_id    = netbox_device.test.id
-  contact      = netbox_contact.test.id
-  role         = netbox_contact_role.test.id
-  priority     = "primary"
-  description  = "Primary contact for device support"
+  object_type = "dcim.device"
+  object_id   = netbox_device.test.id
+  contact_id  = netbox_contact.test.id
+  role_id     = netbox_contact_role.test.id
+  priority    = "primary"
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
   custom_fields = [
     {
       name  = "notification_method"
+      type  = "text"
       value = "email"
     },
     {
       name  = "availability_hours"
+      type  = "text"
       value = "24x7"
     },
     {
       name  = "escalation_level"
+      type  = "integer"
       value = "1"
     }
   ]
@@ -86,9 +88,9 @@ resource "netbox_contact_assignment" "test" {
 # Optional: seed owned custom fields during import
 import {
   to = netbox_contact_assignment.test
-  id = "123"
 
   identity = {
+    id = "123"
     custom_fields = [
       "notification_method:text",
       "availability_hours:text",

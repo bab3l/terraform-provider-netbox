@@ -57,8 +57,8 @@ func TestRecordedScopes(t *testing.T) {
 						res = resources.NewClusterResource().(*resources.ClusterResource)
 						ds = datasources.NewClusterDataSource().(*datasources.ClusterDataSource)
 					}
-					state := readResource(t, res, client, resourceID)
-					data := readDataSource(t, ds, client, resourceID)
+					state := readResourceByID(t, res, client, resourceID)
+					data := readDataSourceByID(t, ds, client, resourceID)
 
 					for name, s := range map[string]tfsdk.State{"resource": state, "data source": data} {
 						if got := attribute(t, s, "scope_type"); got.ValueString() != scopeType {
@@ -97,7 +97,7 @@ func attribute(t *testing.T, s tfsdk.State, name string) types.String {
 	return v
 }
 
-func readResource(t *testing.T, r resource.ResourceWithConfigure, client any, id string) tfsdk.State {
+func readResourceByID(t *testing.T, r resource.ResourceWithConfigure, client any, id string) tfsdk.State {
 	t.Helper()
 	ctx := context.Background()
 	var sch resource.SchemaResponse
@@ -114,7 +114,7 @@ func readResource(t *testing.T, r resource.ResourceWithConfigure, client any, id
 	return resp.State
 }
 
-func readDataSource(t *testing.T, d datasource.DataSourceWithConfigure, client any, id string) tfsdk.State {
+func readDataSourceByID(t *testing.T, d datasource.DataSourceWithConfigure, client any, id string) tfsdk.State {
 	t.Helper()
 	ctx := context.Background()
 	var sch datasource.SchemaResponse
@@ -166,7 +166,7 @@ func TestUpgradeSiteFrom01(t *testing.T) {
 			}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				if r.URL.Path == "/api/status/" {
+				if r.URL.Path == statusPath {
 					_, _ = w.Write([]byte(`{"netbox-version":"` + series + `.8"}`))
 					return
 				}
