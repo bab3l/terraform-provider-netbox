@@ -40,7 +40,7 @@ type PrefixDataSourceModel struct {
 	Site         types.String `tfsdk:"site"`
 	SiteID       types.Int64  `tfsdk:"site_id"`
 	ScopeType    types.String `tfsdk:"scope_type"`
-	ScopeID      types.String `tfsdk:"scope_id"`
+	ScopeID      types.Int64  `tfsdk:"scope_id"`
 	VRF          types.String `tfsdk:"vrf"`
 	VRFID        types.Int64  `tfsdk:"vrf_id"`
 	Tenant       types.String `tfsdk:"tenant"`
@@ -89,7 +89,7 @@ func (d *PrefixDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				MarkdownDescription: "The type of object this prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},
-			"scope_id": schema.StringAttribute{
+			"scope_id": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the object this prefix is scoped to. Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},

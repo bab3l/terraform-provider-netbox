@@ -64,15 +64,18 @@ func TestRecordedScopes(t *testing.T) {
 						if got := attribute(t, s, "scope_type"); got.ValueString() != scopeType {
 							t.Errorf("%s scope_type = %s, want %s", name, got, scopeType)
 						}
-						id := attribute(t, s, "scope_id")
-						if id.ValueString() == "" {
+						var id types.Int64
+						if diags := s.GetAttribute(context.Background(), path.Root("scope_id"), &id); diags.HasError() {
+							t.Fatal(diags)
+						}
+						if id.ValueInt64() == 0 {
 							t.Errorf("%s scope_id = %s, want an ID", name, id)
 						}
 						site := attribute(t, s, "site")
 						if site.IsNull() != (scope != "site") {
 							t.Errorf("%s site = %s with a %s scope", name, site, scopeType)
 						}
-						if name == "resource" && scope == "site" && !site.Equal(id) {
+						if name == "resource" && scope == "site" && site.ValueString() != id.String() {
 							t.Errorf("resource site = %s, want the ID %s", site, id)
 						}
 					}

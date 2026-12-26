@@ -222,11 +222,12 @@ func TestAccScope_validation(t *testing.T) {
 	var steps []resource.TestStep
 	for _, kind := range []string{"prefix", "cluster"} {
 		for _, invalid := range []struct{ scope, err string }{
-			{"  site = \"dc1\"\n  scope_type = \"dcim.site\"\n  scope_id = \"1\"", `Invalid Attribute Combination`},
+			{"  site = \"dc1\"\n  scope_type = \"dcim.site\"\n  scope_id = 1", `Invalid Attribute Combination`},
 			{"  scope_type = \"dcim.site\"", `Invalid Attribute Combination`},
-			{"  scope_id = \"1\"", `Invalid Attribute Combination`},
-			{"  scope_type = \"dcim.rack\"\n  scope_id = \"1\"", `Invalid Attribute Value Match`},
-			{"  scope_type = \"dcim.site\"\n  scope_id = \"dc1\"", `must be a numeric ID`},
+			{"  scope_id = 1", `Invalid Attribute Combination`},
+			{"  scope_type = \"dcim.rack\"\n  scope_id = 1", `Invalid Attribute Value Match`},
+			{"  scope_type = \"dcim.site\"\n  scope_id = \"dc1\"", `a number is required`},
+			{"  scope_type = \"dcim.site\"\n  scope_id = 0", `must be at least 1`},
 		} {
 			steps = append(steps, resource.TestStep{
 				Config:      fixture.resources[kind].config(invalid.scope),

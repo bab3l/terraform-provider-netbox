@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion/netboxversiontest"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -29,6 +31,22 @@ func str(s string) types.String {
 	return types.StringValue(s)
 }
 
+// num is str for a number.
+func num(t *testing.T, s string) types.Int64 {
+	t.Helper()
+	switch v := str(s); {
+	case v.IsNull():
+		return types.Int64Null()
+	case v.IsUnknown():
+		return types.Int64Unknown()
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return types.Int64Value(n)
+}
+
 // model parses "site scope_type scope_id", each as str does.
 func model(t *testing.T, s string) Model {
 	t.Helper()
@@ -36,7 +54,7 @@ func model(t *testing.T, s string) Model {
 	if len(f) != 3 {
 		t.Fatalf("want three fields: %q", s)
 	}
-	return Model{Site: str(f[0]), ScopeType: str(f[1]), ScopeID: str(f[2])}
+	return Model{Site: str(f[0]), ScopeType: str(f[1]), ScopeID: num(t, f[2])}
 }
 
 func TestModifyPlan(t *testing.T) {
@@ -77,7 +95,7 @@ func TestModifyPlan(t *testing.T) {
 	objectType := sch.Type().TerraformType(context.Background())
 	raw := func(m Model) tftypes.Value {
 		values := map[string]tftypes.Value{}
-		for name, v := range map[string]types.String{attrSite: m.Site, attrType: m.ScopeType, attrID: m.ScopeID} {
+		for name, v := range map[string]attr.Value{attrSite: m.Site, attrType: m.ScopeType, attrID: m.ScopeID} {
 			tv, err := v.ToTerraformValue(context.Background())
 			if err != nil {
 				t.Fatal(err)
@@ -96,10 +114,14 @@ func TestModifyPlan(t *testing.T) {
 			if tt.prior != "" {
 				p := model(t, tt.prior)
 				prior = raw(p)
-				for _, f := range [][2]*types.String{{&plan.Site, &p.Site}, {&plan.ScopeType, &p.ScopeType}, {&plan.ScopeID, &p.ScopeID}} {
-					if f[0].IsNull() {
-						*f[0] = *f[1]
-					}
+				if plan.Site.IsNull() {
+					plan.Site = p.Site
+				}
+				if plan.ScopeType.IsNull() {
+					plan.ScopeType = p.ScopeType
+				}
+				if plan.ScopeID.IsNull() {
+					plan.ScopeID = p.ScopeID
 				}
 			}
 			if tt.plan != "" {
@@ -171,7 +193,6 @@ func TestApply(t *testing.T) {
 		"site before 4.2":        {version: "4.1", planned: "dc1 dcim.site ?", wantErr: "Requires NetBox 4.2 or later"},
 		"scope before 4.2":       {version: "4.1", planned: "- dcim.region 7", wantErr: "Requires NetBox 4.2 or later"},
 		"type only":              {version: "4.2", planned: "- dcim.region -", wantErr: "Incomplete Scope"},
-		"invalid ID":             {version: "4.2", planned: "- dcim.region x", wantErr: "Invalid Scope ID"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

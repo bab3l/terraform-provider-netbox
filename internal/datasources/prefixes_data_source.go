@@ -38,7 +38,7 @@ type prefixQueryResultModel struct {
 	ID        types.String `tfsdk:"id"`
 	Prefix    types.String `tfsdk:"prefix"`
 	ScopeType types.String `tfsdk:"scope_type"`
-	ScopeID   types.String `tfsdk:"scope_id"`
+	ScopeID   types.Int64  `tfsdk:"scope_id"`
 }
 
 func prefixQueryResultObjectType() attr.Type {
@@ -47,7 +47,7 @@ func prefixQueryResultObjectType() attr.Type {
 			"id":         types.StringType,
 			"prefix":     types.StringType,
 			"scope_type": types.StringType,
-			"scope_id":   types.StringType,
+			"scope_id":   types.Int64Type,
 		},
 	}
 }
@@ -87,7 +87,7 @@ func (d *PrefixesDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 							MarkdownDescription: "The type of object the prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
 							Computed:            true,
 						},
-						"scope_id": schema.StringAttribute{
+						"scope_id": schema.Int64Attribute{
 							MarkdownDescription: "The ID of the object the prefix is scoped to. Requires NetBox 4.2 or later.",
 							Computed:            true,
 						},

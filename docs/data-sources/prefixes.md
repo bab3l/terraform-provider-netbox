@@ -86,5 +86,5 @@ Read-Only:
 
 - `id` (String) Prefix ID.
 - `prefix` (String) Prefix in CIDR notation (e.g. 192.0.2.0/24).
-- `scope_id` (String) The ID of the object the prefix is scoped to. Requires NetBox 4.2 or later.
+- `scope_id` (Number) The ID of the object the prefix is scoped to. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object the prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.

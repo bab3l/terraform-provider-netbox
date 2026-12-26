@@ -87,7 +87,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the cluster.
 - `group` (String) The name or ID of the cluster group this cluster belongs to.
-- `scope_id` (String) The numeric ID of the region, site group, site or location this cluster is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
+- `scope_id` (Number) The ID of the region, site group, site or location this cluster is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this cluster is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.
 - `site` (String, Deprecated) ID, name or slug of the site this cluster is assigned to. **Deprecated:** use `scope_type = "dcim.site"` with `scope_id` instead; `site` will be removed in version 0.3. Conflicts with `scope_type` and `scope_id`. When the scope is not a site, this is null.
 - `status` (String) The status of the cluster. Valid values are: `planned`, `staging`, `active`, `decommissioning`, `offline`. Defaults to `active`.

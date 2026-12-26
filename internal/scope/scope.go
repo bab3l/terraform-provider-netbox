@@ -17,13 +17,13 @@ package scope
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"strconv"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -53,7 +53,7 @@ const SiteDeprecation = "NetBox 4.2 replaced site with scope_type and scope_id. 
 type Model struct {
 	Site      types.String `tfsdk:"site"`
 	ScopeType types.String `tfsdk:"scope_type"`
-	ScopeID   types.String `tfsdk:"scope_id"`
+	ScopeID   types.Int64  `tfsdk:"scope_id"`
 }
 
 // ResourceAttributes returns the schema of Model's attributes. object is the
@@ -78,13 +78,13 @@ func ResourceAttributes(object string) map[string]schema.Attribute {
 				stringvalidator.AlsoRequires(path.MatchRoot(attrID)),
 			},
 		},
-		attrID: schema.StringAttribute{
-			MarkdownDescription: fmt.Sprintf("The numeric ID of the region, site group, site or location this %s is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.", object),
+		attrID: schema.Int64Attribute{
+			MarkdownDescription: fmt.Sprintf("The ID of the region, site group, site or location this %s is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.", object),
 			Optional:            true,
 			Computed:            true,
-			Validators: []validator.String{
-				stringvalidator.RegexMatches(regexp.MustCompile(`^[1-9][0-9]*$`), "must be a numeric ID"),
-				stringvalidator.AlsoRequires(path.MatchRoot(attrType)),
+			Validators: []validator.Int64{
+				int64validator.AtLeast(1),
+				int64validator.AlsoRequires(path.MatchRoot(attrType)),
 			},
 		},
 	}
@@ -128,9 +128,9 @@ func planModel(config, prior, plan Model) Model {
 		switch {
 		case config.Site.IsUnknown():
 			// It may turn out to be null, so not even the type is known.
-			planned.ScopeType, planned.ScopeID = types.StringUnknown(), types.StringUnknown()
+			planned.ScopeType, planned.ScopeID = types.StringUnknown(), types.Int64Unknown()
 		case !config.Site.Equal(prior.Site):
-			planned.ScopeType, planned.ScopeID = types.StringValue(typeSite), types.StringUnknown()
+			planned.ScopeType, planned.ScopeID = types.StringValue(typeSite), types.Int64Unknown()
 		case prior.ScopeType.IsNull():
 			// State written by provider 0.1 and not refreshed since. The
 			// framework kept the nulls if nothing else changes, which avoids an
@@ -152,13 +152,15 @@ func planModel(config, prior, plan Model) Model {
 			// Keeps the way the site was written, so that switching from site to
 			// scope_type and scope_id plans no change.
 			planned.Site = prior.Site
+		case config.ScopeID.IsUnknown():
+			planned.Site = types.StringUnknown()
 		default:
-			planned.Site = config.ScopeID // may be unknown
+			planned.Site = types.StringValue(strconv.FormatInt(config.ScopeID.ValueInt64(), 10))
 		}
 		return planned
 
 	default:
-		return Model{Site: types.StringNull(), ScopeType: types.StringNull(), ScopeID: types.StringNull()}
+		return Model{Site: types.StringNull(), ScopeType: types.StringNull(), ScopeID: types.Int64Null()}
 	}
 }
 
@@ -179,13 +181,8 @@ func (m *Model) ApplyScope(ctx context.Context, client *netbox.APIClient, req re
 		if !netboxversion.Require(client, netboxversion.Scopes, path.Root(attrType), diags) {
 			return
 		}
-		id, err := utils.ParseID(m.ScopeID.ValueString())
-		if err != nil {
-			diags.AddAttributeError(path.Root(attrID), "Invalid Scope ID", fmt.Sprintf("scope_id must be a number, got: %s", m.ScopeID.ValueString()))
-			return
-		}
 		req.SetScopeType(m.ScopeType.ValueString())
-		req.SetScopeId(id)
+		req.SetScopeId(m.ScopeID.ValueInt64())
 
 	case utils.IsSet(m.Site):
 		// ModifyPlan leaves scope_id unknown when the site has to be looked up.
@@ -222,7 +219,7 @@ func (m *Model) ReadScope(object Object) {
 	if current.IsUnknown() {
 		current = types.StringNull()
 	}
-	m.Site = utils.UpdateReferenceAttribute(current, s.object.GetName(), s.object.GetSlug(), s.id)
+	m.Site = utils.UpdateReferenceAttribute(current, s.object.GetName(), s.object.GetSlug(), s.ID.ValueInt64())
 }
 
 // Object is a NetBox response object that has a scope.
@@ -234,9 +231,9 @@ type Object interface {
 
 // Scope is the scope of a NetBox object. Type and ID are null if it has none.
 type Scope struct {
-	Type, ID types.String
+	Type types.String
+	ID   types.Int64
 
-	id     int64
 	object *utils.LegacyObject
 }
 
@@ -245,7 +242,7 @@ func Of(object Object) Scope {
 	scopeType := object.GetScopeType()
 	id, _ := object.GetScopeIdOk()
 	if scopeType == "" || id == nil {
-		return Scope{Type: types.StringNull(), ID: types.StringNull()}
+		return Scope{Type: types.StringNull(), ID: types.Int64Null()}
 	}
 	related := utils.GetLegacyObject(map[string]interface{}{"scope": object.GetScope()}, "scope")
 	if related == nil {
@@ -253,8 +250,7 @@ func Of(object Object) Scope {
 	}
 	return Scope{
 		Type:   types.StringValue(scopeType),
-		ID:     types.StringValue(strconv.FormatInt(*id, 10)),
-		id:     *id,
+		ID:     types.Int64Value(*id),
 		object: related,
 	}
 }
@@ -275,5 +271,5 @@ func (s Scope) SiteID() types.Int64 {
 	if !s.isSite() {
 		return types.Int64Null()
 	}
-	return types.Int64Value(s.id)
+	return s.ID
 }

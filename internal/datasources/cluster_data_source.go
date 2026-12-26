@@ -40,7 +40,7 @@ type ClusterDataSourceModel struct {
 	Tenant       types.String `tfsdk:"tenant"`
 	Site         types.String `tfsdk:"site"`
 	ScopeType    types.String `tfsdk:"scope_type"`
-	ScopeID      types.String `tfsdk:"scope_id"`
+	ScopeID      types.Int64  `tfsdk:"scope_id"`
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	DisplayName  types.String `tfsdk:"display_name"`
@@ -73,7 +73,7 @@ func (d *ClusterDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 				MarkdownDescription: "The type of object this cluster is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},
-			"scope_id": schema.StringAttribute{
+			"scope_id": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the object this cluster is scoped to. Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},
