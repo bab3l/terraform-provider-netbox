@@ -16,7 +16,7 @@ V2_TOKEN = f"nbt_{KEY}.{SECRET}"
 @pytest.fixture
 def netbox(monkeypatch):
     """A fake NetBox: set its version and the last use of its v2 token."""
-    state = {"version": "4.7.8", "last_used": None, "created": 0}
+    state = {"version": "4.7.8", "last_used": None, "created": 0, "returned": SECRET}
 
     def call(method, path, body=None):
         token = {"id": 7, "version": 2, "key": KEY, "created": "10:00", "last_used": state["last_used"]}
@@ -27,7 +27,8 @@ def netbox(monkeypatch):
         if method == "POST":
             assert (path, body["user"], body["version"]) == ("/api/users/tokens/", 3, 2)
             state["created"] += 1
-            return {**token, "token": SECRET}
+            state["sent"] = body["token"]
+            return {**token, "token": state["returned"]}
         return {"results": [{**token, "version": 1, "key": None}, token]}
 
     monkeypatch.setattr(api_token, "call", call)
@@ -41,6 +42,12 @@ def test_new_v2_token(netbox, capsys, version):
     assert netbox["created"] == 1
     output = "".join(capsys.readouterr())
     assert "v2" in output and KEY not in output and SECRET not in output
+
+
+def test_new_v2_token_that_netbox_does_not_return(netbox):
+    netbox.update(version="4.5.10", returned=None)
+    assert api_token.create() == f"nbt_{KEY}.{netbox['sent']}"
+    assert len(netbox["sent"]) == 40
 
 
 @pytest.mark.parametrize("version", ["4.2.9", "4.4.10"])

@@ -16,6 +16,7 @@ the token to stdout; messages go to stderr and never contain a token:
 import argparse
 import json
 import os
+import secrets
 import sys
 import urllib.error
 import urllib.request
@@ -58,11 +59,14 @@ def create():
         log(f"NetBox {version}: using the v1 development token")
         return DEV_TOKEN
     user = call("GET", "/api/authentication-check/")["id"]
-    created = call("POST", "/api/users/tokens/", {"user": user, "version": 2, "description": "acceptance tests"})
-    if created.get("version") != 2 or not created.get("key") or not created.get("token"):
+    # NetBox 4.5.10 takes our secret but doesn't return it. 4.7.8 ignores ours,
+    # and returns the one it generated.
+    secret = secrets.token_hex(20)
+    created = call("POST", "/api/users/tokens/", {"user": user, "version": 2, "token": secret, "description": "acceptance tests"})
+    if created.get("version") != 2 or not created.get("key"):
         raise SystemExit(f"NetBox {version} did not return a v2 token")
     log(f"NetBox {version}: created a v2 token (ID {created['id']})")
-    return f"{V2_PREFIX}{created['key']}.{created['token']}"
+    return f"{V2_PREFIX}{created['key']}.{created.get('token') or secret}"
 
 
 def check(token):

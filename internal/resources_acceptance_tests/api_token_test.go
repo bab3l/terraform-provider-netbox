@@ -7,6 +7,7 @@ import (
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
 	"github.com/hashicorp/terraform-plugin-testing/config"
+	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -30,8 +31,11 @@ func TestAccAPIToken_versions(t *testing.T) {
 		t.Run(fmt.Sprintf("v%d", version), func(t *testing.T) {
 			t.Parallel()
 
+			// NetBox 4.5.10 takes our secret but doesn't return it. 4.7.8
+			// ignores ours, and returns the one it generated.
+			token := acctest.RandStringFromCharSet(40, acctest.CharSetAlphaNum)
 			_, created, err := netboxAPI(http.MethodPost, "users/tokens/", map[string]any{
-				"user": user["id"], "version": version, "description": t.Name(),
+				"user": user["id"], "version": version, "token": token, "description": t.Name(),
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -42,9 +46,8 @@ func TestAccAPIToken_versions(t *testing.T) {
 					t.Errorf("failed to delete the test's token: %v", err)
 				}
 			})
-			token, _ := created["token"].(string)
-			if token == "" {
-				t.Fatal("NetBox did not return the new token")
+			if returned, _ := created["token"].(string); returned != "" {
+				token = returned
 			}
 			if version == 2 {
 				token = fmt.Sprintf("nbt_%s.%s", created["key"], token)
