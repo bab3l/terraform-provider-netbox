@@ -13,11 +13,11 @@ Manages a custom field in NetBox. Custom fields allow extending NetBox objects w
 
 ```terraform
 resource "netbox_custom_field" "test" {
-  name          = "test_field"
-  content_types = ["dcim.device"]
-  type          = "text"
-  label         = "Test Field"
-  required      = false
+  name         = "test_field"
+  object_types = ["dcim.device"]
+  type         = "text"
+  label        = "Test Field"
+  required     = false
 }
 
 import {

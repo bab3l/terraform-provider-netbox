@@ -1,3 +1,31 @@
+resource "netbox_site" "example" {
+  name = "Example Site"
+  slug = "example-site"
+}
+
+resource "netbox_manufacturer" "example" {
+  name = "Example Manufacturer"
+  slug = "example-manufacturer"
+}
+
+resource "netbox_device_type" "example" {
+  manufacturer = netbox_manufacturer.example.id
+  model        = "Example Model"
+  slug         = "example-model"
+}
+
+resource "netbox_device_role" "example" {
+  name = "Example Role"
+  slug = "example-role"
+}
+
+resource "netbox_device" "example" {
+  name        = "example-device"
+  device_type = netbox_device_type.example.id
+  role        = netbox_device_role.example.id
+  site        = netbox_site.example.id
+}
+
 resource "netbox_interface" "eth0" {
   device = netbox_device.example.id
   name   = "eth0"
@@ -30,6 +58,21 @@ resource "netbox_mac_address" "eth0" {
 resource "netbox_interface_primary_mac_address" "eth0" {
   interface           = netbox_interface.eth0.id
   primary_mac_address = netbox_mac_address.eth0.id
+}
+
+resource "netbox_cluster_type" "example" {
+  name = "Example Cluster Type"
+  slug = "example-cluster-type"
+}
+
+resource "netbox_cluster" "example" {
+  name = "Example Cluster"
+  type = netbox_cluster_type.example.id
+}
+
+resource "netbox_virtual_machine" "example" {
+  name    = "example-vm"
+  cluster = netbox_cluster.example.id
 }
 
 # MAC address assigned to a VM interface

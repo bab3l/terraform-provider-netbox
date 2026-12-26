@@ -18,7 +18,7 @@ resource "netbox_cluster_type" "test" {
     },
     {
       name  = "default_overcommit_ratio"
-      type  = "text"
+      type  = "decimal"
       value = "2.0"
     }
   ]
@@ -38,7 +38,7 @@ import {
     custom_fields = [
       "platform_vendor:text",
       "platform_type:text",
-      "default_overcommit_ratio:text",
+      "default_overcommit_ratio:decimal",
     ]
   }
 }

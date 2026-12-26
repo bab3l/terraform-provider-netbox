@@ -110,7 +110,7 @@ resource "netbox_cable" "fiber" {
     },
     {
       name  = "attenuation_db"
-      type  = "text"
+      type  = "decimal"
       value = "0.35"
     }
   ]
@@ -144,7 +144,7 @@ import {
     custom_fields = [
       "cable_vendor:text",
       "fiber_strand_count:integer",
-      "attenuation_db:text",
+      "attenuation_db:decimal",
     ]
   }
 }

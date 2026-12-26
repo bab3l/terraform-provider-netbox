@@ -46,9 +46,9 @@ output "front_port_template_type" {
   description = "The port type (e.g., 1000base-t, sfp-plus)"
 }
 
-output "front_port_template_connector" {
-  value       = data.netbox_front_port_template.by_device_type.connector
-  description = "The connector type (e.g., RJ45, SFP)"
+output "front_port_template_rear_ports" {
+  value       = data.netbox_front_port_template.by_device_type.rear_ports
+  description = "The rear port template positions this template maps to"
 }
 
 output "front_port_template_color" {
