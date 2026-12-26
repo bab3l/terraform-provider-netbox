@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -79,11 +80,11 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 			"slug":         nbschema.SlugAttribute("rack type"),
 			"description":  nbschema.DescriptionAttribute("rack type"),
 			"form_factor": schema.StringAttribute{
-				MarkdownDescription: "Form factor of the rack type. Valid values include: 2-post-frame, 4-post-frame, 4-post-cabinet, wall-frame, wall-frame-vertical, wall-cabinet, wall-cabinet-vertical.",
+				MarkdownDescription: "Form factor of the rack type. Valid values: " + choices.List(netbox.AllowedRackTypeFormFactorValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"width": schema.Int64Attribute{
-				MarkdownDescription: "Rail-to-rail width in inches. Common values: 10, 19, 21, 23.",
+				MarkdownDescription: "Rail-to-rail width in inches. Valid values: " + choices.List(netbox.AllowedRackTypeWidthValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -111,7 +112,7 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 				Optional:            true,
 			},
 			"outer_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for outer dimensions. Valid values: mm (millimeters), in (inches).",
+				MarkdownDescription: "Unit for outer dimensions. Valid values: " + choices.List(netbox.AllowedRackTypeOuterUnitValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"weight": schema.Float64Attribute{
@@ -123,7 +124,7 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 				Optional:            true,
 			},
 			"weight_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for weight. Valid values: kg (kilograms), g (grams), lb (pounds), oz (ounces).",
+				MarkdownDescription: "Unit for weight. Valid values: " + choices.List(netbox.AllowedRackTypeWeightUnitValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"mounting_depth": schema.Int64Attribute{

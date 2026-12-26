@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -60,7 +61,7 @@ func (d *CableTerminationDataSource) Schema(ctx context.Context, req datasource.
 				Computed:            true,
 			},
 			"cable_end": schema.StringAttribute{
-				MarkdownDescription: "Which end of the cable this termination is on (A or B).",
+				MarkdownDescription: "Which end of the cable this termination is on (" + choices.List(netbox.AllowedCableTerminationCableEndValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"termination_type": schema.StringAttribute{

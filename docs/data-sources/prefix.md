@@ -92,7 +92,7 @@ output "prefix_supernet" {
 - `scope_type` (String) The type of object this prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
 - `site` (String, Deprecated) The name of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.
 - `site_id` (Number, Deprecated) The ID of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site_id` will be removed in version 0.3.
-- `status` (String) The status of the prefix (container, active, reserved, deprecated).
+- `status` (String) The status of the prefix (`container`, `active`, `reserved`, `deprecated`).
 - `tags` (List of String) The tags assigned to this prefix.
 - `tenant` (String) The name of the tenant this prefix is assigned to.
 - `tenant_id` (Number) The ID of the tenant this prefix is assigned to.

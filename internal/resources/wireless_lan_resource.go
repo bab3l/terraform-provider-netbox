@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/scope"
@@ -92,7 +93,7 @@ func (r *WirelessLANResource) Schema(ctx context.Context, req resource.SchemaReq
 				"The wireless LAN group this network belongs to (ID or slug).",
 			),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Status of the wireless LAN. Valid values: `active`, `reserved`, `disabled`, `deprecated`. Default: `active`.",
+				MarkdownDescription: "Status of the wireless LAN. Valid values: " + choices.List(netbox.AllowedWirelessLANStatusValueEnumValues) + ". Default: `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
@@ -106,11 +107,11 @@ func (r *WirelessLANResource) Schema(ctx context.Context, req resource.SchemaReq
 				"The tenant this wireless LAN belongs to (ID or slug).",
 			),
 			"auth_type": schema.StringAttribute{
-				MarkdownDescription: "Authentication type. Valid values: `open`, `wep`, `wpa-personal`, `wpa-enterprise`.",
+				MarkdownDescription: "Authentication type. Valid values: " + choices.List(netbox.AllowedWirelessLANAuthTypeValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"auth_cipher": schema.StringAttribute{
-				MarkdownDescription: "Authentication cipher. Valid values: `auto`, `tkip`, `aes`.",
+				MarkdownDescription: "Authentication cipher. Valid values: " + choices.List(netbox.AllowedWirelessLANAuthCipherValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"auth_psk": schema.StringAttribute{

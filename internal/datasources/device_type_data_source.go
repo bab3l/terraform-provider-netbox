@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -75,10 +76,10 @@ func (d *DeviceTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 			"u_height":                 nbschema.DSComputedFloat64Attribute("Height of the device type in rack units."),
 			"exclude_from_utilization": nbschema.DSComputedBoolAttribute("Whether devices of this type are excluded when calculating rack utilization."),
 			"is_full_depth":            nbschema.DSComputedBoolAttribute("Whether the device type consumes both front and rear rack faces."),
-			"subdevice_role":           nbschema.DSComputedStringAttribute("Subdevice role (parent or child)."),
+			"subdevice_role":           nbschema.DSComputedStringAttribute("Subdevice role (" + choices.List(netbox.AllowedDeviceTypeSubdeviceRoleValueEnumValues) + ")."),
 			"airflow":                  nbschema.DSComputedStringAttribute("Airflow direction for the device type."),
 			"weight":                   nbschema.DSComputedFloat64Attribute("Weight of the device type."),
-			"weight_unit":              nbschema.DSComputedStringAttribute("Unit of weight (kg, g, lb, oz)."),
+			"weight_unit":              nbschema.DSComputedStringAttribute("Unit of weight (" + choices.List(netbox.AllowedDeviceTypeWeightUnitValueEnumValues) + ")."),
 			"description":              nbschema.DSComputedStringAttribute("Detailed description of the device type."),
 			"comments":                 nbschema.DSComputedStringAttribute("Comments about the device type (supports Markdown)."),
 			"display_name":             nbschema.DSComputedStringAttribute("The display name of the device type."),

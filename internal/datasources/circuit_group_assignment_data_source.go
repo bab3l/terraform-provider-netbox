@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -66,7 +67,7 @@ func (d *CircuitGroupAssignmentDataSource) Schema(ctx context.Context, req datas
 				DeprecationMessage:  "Look the circuit up by member_id with the netbox_circuit data source instead. circuit_cid will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
-			"priority":      nbschema.DSComputedStringAttribute("Priority value (primary, secondary, tertiary, inactive)."),
+			"priority":      nbschema.DSComputedStringAttribute("Priority value (" + choices.List(netbox.AllowedCircuitGroupAssignmentPriorityValueEnumValues) + ")."),
 			"priority_name": nbschema.DSComputedStringAttribute("Display name for the priority."),
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the circuit group assignment."),
 			"tags":          nbschema.DSTagsAttribute(),

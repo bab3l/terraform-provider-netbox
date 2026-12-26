@@ -94,8 +94,8 @@ output "wlan_is_guest" {
 
 ### Read-Only
 
-- `auth_cipher` (String) Authentication cipher (auto, tkip, aes).
-- `auth_type` (String) Authentication type (open, wep, wpa-personal, wpa-enterprise).
+- `auth_cipher` (String) Authentication cipher (`auto`, `tkip`, `aes`).
+- `auth_type` (String) Authentication type (`open`, `wep`, `wpa-personal`, `wpa-enterprise`).
 - `comments` (String) Additional comments or notes about the wireless LAN.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the wireless LAN.
@@ -103,7 +103,7 @@ output "wlan_is_guest" {
 - `group_name` (String) The name of the wireless LAN group.
 - `scope_id` (Number) The ID of the object this wireless LAN is scoped to. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this wireless LAN is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
-- `status` (String) Status of the wireless LAN (active, reserved, disabled, deprecated).
+- `status` (String) Status of the wireless LAN (`active`, `reserved`, `disabled`, `deprecated`).
 - `tags` (Set of String) Tags associated with this wireless LAN.
 - `tenant_id` (Number) The ID of the tenant this wireless LAN belongs to.
 - `tenant_name` (String) The name of the tenant this wireless LAN belongs to.

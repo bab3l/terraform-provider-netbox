@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -65,7 +66,7 @@ func (d *VirtualMachineDataSource) Schema(ctx context.Context, req datasource.Sc
 		Attributes: map[string]schema.Attribute{
 			"id":                 nbschema.DSIDAttribute("virtual machine"),
 			"name":               nbschema.DSNameAttribute("virtual machine"),
-			"status":             nbschema.DSComputedStringAttribute("The status of the virtual machine (offline, active, planned, staged, failed, decommissioning)."),
+			"status":             nbschema.DSComputedStringAttribute("The status of the virtual machine (" + choices.List(netbox.AllowedVirtualMachineStatusValueEnumValues) + ")."),
 			"site":               nbschema.DSComputedStringAttribute("The site where this virtual machine is located."),
 			"cluster":            nbschema.DSComputedStringAttribute("The cluster this virtual machine belongs to."),
 			"role":               nbschema.DSComputedStringAttribute("The device role for this virtual machine."),

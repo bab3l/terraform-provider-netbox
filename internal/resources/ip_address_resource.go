@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -82,13 +83,13 @@ func (r *IPAddressResource) Schema(ctx context.Context, req resource.SchemaReque
 			"vrf":     nbschema.ReferenceAttributeWithDiffSuppress("VRF", "ID or name of the VRF this IP address is assigned to."),
 			"tenant":  nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this IP address is assigned to."),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the IP address. Valid values are: `active`, `reserved`, `deprecated`, `dhcp`, `slaac`. Defaults to `active`.",
+				MarkdownDescription: "The status of the IP address. Valid values are: " + choices.List(netbox.AllowedIPAddressStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
 			},
 			"role": schema.StringAttribute{
-				MarkdownDescription: "The role of the IP address. Valid values are: `loopback`, `secondary`, `anycast`, `vip`, `vrrp`, `hsrp`, `glbp`, `carp`.",
+				MarkdownDescription: "The role of the IP address. Valid values are: " + choices.List(netbox.AllowedIPAddressRoleValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"assigned_object_type": schema.StringAttribute{

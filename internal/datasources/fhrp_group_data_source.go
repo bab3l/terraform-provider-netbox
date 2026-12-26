@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -60,7 +61,7 @@ func (d *FHRPGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			},
 			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The redundancy protocol (vrrp2, vrrp3, carp, clusterxl, hsrp, glbp, other). Used with group_id for lookup when ID is not provided.",
+				MarkdownDescription: "The redundancy protocol (" + choices.List(netbox.AllowedFHRPGroupProtocolValueEnumValues) + "). Used with group_id for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -70,7 +71,7 @@ func (d *FHRPGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			},
 			"auth_type": schema.StringAttribute{
-				MarkdownDescription: "Authentication type (plaintext, md5).",
+				MarkdownDescription: "Authentication type (" + choices.List(netbox.AllowedFHRPGroupAuthTypeValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{

@@ -51,7 +51,7 @@ output "assignment_priority" {
 - `group_name` (String) Name of the circuit group.
 - `member_id` (Number) The ID of the assigned circuit or virtual circuit. Requires NetBox 4.2 or later.
 - `member_type` (String) The type of the assigned object: `circuits.circuit` or `circuits.virtualcircuit`. Requires NetBox 4.2 or later.
-- `priority` (String) Priority value (primary, secondary, tertiary, inactive).
+- `priority` (String) Priority value (`primary`, `secondary`, `tertiary`, `inactive`).
 - `priority_name` (String) Display name for the priority.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 

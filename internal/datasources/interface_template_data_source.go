@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -106,7 +107,7 @@ func (d *InterfaceTemplateDataSource) Schema(ctx context.Context, req datasource
 				Computed:            true,
 			},
 			"poe_mode": schema.StringAttribute{
-				MarkdownDescription: "PoE mode (pd or pse).",
+				MarkdownDescription: "PoE mode (" + choices.List(netbox.AllowedInterfaceTemplatePoeModeValueEnumValues) + ").",
 				Computed:            true,
 			},
 			"poe_type": schema.StringAttribute{
@@ -114,7 +115,7 @@ func (d *InterfaceTemplateDataSource) Schema(ctx context.Context, req datasource
 				Computed:            true,
 			},
 			"rf_role": schema.StringAttribute{
-				MarkdownDescription: "Wireless role (ap or station).",
+				MarkdownDescription: "Wireless role (" + choices.List(netbox.AllowedInterfaceTemplateRfRoleValueEnumValues) + ").",
 				Computed:            true,
 			},
 		},

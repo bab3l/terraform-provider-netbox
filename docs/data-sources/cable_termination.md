@@ -22,7 +22,7 @@ Use this data source to get information about a cable termination in NetBox.
 ### Read-Only
 
 - `cable` (String) The ID of the cable this termination belongs to.
-- `cable_end` (String) Which end of the cable this termination is on (A or B).
+- `cable_end` (String) Which end of the cable this termination is on (`A`, `B`).
 - `termination` (String) The display name of the termination object.
 - `termination_id` (String) The ID of the object this termination connects to.
 - `termination_type` (String) The type of object this termination connects to.

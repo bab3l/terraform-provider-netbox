@@ -82,6 +82,6 @@ output "interface_template_note" {
 - `enabled` (Boolean) Whether the interface is enabled by default.
 - `label` (String) The physical label of the interface template.
 - `mgmt_only` (Boolean) Whether the interface is for management only.
-- `poe_mode` (String) PoE mode (pd or pse).
+- `poe_mode` (String) PoE mode (`pd`, `pse`).
 - `poe_type` (String) PoE type.
-- `rf_role` (String) Wireless role (ap or station).
+- `rf_role` (String) Wireless role (`ap`, `station`).

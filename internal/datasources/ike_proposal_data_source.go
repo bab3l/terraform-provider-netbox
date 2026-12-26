@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -72,15 +73,15 @@ func (d *IKEProposalDataSource) Schema(ctx context.Context, req datasource.Schem
 				Computed:            true,
 			},
 			"authentication_method": schema.StringAttribute{
-				MarkdownDescription: "The authentication method for the IKE proposal. Values: `preshared-keys`, `certificates`, `rsa-signatures`, `dsa-signatures`.",
+				MarkdownDescription: "The authentication method for the IKE proposal. Values: " + choices.List(netbox.AllowedIKEProposalAuthenticationMethodValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"encryption_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The encryption algorithm for the IKE proposal. Values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.",
+				MarkdownDescription: "The encryption algorithm for the IKE proposal. Values: " + choices.List(netbox.AllowedIKEProposalEncryptionAlgorithmValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"authentication_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`.",
+				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Values: " + choices.List(netbox.AllowedIKEProposalAuthenticationAlgorithmValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"group": schema.Int64Attribute{

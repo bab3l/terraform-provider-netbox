@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -64,7 +65,7 @@ func (d *TunnelTerminationDataSource) Schema(ctx context.Context, req datasource
 				Optional:            true,
 				Computed:            true,
 			},
-			"role": nbschema.DSComputedStringAttribute("Role of the tunnel termination (peer, hub)."),
+			"role": nbschema.DSComputedStringAttribute("Role of the tunnel termination (" + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ")."),
 			"termination_type": schema.StringAttribute{
 				MarkdownDescription: "Content type of the termination object, such as `dcim.interface` or `virtualization.vminterface`.",
 				Computed:            true,

@@ -84,7 +84,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: 'front-to-rear', 'rear-to-front', 'left-to-right', 'right-to-left', 'side-to-rear', 'passive', 'mixed'.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`.
 - `comments` (String) Additional comments or notes about the device type. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `default_platform` (String) ID or slug of the default platform for devices of this type.
@@ -92,11 +92,11 @@ import {
 - `exclude_from_utilization` (Boolean) If true, devices of this type are excluded when calculating rack utilization. Defaults to false.
 - `is_full_depth` (Boolean) If true, device consumes both front and rear rack faces. Defaults to true.
 - `part_number` (String) Discrete manufacturer part number for ordering/inventory purposes.
-- `subdevice_role` (String) Role of this device type as a subdevice. Valid values: 'parent' or 'child'. Leave empty if not a subdevice.
+- `subdevice_role` (String) Role of this device type as a subdevice. Valid values: `parent`, `child`. Leave empty if not a subdevice.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `u_height` (Number) Height of the device in rack units (U). Defaults to 1.0. Use 0 for devices that don't consume rack space.
 - `weight` (Number) Weight of the device (use with weight_unit).
-- `weight_unit` (String) Unit for weight measurement. Valid values: 'kg', 'g', 'lb', 'oz'.
+- `weight_unit` (String) Unit for weight measurement. Valid values: `kg`, `g`, `lb`, `oz`.
 
 ### Read-Only
 

@@ -96,7 +96,7 @@ import {
 ### Required
 
 - `circuit` (String) The ID or CID (circuit identifier) of the circuit this termination belongs to.
-- `term_side` (String) The termination side. Valid values are `A` or `Z`.
+- `term_side` (String) The termination side. Valid values: `A`, `Z`.
 
 ### Optional
 

@@ -66,11 +66,11 @@ output "fhrp_group_preempt" {
 
 - `group_id` (Number) The FHRP group identifier. Used with protocol for lookup when ID is not provided.
 - `id` (Number) The unique numeric ID of the FHRP group. Use for lookup when specified.
-- `protocol` (String) The redundancy protocol (vrrp2, vrrp3, carp, clusterxl, hsrp, glbp, other). Used with group_id for lookup when ID is not provided.
+- `protocol` (String) The redundancy protocol (`vrrp2`, `vrrp3`, `carp`, `clusterxl`, `hsrp`, `glbp`, `other`). Used with group_id for lookup when ID is not provided.
 
 ### Read-Only
 
-- `auth_type` (String) Authentication type (plaintext, md5).
+- `auth_type` (String) Authentication type (`plaintext`, `md5`).
 - `comments` (String) Additional comments about the FHRP group.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the FHRP group.

@@ -69,7 +69,7 @@ output "service_template_note" {
 - `description` (String) Description of the service template.
 - `display_name` (String) Display name of the service template.
 - `ports` (List of Number) List of port numbers the service template listens on.
-- `protocol` (String) Protocol used by the service template (tcp, udp, sctp).
+- `protocol` (String) Protocol used by the service template (`tcp`, `udp`, `sctp`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

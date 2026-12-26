@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -93,17 +94,17 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"exclude_from_utilization": nbschema.BoolAttributeWithDefault("If true, devices of this type are excluded when calculating rack utilization. Defaults to false.", false),
 			"is_full_depth":            nbschema.BoolAttributeWithDefault("If true, device consumes both front and rear rack faces. Defaults to true.", true),
 			"subdevice_role": schema.StringAttribute{
-				MarkdownDescription: "Role of this device type as a subdevice. Valid values: 'parent' or 'child'. Leave empty if not a subdevice.",
+				MarkdownDescription: "Role of this device type as a subdevice. Valid values: " + choices.List(netbox.AllowedDeviceTypeSubdeviceRoleValueEnumValues) + ". Leave empty if not a subdevice.",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("parent", "child", ""),
+					choices.OneOf(netbox.AllowedDeviceTypeSubdeviceRoleValueEnumValues, ""),
 				},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the device. Valid values: 'front-to-rear', 'rear-to-front', 'left-to-right', 'right-to-left', 'side-to-rear', 'passive', 'mixed'.",
+				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.List(netbox.AllowedDeviceTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("front-to-rear", "rear-to-front", "left-to-right", "right-to-left", "side-to-rear", "passive", "mixed", ""),
+					choices.OneOf(netbox.AllowedDeviceTypeAirflowValueEnumValues, ""),
 				},
 			},
 			"weight": schema.Float64Attribute{
@@ -114,10 +115,10 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				},
 			},
 			"weight_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for weight measurement. Valid values: 'kg', 'g', 'lb', 'oz'.",
+				MarkdownDescription: "Unit for weight measurement. Valid values: " + choices.List(netbox.AllowedDeviceTypeWeightUnitValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("kg", "g", "lb", "oz", ""),
+					choices.OneOf(netbox.AllowedDeviceTypeWeightUnitValueEnumValues, ""),
 				},
 			},
 			"description":   nbschema.DescriptionAttribute("device type"),

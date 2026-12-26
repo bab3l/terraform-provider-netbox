@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -83,7 +84,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Airflow direction. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `passive`, `mixed`.",
+				MarkdownDescription: "Airflow direction. Valid values: " + choices.List(netbox.AllowedModuleTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"weight": schema.Float64Attribute{
@@ -91,7 +92,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 			},
 			"weight_unit": schema.StringAttribute{
-				MarkdownDescription: "Unit for weight measurement. Valid values: `kg`, `g`, `lb`, `oz`.",
+				MarkdownDescription: "Unit for weight measurement. Valid values: " + choices.List(netbox.AllowedModuleTypeWeightUnitValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"description": schema.StringAttribute{

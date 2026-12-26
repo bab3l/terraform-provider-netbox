@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -61,7 +62,7 @@ func (d *CustomFieldChoiceSetDataSource) Schema(ctx context.Context, req datasou
 				Computed:            true,
 			},
 			"base_choices": schema.StringAttribute{
-				MarkdownDescription: "Base choice set. Values: IATA, ISO_3166, UN_LOCODE.",
+				MarkdownDescription: "Base choice set. Values: " + choices.List(netbox.AllowedCustomFieldChoiceSetBaseChoicesValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"extra_choices": schema.ListNestedAttribute{

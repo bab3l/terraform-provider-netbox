@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -83,7 +84,7 @@ func (d *DeviceDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"location":      nbschema.DSComputedStringAttribute("The location within the site. Returns the location slug."),
 			"rack":          nbschema.DSComputedStringAttribute("The rack where this device is mounted. Returns the rack name."),
 			"position":      nbschema.DSComputedFloat64Attribute("Position in the rack (in rack units from the bottom)."),
-			"face":          nbschema.DSComputedStringAttribute("Which face of the rack the device is mounted on (front or rear)."),
+			"face":          nbschema.DSComputedStringAttribute("Which face of the rack the device is mounted on (" + choices.List(netbox.AllowedDeviceFaceValueEnumValues) + ")."),
 			"latitude":      nbschema.DSComputedFloat64Attribute("GPS latitude coordinate in decimal format."),
 			"longitude":     nbschema.DSComputedFloat64Attribute("GPS longitude coordinate in decimal format."),
 			"status":        nbschema.DSComputedStringAttribute("Operational status of the device."),

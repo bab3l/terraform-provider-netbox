@@ -9,12 +9,12 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -88,7 +88,7 @@ func (r *EventRuleResource) Schema(ctx context.Context, req resource.SchemaReque
 				ElementType:         types.StringType,
 			},
 			"event_types": schema.SetAttribute{
-				MarkdownDescription: "The types of events which will trigger this rule. Valid values: `object_created`, `object_updated`, `object_deleted`, `job_started`, `job_completed`, `job_failed`, `job_errored`.",
+				MarkdownDescription: "The types of events which will trigger this rule. Valid values: " + choices.List(netbox.AllowedEventRuleEventTypesValueEnumValues) + ".",
 				Required:            true,
 				ElementType:         types.StringType,
 			},
@@ -105,10 +105,10 @@ func (r *EventRuleResource) Schema(ctx context.Context, req resource.SchemaReque
 				PlanModifiers:       []planmodifier.String{planmodifiers.IgnoreJSONFormatting()},
 			},
 			"action_type": schema.StringAttribute{
-				MarkdownDescription: "The type of action to execute. Valid values: `webhook`, `script`, `notification`.",
+				MarkdownDescription: "The type of action to execute. Valid values: " + choices.List(netbox.AllowedEventRuleActionTypeValueEnumValues) + ".",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("webhook", "script", "notification"),
+					choices.OneOf(netbox.AllowedEventRuleActionTypeValueEnumValues),
 				},
 			},
 			"action_object_type": schema.StringAttribute{

@@ -68,7 +68,7 @@ import {
 
 - `name` (String) Name of the L2VPN.
 - `slug` (String) URL-friendly identifier for the L2VPN. Must be unique and contain only lowercase letters, numbers, hyphens, and underscores.
-- `type` (String) L2VPN type. Valid values: `vpws`, `vpls`, `vxlan`, `vxlan-evpn`, `mpls-evpn`, `pbb-evpn`, `evpn-vpws`, `epl`, `evpl`, `ep-lan`, `evp-lan`, `ep-tree`, `evp-tree`.
+- `type` (String) L2VPN type. Valid values: `vpws`, `vpls`, `vxlan`, `vxlan-evpn`, `mpls-evpn`, `pbb-evpn`, `evpn-vpws`, `epl`, `evpl`, `ep-lan`, `evp-lan`, `ep-tree`, `evp-tree`, `spb`.
 
 ### Optional
 

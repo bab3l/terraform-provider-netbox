@@ -38,7 +38,7 @@ import {
 
 ### Optional
 
-- `base_choices` (String) Base choice set to inherit from. Valid values: `IATA` (Airport codes), `ISO_3166` (Country codes), `UN_LOCODE` (Location codes).
+- `base_choices` (String) Base choice set to inherit from: airport (IATA), country (ISO 3166) or location (UN/LOCODE) codes. Valid values: `IATA`, `ISO_3166`, `UN_LOCODE`.
 - `description` (String) Description of the custom field choice set.
 - `order_alphabetically` (Boolean) Whether to order choices alphabetically. Defaults to false.
 

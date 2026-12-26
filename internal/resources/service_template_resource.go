@@ -9,9 +9,9 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -76,11 +76,11 @@ func (r *ServiceTemplateResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Defaults to `tcp` if not specified.",
+				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("tcp", "udp", "sctp"),
+					choices.OneOf(netbox.AllowedServiceTemplateProtocolValueEnumValues),
 				},
 			},
 			"ports": schema.ListAttribute{

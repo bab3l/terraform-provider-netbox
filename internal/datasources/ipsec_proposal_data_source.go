@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -75,11 +76,11 @@ func (d *IPSecProposalDataSource) Schema(ctx context.Context, req datasource.Sch
 				Computed:            true,
 			},
 			"encryption_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The encryption algorithm for the IPSec proposal. Values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.",
+				MarkdownDescription: "The encryption algorithm for the IPSec proposal. Values: " + choices.List(netbox.AllowedIPSecProposalEncryptionAlgorithmValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"authentication_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The authentication algorithm (hash) for the IPSec proposal. Values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`.",
+				MarkdownDescription: "The authentication algorithm (hash) for the IPSec proposal. Values: " + choices.List(netbox.AllowedIPSecProposalAuthenticationAlgorithmValueEnumValues) + ".",
 				Computed:            true,
 			},
 			"sa_lifetime_seconds": schema.Int64Attribute{
