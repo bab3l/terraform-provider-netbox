@@ -57,6 +57,28 @@ def series_of(version):
     return ".".join(version.split("-")[0].split(".")[:2])
 
 
+def mac_address_fixtures(nb, create, name, device_id):
+    """An interface and a VM interface with a primary MAC address (NetBox 4.2 and later)."""
+    ctype = create("/api/virtualization/cluster-types/", {"name": f"{name}-mac", "slug": f"{name}-mac"})
+    cluster = create("/api/virtualization/clusters/", {"name": f"{name}-mac", "type": ctype["id"]})
+    vm = create("/api/virtualization/virtual-machines/", {"name": f"{name}-mac", "cluster": cluster["id"]})
+    fixtures = {}
+    for fixture, object_type, path, body in (
+        ("interface_mac", "dcim.interface", "/api/dcim/interfaces/",
+         {"device": device_id, "name": "mac0", "type": "1000base-t"}),
+        ("vm_interface_mac", "virtualization.vminterface", "/api/virtualization/interfaces/",
+         {"virtual_machine": vm["id"], "name": "mac0"}),
+    ):
+        iface = create(path, body)
+        mac = create("/api/dcim/mac-addresses/", {
+            "mac_address": "00:1b:44:11:3a:b7", "assigned_object_type": object_type, "assigned_object_id": iface["id"]})
+        nb.call("PATCH", f"{path}{iface['id']}/", {"primary_mac_address": mac["id"]})
+        fixtures[fixture] = f"{path}{iface['id']}/"
+        if object_type == "dcim.interface":
+            fixtures["mac_address"] = f"/api/dcim/mac-addresses/{mac['id']}/"
+    return fixtures
+
+
 def record(nb, out_dir):
     version = nb.call("GET", "/api/status/")["netbox-version"]
     series = series_of(version)
@@ -123,6 +145,9 @@ def record(nb, out_dir):
             "vlan": f"/api/ipam/vlans/{vlan['id']}/",
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
         }
+        # NetBox 4.2 made MAC addresses objects.
+        if (major, minor) >= (4, 2):
+            fixtures.update(mac_address_fixtures(nb, create, name, device["id"]))
         target = os.path.join(out_dir, series)
         os.makedirs(target, exist_ok=True)
         for fixture, path in fixtures.items():

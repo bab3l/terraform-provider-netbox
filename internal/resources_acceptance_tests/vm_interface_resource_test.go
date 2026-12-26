@@ -126,7 +126,6 @@ func TestAccVMInterfaceResource_full(t *testing.T) {
 					testutil.ReferenceFieldCheck("netbox_vm_interface.test", "virtual_machine"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "true"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "description", description),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
@@ -708,7 +707,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = true
   mtu             = 1500
-	mac_address     = "00:11:22:33:44:55"
   description     = %q
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
@@ -780,7 +778,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = true
   mtu             = 1500
-	mac_address     = "00:11:22:33:44:55"
   description     = %q
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
@@ -800,7 +797,6 @@ func TestAccConsistency_VMInterface(t *testing.T) {
 	clusterTypeName := testutil.RandomName("cluster-type")
 	clusterTypeSlug := testutil.RandomSlug("cluster-type")
 	interfaceName := vmInterfaceNameEth0
-	macAddress := "AA:BB:CC:DD:EE:FF" // Uppercase to test case sensitivity
 	vlanName := testutil.RandomName("vlan")
 	vlanVid := testutil.RandomVID()
 	siteName := testutil.RandomName("site")
@@ -819,23 +815,22 @@ func TestAccConsistency_VMInterface(t *testing.T) {
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug),
+				Config: testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", interfaceName),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", macAddress),
 					testutil.ReferenceFieldCheck("netbox_vm_interface.test", "untagged_vlan"),
 				),
 			},
 			{
 				// Verify no drift
 				PlanOnly: true,
-				Config:   testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug),
+				Config:   testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug),
 			},
 		},
 	})
 }
 
-func testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName string, vlanVid int32, siteName, siteSlug string) string {
+func testAccVMInterfaceConsistencyConfig(vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName string, vlanVid int32, siteName, siteSlug string) string {
 	return fmt.Sprintf(`
 resource "netbox_cluster_type" "test" {
   name = "%[3]s"
@@ -843,8 +838,8 @@ resource "netbox_cluster_type" "test" {
 }
 
 resource "netbox_site" "test" {
-  name = "%[9]s"
-  slug = "%[10]s"
+  name = "%[8]s"
+  slug = "%[9]s"
 }
 
 resource "netbox_cluster" "test" {
@@ -860,19 +855,18 @@ resource "netbox_virtual_machine" "test" {
 }
 
 resource "netbox_vlan" "test" {
-  name = "%[7]s"
-  vid  = %[8]d
+  name = "%[6]s"
+  vid  = %[7]d
   site = netbox_site.test.id
 }
 
 resource "netbox_vm_interface" "test" {
 	virtual_machine = netbox_virtual_machine.test.id
   name = "%[5]s"
-  mac_address = "%[6]s"
   mode = "access"
 	untagged_vlan = netbox_vlan.test.id
 }
-`, vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, macAddress, vlanName, vlanVid, siteName, siteSlug)
+`, vmName, clusterName, clusterTypeName, clusterTypeSlug, interfaceName, vlanName, vlanVid, siteName, siteSlug)
 }
 
 func testAccVMInterfaceConsistencyLiteralNamesConfig(clusterTypeName, clusterTypeSlug, clusterName, vmName, interfaceName string) string {
@@ -1572,7 +1566,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "false"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "bridge"),
@@ -1589,7 +1582,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "true"), // Should revert to default
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mtu"),
-					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mac_address"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "mode"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "parent"),
 					resource.TestCheckNoResourceAttr("netbox_vm_interface.test", "bridge"),
@@ -1606,7 +1598,6 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "name", ifaceName),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "enabled", "false"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mtu", "1500"),
-					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mac_address", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netbox_vm_interface.test", "mode", "tagged"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "parent"),
 					resource.TestCheckResourceAttrSet("netbox_vm_interface.test", "bridge"),
@@ -1680,7 +1671,6 @@ resource "netbox_vm_interface" "test" {
   name            = %q
   enabled         = false
   mtu             = 1500
-  mac_address     = "00:11:22:33:44:55"
 	mode            = "tagged"
 	parent          = netbox_vm_interface.parent.id
 	bridge          = netbox_vm_interface.bridge.id

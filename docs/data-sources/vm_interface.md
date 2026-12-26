@@ -91,10 +91,11 @@ output "interface_is_management" {
 - `description` (String) Detailed description of the VM interface.
 - `display_name` (String) Display name for the VM interface.
 - `enabled` (Boolean) Whether the interface is enabled.
-- `mac_address` (String) The MAC address of the interface.
+- `mac_address` (String) The address of the interface's primary MAC address.
 - `mode` (String) The 802.1Q mode of the interface (access, tagged, tagged-all).
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
 - `parent` (String) The parent interface (for sub-interfaces).
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
 - `tagged_vlans` (List of String) Tagged VLANs assigned to this interface.
 - `tags` (List of String) Tags assigned to this VM interface.
 - `untagged_vlan` (String) The untagged VLAN assigned to this interface.

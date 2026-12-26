@@ -67,10 +67,20 @@ resource "netbox_vm_interface" "complete" {
   virtual_machine = netbox_virtual_machine.webserver.name
   enabled         = true
   mtu             = 1500
-  mac_address     = "00:50:56:A1:B2:C3"
   description     = "Primary network interface"
 
   depends_on = [netbox_virtual_machine.webserver]
+}
+
+resource "netbox_mac_address" "complete" {
+  mac_address          = "00:50:56:A1:B2:C3"
+  assigned_object_type = "virtualization.vminterface"
+  assigned_object_id   = netbox_vm_interface.complete.id
+}
+
+resource "netbox_vm_interface_primary_mac_address" "complete" {
+  interface           = netbox_vm_interface.complete.id
+  primary_mac_address = netbox_mac_address.complete.id
 }
 
 # Test 3: VM interface with custom MTU (jumbo frames)
@@ -100,10 +110,20 @@ resource "netbox_vm_interface" "db_primary" {
   virtual_machine = netbox_virtual_machine.database.name
   enabled         = true
   mtu             = 1500
-  mac_address     = "00:50:56:DB:00:01"
   description     = "Database primary network"
 
   depends_on = [netbox_virtual_machine.database]
+}
+
+resource "netbox_mac_address" "db_primary" {
+  mac_address          = "00:50:56:DB:00:01"
+  assigned_object_type = "virtualization.vminterface"
+  assigned_object_id   = netbox_vm_interface.db_primary.id
+}
+
+resource "netbox_vm_interface_primary_mac_address" "db_primary" {
+  interface           = netbox_vm_interface.db_primary.id
+  primary_mac_address = netbox_mac_address.db_primary.id
 }
 
 # Test 6: Database server replication interface
@@ -112,10 +132,20 @@ resource "netbox_vm_interface" "db_replication" {
   virtual_machine = netbox_virtual_machine.database.name
   enabled         = true
   mtu             = 9000
-  mac_address     = "00:50:56:DB:00:02"
   description     = "Database replication network"
 
   depends_on = [netbox_virtual_machine.database]
+}
+
+resource "netbox_mac_address" "db_replication" {
+  mac_address          = "00:50:56:DB:00:02"
+  assigned_object_type = "virtualization.vminterface"
+  assigned_object_id   = netbox_vm_interface.db_replication.id
+}
+
+resource "netbox_vm_interface_primary_mac_address" "db_replication" {
+  interface           = netbox_vm_interface.db_replication.id
+  primary_mac_address = netbox_mac_address.db_replication.id
 }
 
 # Outputs for verification
@@ -132,7 +162,7 @@ output "complete_mtu" {
 }
 
 output "complete_mac" {
-  value = netbox_vm_interface.complete.mac_address
+  value = netbox_mac_address.complete.mac_address
 }
 
 output "jumbo_mtu" {

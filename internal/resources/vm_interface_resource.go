@@ -8,13 +8,11 @@ import (
 	"maps"
 	"net/http"
 	"sort"
-	"strings"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -23,7 +21,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -34,6 +31,8 @@ var (
 	_ resource.ResourceWithConfigure   = &VMInterfaceResource{}
 	_ resource.ResourceWithImportState = &VMInterfaceResource{}
 	_ resource.ResourceWithIdentity    = &VMInterfaceResource{}
+
+	_ resource.ResourceWithValidateConfig = &VMInterfaceResource{}
 )
 
 // NewVMInterfaceResource returns a new VM Interface resource.
@@ -63,6 +62,8 @@ type VMInterfaceResourceModel struct {
 	VRF            types.String `tfsdk:"vrf"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+
+	PrimaryMACAddress types.String `tfsdk:"primary_mac_address"`
 }
 
 // Metadata returns the resource type name.
@@ -100,13 +101,6 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 				MarkdownDescription: "The Maximum Transmission Unit (MTU) size for the interface.",
 				Optional:            true,
 			},
-			"mac_address": schema.StringAttribute{
-				MarkdownDescription: "The MAC address of the interface.",
-				Optional:            true,
-				Validators: []validator.String{
-					validators.ValidMACAddress(),
-				},
-			},
 			"mode": schema.StringAttribute{
 				MarkdownDescription: "The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`.",
 				Optional:            true,
@@ -135,6 +129,8 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 		},
 	}
 
+	addInterfaceMACAddressAttributes(resp.Schema.Attributes, "netbox_vm_interface")
+
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("VM interface"))
 
@@ -145,6 +141,11 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 
 func (r *VMInterfaceResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = nbschema.ImportIdentityWithCustomFieldsSchema()
+}
+
+// ValidateConfig rejects configurations that still set mac_address.
+func (r *VMInterfaceResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	validateMACAddressNotConfigured(ctx, req.Config, "netbox_vm_interface", macAddressObjectTypeVMInterface, &resp.Diagnostics)
 }
 
 // Configure sets up the resource with the provider client.
@@ -186,19 +187,8 @@ func (r *VMInterfaceResource) mapVMInterfaceToState(ctx context.Context, iface *
 		data.MTU = types.Int64Null()
 	}
 
-	// MAC Address
-	if iface.MacAddress.IsSet() && iface.MacAddress.Get() != nil && *iface.MacAddress.Get() != "" {
-		apiMac := *iface.MacAddress.Get()
-		if !data.MACAddress.IsNull() && !data.MACAddress.IsUnknown() {
-			if strings.EqualFold(data.MACAddress.ValueString(), apiMac) {
-				// Keep user's casing
-				apiMac = data.MACAddress.ValueString()
-			}
-		}
-		data.MACAddress = types.StringValue(apiMac)
-	} else {
-		data.MACAddress = types.StringNull()
-	}
+	// MAC addresses
+	data.MACAddress, data.PrimaryMACAddress = interfaceMACAddressState(iface.MacAddress.Get(), iface.PrimaryMacAddress.Get())
 
 	// Description
 	if iface.HasDescription() && iface.GetDescription() != "" {
@@ -292,15 +282,6 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 	} else if plan.MTU.IsNull() && utils.IsSet(state.MTU) {
 		// Only explicitly set to nil if we're clearing a previously set value
 		ifaceRequest.SetMtuNil()
-	}
-
-	// MAC Address
-	if utils.IsSet(plan.MACAddress) {
-		macAddress := plan.MACAddress.ValueString()
-		ifaceRequest.MacAddress = *netbox.NewNullableString(&macAddress)
-	} else if plan.MACAddress.IsNull() && utils.IsSet(state.MACAddress) {
-		// Only explicitly set to nil if we're clearing a previously set value
-		ifaceRequest.SetMacAddressNil()
 	}
 
 	// Description
