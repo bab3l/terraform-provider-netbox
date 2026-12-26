@@ -675,6 +675,11 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 		deviceRequest.SetVcPosition(vcPosition)
 	} else if plan.VcPosition.IsNull() {
 		deviceRequest.SetVcPositionNil()
+		if !state.VcPosition.IsNull() {
+			// A member of a virtual chassis needs a position, so removing the
+			// position takes the device out of it.
+			deviceRequest.SetVirtualChassisNil()
+		}
 	}
 
 	if !plan.VcPriority.IsNull() && !plan.VcPriority.IsUnknown() {
@@ -705,7 +710,12 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Call the API
-	device, httpResp, err := r.client.DcimAPI.DcimDevicesUpdate(ctx, deviceIDInt).WritableDeviceWithConfigContextRequest(deviceRequest).Execute()
+	// PUT would reset virtual_chassis; see partialUpdate.
+	patch := netbox.PatchedWritableDeviceWithConfigContextRequest{AdditionalProperties: partialUpdate(&deviceRequest, &resp.Diagnostics)}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	device, httpResp, err := r.client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceIDInt).PatchedWritableDeviceWithConfigContextRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
