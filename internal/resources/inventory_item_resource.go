@@ -151,7 +151,7 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
 	}
 
 	// Build request
-	apiReq := netbox.NewInventoryItemRequest(*device, data.Name.ValueString())
+	apiReq := netbox.NewWritableInventoryItemRequest(*device, data.Name.ValueString())
 
 	// Set optional fields
 	if !data.Label.IsNull() && !data.Label.IsUnknown() {
@@ -227,7 +227,7 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
 		"device": data.Device.ValueString(),
 		"name":   data.Name.ValueString(),
 	})
-	response, httpResp, err := r.client.DcimAPI.DcimInventoryItemsCreate(ctx).InventoryItemRequest(*apiReq).Execute()
+	response, httpResp, err := r.client.DcimAPI.DcimInventoryItemsCreate(ctx).WritableInventoryItemRequest(*apiReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -331,7 +331,7 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 	}
 
 	// Build request
-	apiReq := netbox.NewInventoryItemRequest(*device, data.Name.ValueString())
+	apiReq := netbox.NewWritableInventoryItemRequest(*device, data.Name.ValueString())
 
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
@@ -421,7 +421,7 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 	tflog.Debug(ctx, "Updating inventory item", map[string]interface{}{
 		"id": itemID,
 	})
-	response, httpResp, err := r.client.DcimAPI.DcimInventoryItemsUpdate(ctx, itemID).InventoryItemRequest(*apiReq).Execute()
+	response, httpResp, err := r.client.DcimAPI.DcimInventoryItemsUpdate(ctx, itemID).WritableInventoryItemRequest(*apiReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

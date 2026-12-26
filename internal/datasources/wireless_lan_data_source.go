@@ -200,7 +200,7 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 		}
 
 		if !data.GroupID.IsNull() && !data.GroupID.IsUnknown() {
-			listReq = listReq.GroupId([]string{fmt.Sprintf("%d", data.GroupID.ValueInt64())})
+			listReq = listReq.GroupId([]int64{data.GroupID.ValueInt64()})
 		}
 
 		response, httpResp, err := listReq.Execute()
@@ -240,7 +240,7 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Map group
 	if wlan.Group.IsSet() && wlan.Group.Get() != nil {
 		group := wlan.Group.Get()
-		data.GroupID = types.Int64Value(int64(group.GetId()))
+		data.GroupID = types.Int64Value(group.GetId())
 		data.GroupName = types.StringValue(group.GetName())
 	} else {
 		data.GroupID = types.Int64Null()
@@ -257,7 +257,7 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Map VLAN
 	if wlan.Vlan.IsSet() && wlan.Vlan.Get() != nil {
 		vlan := wlan.Vlan.Get()
-		data.VLANID = types.Int64Value(int64(vlan.GetId()))
+		data.VLANID = types.Int64Value(vlan.GetId())
 		data.VLANName = types.StringValue(vlan.GetName())
 	} else {
 		data.VLANID = types.Int64Null()
@@ -267,7 +267,7 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Map tenant
 	if wlan.Tenant.IsSet() && wlan.Tenant.Get() != nil {
 		tenant := wlan.Tenant.Get()
-		data.TenantID = types.Int64Value(int64(tenant.GetId()))
+		data.TenantID = types.Int64Value(tenant.GetId())
 		data.TenantName = types.StringValue(tenant.GetName())
 	} else {
 		data.TenantID = types.Int64Null()

@@ -15,7 +15,7 @@ func TestParseID(t *testing.T) {
 	tests := []struct {
 		name      string
 		input     string
-		want      int32
+		want      int64
 		wantError bool
 	}{
 		{
@@ -67,14 +67,20 @@ func TestParseID(t *testing.T) {
 			wantError: false,
 		},
 		{
-			name:      "overflow int32",
+			name:      "ID beyond int32",
 			input:     "2147483648", // max int32 + 1
+			want:      2147483648,
+			wantError: false,
+		},
+		{
+			name:      "overflow int64",
+			input:     "9223372036854775808", // max int64 + 1
 			want:      0,
 			wantError: true,
 		},
 		{
-			name:      "underflow int32",
-			input:     "-2147483649", // min int32 - 1
+			name:      "underflow int64",
+			input:     "-9223372036854775809", // min int64 - 1
 			want:      0,
 			wantError: true,
 		},
@@ -145,14 +151,14 @@ func TestMustParseID(t *testing.T) {
 	})
 }
 
-func TestParseInt32(t *testing.T) {
+func TestParseIDFromString_Values(t *testing.T) {
 	t.Parallel()
 
-	// Note: ParseInt32 silently returns 0 on error, so we test that behavior
+	// Note: ParseIDFromString silently returns 0 on error, so we test that behavior
 	tests := []struct {
 		name  string
 		input string
-		want  int32
+		want  int64
 	}{
 		{
 			name:  "valid number",
@@ -170,22 +176,21 @@ func TestParseInt32(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// ParseInt32 takes types.String, so we need to use ParseInt32FromString for string input
-			got := ParseInt32FromString(tt.input)
+			got := ParseIDFromString(tt.input)
 			if got != tt.want {
-				t.Errorf("ParseInt32FromString(%q) = %d, want %d", tt.input, got, tt.want)
+				t.Errorf("ParseIDFromString(%q) = %d, want %d", tt.input, got, tt.want)
 			}
 		})
 	}
 }
 
-func TestParseInt32FromString(t *testing.T) {
+func TestParseIDFromString(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name  string
 		input string
-		want  int32
+		want  int64
 	}{
 		{
 			name:  "valid number",
@@ -213,9 +218,9 @@ func TestParseInt32FromString(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := ParseInt32FromString(tt.input)
+			got := ParseIDFromString(tt.input)
 			if got != tt.want {
-				t.Errorf("ParseInt32FromString(%q) = %d, want %d", tt.input, got, tt.want)
+				t.Errorf("ParseIDFromString(%q) = %d, want %d", tt.input, got, tt.want)
 			}
 		})
 	}
@@ -726,49 +731,49 @@ func TestReferenceIDFromAPI(t *testing.T) {
 	tests := []struct {
 		name     string
 		hasValue bool
-		getID    func() int32
+		getID    func() int64
 		current  types.String
 		want     types.String
 	}{
 		{
 			name:     "has value, current null returns ID as string",
 			hasValue: true,
-			getID:    func() int32 { return 123 },
+			getID:    func() int64 { return 123 },
 			current:  types.StringNull(),
 			want:     types.StringValue("123"),
 		},
 		{
 			name:     "has value, current unknown returns ID as string",
 			hasValue: true,
-			getID:    func() int32 { return 456 },
+			getID:    func() int64 { return 456 },
 			current:  types.StringUnknown(),
 			want:     types.StringValue("456"),
 		},
 		{
 			name:     "has value, current has value preserves current",
 			hasValue: true,
-			getID:    func() int32 { return 789 },
+			getID:    func() int64 { return 789 },
 			current:  types.StringValue("my-slug"),
 			want:     types.StringValue("my-slug"),
 		},
 		{
 			name:     "has value zero, current null returns null",
 			hasValue: true,
-			getID:    func() int32 { return 0 },
+			getID:    func() int64 { return 0 },
 			current:  types.StringNull(),
 			want:     types.StringNull(),
 		},
 		{
 			name:     "no value, current null returns null",
 			hasValue: false,
-			getID:    func() int32 { return 999 },
+			getID:    func() int64 { return 999 },
 			current:  types.StringNull(),
 			want:     types.StringNull(),
 		},
 		{
 			name:     "no value, current has value preserves current",
 			hasValue: false,
-			getID:    func() int32 { return 999 },
+			getID:    func() int64 { return 999 },
 			current:  types.StringValue("existing"),
 			want:     types.StringValue("existing"),
 		},
@@ -791,25 +796,25 @@ func TestRequiredReferenceIDFromAPI(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		getID   func() int32
+		getID   func() int64
 		current types.String
 		want    types.String
 	}{
 		{
 			name:    "current null returns ID as string",
-			getID:   func() int32 { return 123 },
+			getID:   func() int64 { return 123 },
 			current: types.StringNull(),
 			want:    types.StringValue("123"),
 		},
 		{
 			name:    "current unknown returns ID as string",
-			getID:   func() int32 { return 456 },
+			getID:   func() int64 { return 456 },
 			current: types.StringUnknown(),
 			want:    types.StringValue("456"),
 		},
 		{
 			name:    "current has value preserves current",
-			getID:   func() int32 { return 789 },
+			getID:   func() int64 { return 789 },
 			current: types.StringValue("my-slug"),
 			want:    types.StringValue("my-slug"),
 		},
@@ -1323,7 +1328,7 @@ func TestUpdateReferenceAttribute(t *testing.T) {
 		currentValue  types.String
 		apiName       string
 		apiSlug       string
-		apiID         int32
+		apiID         int64
 		expectedValue string
 	}{
 		{
@@ -1461,7 +1466,7 @@ func TestPreserveReferenceFormat(t *testing.T) {
 	tests := []struct {
 		name          string
 		stateValue    types.String
-		apiID         int32
+		apiID         int64
 		apiName       string
 		apiSlug       string
 		expectedValue string
@@ -1584,7 +1589,7 @@ func TestPreserveOptionalReferenceFormat(t *testing.T) {
 		name          string
 		stateValue    types.String
 		hasValue      bool
-		apiID         int32
+		apiID         int64
 		apiName       string
 		apiSlug       string
 		expectedValue string
@@ -1654,7 +1659,7 @@ func TestPreserveOptionalReferenceWithID(t *testing.T) {
 		name              string
 		stateValue        types.String
 		hasValue          bool
-		apiID             int32
+		apiID             int64
 		apiName           string
 		apiSlug           string
 		expectedReference string

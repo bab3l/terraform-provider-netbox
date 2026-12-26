@@ -155,7 +155,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 	// Build the API request using WritableTunnelRequest
 	tunnelRequest := netbox.NewWritableTunnelRequest(
 		data.Name.ValueString(),
-		netbox.PatchedWritableTunnelRequestEncapsulation(data.Encapsulation.ValueString()),
+		netbox.TunnelEncapsulationValue(data.Encapsulation.ValueString()),
 	)
 
 	// Set status - default to "active" if not provided (Netbox requires status)
@@ -163,11 +163,8 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
 		statusValue = data.Status.ValueString()
 	}
-	status := netbox.PatchedWritableTunnelRequestStatus(statusValue)
+	status := netbox.TunnelStatusValue(statusValue)
 	tunnelRequest.Status = &status
-
-	// Initialize additional properties for integer ID references
-	tunnelRequest.AdditionalProperties = make(map[string]interface{})
 
 	// Set optional fields
 	if !data.Group.IsNull() && data.Group.ValueString() != "" {
@@ -179,7 +176,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["group"] = int(groupID)
+		tunnelRequest.SetGroup(groupID)
 	}
 	if !data.IPSecProfile.IsNull() && data.IPSecProfile.ValueString() != "" {
 		ipsecProfileID, err := utils.ParseID(data.IPSecProfile.ValueString())
@@ -190,7 +187,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["ipsec_profile"] = int(ipsecProfileID)
+		tunnelRequest.SetIpsecProfile(ipsecProfileID)
 	}
 
 	if !data.Tenant.IsNull() && data.Tenant.ValueString() != "" {
@@ -202,7 +199,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["tenant"] = int(tenantID)
+		tunnelRequest.SetTenant(tenantID)
 	}
 
 	if !data.TunnelID.IsNull() {
@@ -428,7 +425,7 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 	// Build the API request using WritableTunnelRequest
 	tunnelRequest := netbox.NewWritableTunnelRequest(
 		data.Name.ValueString(),
-		netbox.PatchedWritableTunnelRequestEncapsulation(data.Encapsulation.ValueString()),
+		netbox.TunnelEncapsulationValue(data.Encapsulation.ValueString()),
 	)
 
 	// Set status - default to "active" if not provided (Netbox requires status)
@@ -436,11 +433,8 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
 		statusValue = data.Status.ValueString()
 	}
-	status := netbox.PatchedWritableTunnelRequestStatus(statusValue)
+	status := netbox.TunnelStatusValue(statusValue)
 	tunnelRequest.Status = &status
-
-	// Initialize additional properties for integer ID references
-	tunnelRequest.AdditionalProperties = make(map[string]interface{})
 
 	// Handle group - state-aware clearing (only clear if it was previously set)
 	if !data.Group.IsNull() && !data.Group.IsUnknown() && data.Group.ValueString() != "" {
@@ -452,10 +446,10 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["group"] = int(groupID)
+		tunnelRequest.SetGroup(groupID)
 	} else if data.Group.IsNull() && !state.Group.IsNull() {
 		// Only send null if we're removing a previously set value
-		tunnelRequest.AdditionalProperties["group"] = nil
+		tunnelRequest.SetGroupNil()
 	}
 
 	// Handle ipsec_profile - state-aware clearing
@@ -468,10 +462,10 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["ipsec_profile"] = int(ipsecProfileID)
+		tunnelRequest.SetIpsecProfile(ipsecProfileID)
 	} else if data.IPSecProfile.IsNull() && !state.IPSecProfile.IsNull() {
 		// Only send null if we're removing a previously set value
-		tunnelRequest.AdditionalProperties["ipsec_profile"] = nil
+		tunnelRequest.SetIpsecProfileNil()
 	}
 
 	// Handle tenant - state-aware clearing
@@ -484,10 +478,10 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 			)
 			return
 		}
-		tunnelRequest.AdditionalProperties["tenant"] = int(tenantID)
+		tunnelRequest.SetTenant(tenantID)
 	} else if data.Tenant.IsNull() && !state.Tenant.IsNull() {
 		// Only send null if we're removing a previously set value
-		tunnelRequest.AdditionalProperties["tenant"] = nil
+		tunnelRequest.SetTenantNil()
 	}
 
 	// Handle tunnel_id - state-aware clearing

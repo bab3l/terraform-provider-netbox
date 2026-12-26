@@ -156,14 +156,14 @@ func TestInsecureSkipsCertificateVerification(t *testing.T) {
 
 func TestSupportedNetBoxVersion(t *testing.T) {
 	for v, want := range map[string]bool{
-		netbox.NetBoxVersion:             true,
-		netbox.NetBoxSeries + ".0":       true,
-		"v" + netbox.NetBoxSeries + ".3": true,
-		netbox.NetBoxSeries + ".2-beta1": true,
-		netbox.NetBoxSeries + "0.1":      false, // e.g. 4.10.1 is not 4.1
-		"4.7.7":                          false,
-		"3.7.8":                          false,
-		"":                               false,
+		testedNetBoxVersion:             true,
+		testedNetBoxSeries + ".0":       true,
+		"v" + testedNetBoxSeries + ".3": true,
+		testedNetBoxSeries + ".2-beta1": true,
+		testedNetBoxSeries + "0.1":      false, // e.g. 4.10.1 is not 4.1
+		"4.7.7":                         false,
+		"3.7.8":                         false,
+		"":                              false,
 	} {
 		if got := supportedNetBoxVersion(v); got != want {
 			t.Errorf("supportedNetBoxVersion(%q) = %v, want %v", v, got, want)
@@ -193,12 +193,12 @@ func TestCheckNetBoxVersionWarnsOutsideSupportedSeries(t *testing.T) {
 	if diags.WarningsCount() != 1 || diags.HasError() {
 		t.Fatalf("diagnostics %v, want exactly one warning", diags)
 	}
-	if !strings.Contains(diags.Warnings()[0].Detail(), netbox.NetBoxVersion) {
+	if !strings.Contains(diags.Warnings()[0].Detail(), testedNetBoxVersion) {
 		t.Fatalf("warning should name the supported version: %s", diags.Warnings()[0].Detail())
 	}
 
 	diags = nil
-	checkNetBoxVersion(context.Background(), statusServer(t, netbox.NetBoxVersion), &diags)
+	checkNetBoxVersion(context.Background(), statusServer(t, testedNetBoxVersion), &diags)
 	if len(diags) != 0 {
 		t.Fatalf("supported version produced diagnostics: %v", diags)
 	}

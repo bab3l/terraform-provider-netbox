@@ -232,7 +232,7 @@ func (d *IKEPolicyDataSource) mapIKEPolicyToState(ike *netbox.IKEPolicy, data *I
 	if len(ike.Proposals) > 0 {
 		proposalIDs := make([]int64, len(ike.Proposals))
 		for i, proposal := range ike.Proposals {
-			proposalIDs[i] = int64(proposal.Id)
+			proposalIDs[i] = proposal.Id
 		}
 		proposalsValue, _ := types.ListValueFrom(context.Background(), types.Int64Type, proposalIDs)
 		data.Proposals = proposalsValue

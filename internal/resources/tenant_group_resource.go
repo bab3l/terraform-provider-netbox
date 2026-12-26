@@ -118,7 +118,7 @@ func (r *TenantGroupResource) Create(ctx context.Context, req resource.CreateReq
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		tenantGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		tenantGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	}
 
 	// Apply tags and custom_fields
@@ -180,7 +180,7 @@ func (r *TenantGroupResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 	tenantGroupID := data.ID.ValueString()
-	tenantGroupIDInt := utils.ParseInt32FromString(tenantGroupID)
+	tenantGroupIDInt := utils.ParseIDFromString(tenantGroupID)
 	if tenantGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Tenant Group ID", fmt.Sprintf("Tenant Group ID must be a number, got: %s", tenantGroupID))
 		return
@@ -226,7 +226,7 @@ func (r *TenantGroupResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	tenantGroupID := plan.ID.ValueString()
-	tenantGroupIDInt := utils.ParseInt32FromString(tenantGroupID)
+	tenantGroupIDInt := utils.ParseIDFromString(tenantGroupID)
 	if tenantGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Tenant Group ID", fmt.Sprintf("Tenant Group ID must be a number, got: %s", tenantGroupID))
 		return
@@ -252,7 +252,7 @@ func (r *TenantGroupResource) Update(ctx context.Context, req resource.UpdateReq
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		tenantGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		tenantGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if plan.Parent.IsNull() {
 		tenantGroupRequest.SetParentNil()
 	}
@@ -300,7 +300,7 @@ func (r *TenantGroupResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 	tenantGroupID := data.ID.ValueString()
-	tenantGroupIDInt := utils.ParseInt32FromString(tenantGroupID)
+	tenantGroupIDInt := utils.ParseIDFromString(tenantGroupID)
 	if tenantGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Tenant Group ID", fmt.Sprintf("Tenant Group ID must be a number, got: %s", tenantGroupID))
 		return
@@ -330,7 +330,7 @@ func (r *TenantGroupResource) ImportState(ctx context.Context, req resource.Impo
 			resp.Diagnostics.AddError("Invalid import identity", "Identity id must be provided")
 			return
 		}
-		tenantGroupIDInt := utils.ParseInt32FromString(parsed.ID)
+		tenantGroupIDInt := utils.ParseIDFromString(parsed.ID)
 		if tenantGroupIDInt == 0 {
 			resp.Diagnostics.AddError("Invalid Tenant Group ID", fmt.Sprintf("Tenant Group ID must be a number, got: %s", parsed.ID))
 			return

@@ -174,7 +174,7 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
 				)
 				return
 			}
-			listReq = listReq.DeviceId([]*int32{&deviceID})
+			listReq = listReq.DeviceId([]int64{deviceID})
 		}
 
 		// Filter by virtual_machine if provided
@@ -187,7 +187,7 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
 				)
 				return
 			}
-			listReq = listReq.VirtualMachineId([]*int32{&vmID})
+			listReq = listReq.VirtualMachineId([]int64{vmID})
 		}
 		listResp, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)
@@ -232,16 +232,16 @@ func (d *ServiceDataSource) mapResponseToModel(ctx context.Context, svc *netbox.
 	data.ID = types.StringValue(fmt.Sprintf("%d", svc.GetId()))
 	data.Name = types.StringValue(svc.GetName())
 
-	// Map device
-	if svc.Device.IsSet() && svc.Device.Get() != nil {
-		data.Device = types.StringValue(fmt.Sprintf("%d", svc.Device.Get().GetId()))
+	// Map device (NetBox 4.3 replaced device and virtual_machine with a parent object)
+	if device := utils.GetLegacyObject(svc.AdditionalProperties, "device"); device != nil {
+		data.Device = types.StringValue(fmt.Sprintf("%d", device.GetId()))
 	} else {
 		data.Device = types.StringNull()
 	}
 
 	// Map virtual_machine
-	if svc.VirtualMachine.IsSet() && svc.VirtualMachine.Get() != nil {
-		data.VirtualMachine = types.StringValue(fmt.Sprintf("%d", svc.VirtualMachine.Get().GetId()))
+	if vm := utils.GetLegacyObject(svc.AdditionalProperties, "virtual_machine"); vm != nil {
+		data.VirtualMachine = types.StringValue(fmt.Sprintf("%d", vm.GetId()))
 	} else {
 		data.VirtualMachine = types.StringNull()
 	}
@@ -271,7 +271,7 @@ func (d *ServiceDataSource) mapResponseToModel(ctx context.Context, svc *netbox.
 		ipAddrs := svc.GetIpaddresses()
 		ipIDs := make([]int64, len(ipAddrs))
 		for i, ip := range ipAddrs {
-			ipIDs[i] = int64(ip.GetId())
+			ipIDs[i] = ip.GetId()
 		}
 		ipValue, ipDiags := types.ListValueFrom(ctx, types.Int64Type, ipIDs)
 		diags.Append(ipDiags...)

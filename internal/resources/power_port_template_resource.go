@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -39,7 +39,7 @@ type PowerPortTemplateResource struct {
 
 // PowerPortTemplateResourceModel describes the resource data model.
 type PowerPortTemplateResourceModel struct {
-	ID            types.Int32  `tfsdk:"id"`
+	ID            types.Int64  `tfsdk:"id"`
 	DeviceType    types.String `tfsdk:"device_type"`
 	ModuleType    types.String `tfsdk:"module_type"`
 	Name          types.String `tfsdk:"name"`
@@ -60,11 +60,11 @@ func (r *PowerPortTemplateResource) Schema(ctx context.Context, req resource.Sch
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a power port template in NetBox. Power port templates define the default power ports that will be created on new devices of a specific device type or modules of a module type.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power port template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
@@ -151,7 +151,7 @@ func (r *PowerPortTemplateResource) Create(ctx context.Context, req resource.Cre
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		apiReq.SetType(netbox.PatchedWritablePowerPortTemplateRequestType(data.Type.ValueString()))
+		apiReq.SetType(netbox.PowerPortTemplateTypeValue(data.Type.ValueString()))
 	}
 
 	if !data.MaximumDraw.IsNull() && !data.MaximumDraw.IsUnknown() {
@@ -183,7 +183,7 @@ func (r *PowerPortTemplateResource) Create(ctx context.Context, req resource.Cre
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created power port template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -195,7 +195,7 @@ func (r *PowerPortTemplateResource) Read(ctx context.Context, req resource.ReadR
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading power port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -233,7 +233,7 @@ func (r *PowerPortTemplateResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewWritablePowerPortTemplateRequest(data.Name.ValueString())
@@ -264,7 +264,7 @@ func (r *PowerPortTemplateResource) Update(ctx context.Context, req resource.Upd
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if utils.IsSet(data.Type) {
-		apiReq.SetType(netbox.PatchedWritablePowerPortTemplateRequestType(data.Type.ValueString()))
+		apiReq.SetType(netbox.PowerPortTemplateTypeValue(data.Type.ValueString()))
 	} else if data.Type.IsNull() {
 		// Explicitly clear type when removed from config
 		apiReq.SetType("")
@@ -314,7 +314,7 @@ func (r *PowerPortTemplateResource) Delete(ctx context.Context, req resource.Del
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting power port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -339,7 +339,7 @@ func (r *PowerPortTemplateResource) Delete(ctx context.Context, req resource.Del
 // ImportState imports the resource state from Terraform.
 func (r *PowerPortTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -354,7 +354,7 @@ func (r *PowerPortTemplateResource) ImportState(ctx context.Context, req resourc
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *PowerPortTemplateResource) mapResponseToModel(template *netbox.PowerPortTemplate, data *PowerPortTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type - preserve user's input format

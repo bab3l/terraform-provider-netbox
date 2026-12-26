@@ -68,12 +68,12 @@ func (r *NotificationGroupResource) Schema(ctx context.Context, req resource.Sch
 			"group_ids": schema.SetAttribute{
 				MarkdownDescription: "Set of user group IDs to include in this notification group.",
 				Optional:            true,
-				ElementType:         types.Int32Type,
+				ElementType:         types.Int64Type,
 			},
 			"user_ids": schema.SetAttribute{
 				MarkdownDescription: "Set of user IDs to include in this notification group.",
 				Optional:            true,
-				ElementType:         types.Int32Type,
+				ElementType:         types.Int64Type,
 			},
 		},
 	}
@@ -115,7 +115,7 @@ func (r *NotificationGroupResource) Create(ctx context.Context, req resource.Cre
 	utils.ApplyDescription(request, data.Description)
 
 	if !data.GroupIDs.IsNull() && !data.GroupIDs.IsUnknown() {
-		var groupIDs []int32
+		var groupIDs []int64
 		resp.Diagnostics.Append(data.GroupIDs.ElementsAs(ctx, &groupIDs, false)...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -124,7 +124,7 @@ func (r *NotificationGroupResource) Create(ctx context.Context, req resource.Cre
 	}
 
 	if !data.UserIDs.IsNull() && !data.UserIDs.IsUnknown() {
-		var userIDs []int32
+		var userIDs []int64
 		resp.Diagnostics.Append(data.UserIDs.ElementsAs(ctx, &userIDs, false)...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -228,9 +228,9 @@ func (r *NotificationGroupResource) Update(ctx context.Context, req resource.Upd
 		// leave unchanged
 	case data.GroupIDs.IsNull():
 		// Explicitly clear when removed from config (NetBox PATCH semantics)
-		request.Groups = []int32{}
+		request.Groups = []int64{}
 	default:
-		var groupIDs []int32
+		var groupIDs []int64
 		resp.Diagnostics.Append(data.GroupIDs.ElementsAs(ctx, &groupIDs, false)...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -243,9 +243,9 @@ func (r *NotificationGroupResource) Update(ctx context.Context, req resource.Upd
 		// leave unchanged
 	case data.UserIDs.IsNull():
 		// Explicitly clear when removed from config (NetBox PATCH semantics)
-		request.Users = []int32{}
+		request.Users = []int64{}
 	default:
-		var userIDs []int32
+		var userIDs []int64
 		resp.Diagnostics.Append(data.UserIDs.ElementsAs(ctx, &userIDs, false)...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -324,31 +324,31 @@ func (r *NotificationGroupResource) mapToState(ctx context.Context, result *netb
 	// Only set if there are actual groups AND the original data had group_ids set
 	if result.HasGroups() && len(result.GetGroups()) > 0 {
 		groups := result.GetGroups()
-		groupIDs := make([]int32, len(groups))
+		groupIDs := make([]int64, len(groups))
 		for i, g := range groups {
 			groupIDs[i] = g.GetId()
 		}
-		groupIDsValue, groupDiags := types.SetValueFrom(ctx, types.Int32Type, groupIDs)
+		groupIDsValue, groupDiags := types.SetValueFrom(ctx, types.Int64Type, groupIDs)
 		diags.Append(groupDiags...)
 		data.GroupIDs = groupIDsValue
 	} else {
 		// No groups - set to null
-		data.GroupIDs = types.SetNull(types.Int32Type)
+		data.GroupIDs = types.SetNull(types.Int64Type)
 	}
 
 	// Map user IDs - extract IDs from User objects
 	// Only set if there are actual users AND the original data had user_ids set
 	if result.HasUsers() && len(result.GetUsers()) > 0 {
 		users := result.GetUsers()
-		userIDs := make([]int32, len(users))
+		userIDs := make([]int64, len(users))
 		for i, u := range users {
 			userIDs[i] = u.GetId()
 		}
-		userIDsValue, userDiags := types.SetValueFrom(ctx, types.Int32Type, userIDs)
+		userIDsValue, userDiags := types.SetValueFrom(ctx, types.Int64Type, userIDs)
 		diags.Append(userDiags...)
 		data.UserIDs = userIDsValue
 	} else {
 		// No users - set to null
-		data.UserIDs = types.SetNull(types.Int32Type)
+		data.UserIDs = types.SetNull(types.Int64Type)
 	}
 }

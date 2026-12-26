@@ -82,19 +82,19 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 		"name": data.Name.ValueString(),
 		"slug": data.Slug.ValueString(),
 	})
-	platformRequest := netbox.NewPlatformRequest(data.Name.ValueString(), data.Slug.ValueString())
+	platformRequest := netbox.NewWritablePlatformRequest(data.Name.ValueString(), data.Slug.ValueString())
 	if !data.Manufacturer.IsNull() {
 		manufacturerRef, diags := netboxlookup.LookupManufacturer(ctx, r.client, data.Manufacturer.ValueString())
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		platformRequest.Manufacturer = *netbox.NewNullableBriefManufacturerRequest(manufacturerRef)
+		platformRequest.Manufacturer = *netbox.NewNullableInt64(manufacturerRef)
 	}
 
 	// Apply description
 	utils.ApplyDescription(platformRequest, data.Description)
-	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsCreate(ctx).PlatformRequest(*platformRequest).Execute()
+	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsCreate(ctx).WritablePlatformRequest(*platformRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating platform", utils.FormatAPIError("create platform", err, httpResp))
@@ -135,7 +135,7 @@ func (r *PlatformResource) Read(ctx context.Context, req resource.ReadRequest, r
 	}
 	platformID := data.ID.ValueString()
 	tflog.Debug(ctx, "Reading platform", map[string]interface{}{"id": platformID})
-	var platformIDInt int32
+	var platformIDInt int64
 	platformIDInt, err := utils.ParseID(platformID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Platform ID", fmt.Sprintf("Platform ID must be a number, got: %s", platformID))
@@ -187,13 +187,13 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	platformID := data.ID.ValueString()
-	var platformIDInt int32
+	var platformIDInt int64
 	platformIDInt, err := utils.ParseID(platformID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Platform ID", fmt.Sprintf("Platform ID must be a number, got: %s", platformID))
 		return
 	}
-	platformRequest := netbox.PlatformRequest{
+	platformRequest := netbox.WritablePlatformRequest{
 		Name: data.Name.ValueString(),
 		Slug: data.Slug.ValueString(),
 	}
@@ -204,7 +204,7 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		platformRequest.Manufacturer = *netbox.NewNullableBriefManufacturerRequest(manufacturerRef)
+		platformRequest.Manufacturer = *netbox.NewNullableInt64(manufacturerRef)
 	} else if data.Manufacturer.IsNull() {
 		// Explicitly set to nil when removed from config
 		platformRequest.SetManufacturerNil()
@@ -212,7 +212,7 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Apply description
 	utils.ApplyDescription(&platformRequest, data.Description)
-	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsUpdate(ctx, platformIDInt).PlatformRequest(platformRequest).Execute()
+	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsUpdate(ctx, platformIDInt).WritablePlatformRequest(platformRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating platform", utils.FormatAPIError(fmt.Sprintf("update platform ID %s", platformID), err, httpResp))
@@ -255,7 +255,7 @@ func (r *PlatformResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 	platformID := data.ID.ValueString()
-	var platformIDInt int32
+	var platformIDInt int64
 	platformIDInt, err := utils.ParseID(platformID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Platform ID", fmt.Sprintf("Platform ID must be a number, got: %s", platformID))

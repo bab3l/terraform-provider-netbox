@@ -254,7 +254,7 @@ func TestAccEventRuleResource_externalDeletion(t *testing.T) {
 						t.Fatalf("failed to convert ID to int: %s", err)
 					}
 					//nolint:gosec // ID from NetBox API is always a valid positive integer
-					_, err = client.ExtrasAPI.ExtrasEventRulesDestroy(context.Background(), int32(id)).Execute()
+					_, err = client.ExtrasAPI.ExtrasEventRulesDestroy(context.Background(), int64(id)).Execute()
 					if err != nil {
 						t.Fatalf("failed to delete event rule externally: %s", err)
 					}

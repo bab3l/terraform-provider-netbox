@@ -161,7 +161,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	if !data.WeightUnit.IsNull() && !data.WeightUnit.IsUnknown() {
-		weightUnit := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
+		weightUnit := netbox.ModuleTypeWeightUnitValue(data.WeightUnit.ValueString())
 		apiReq.SetWeightUnit(weightUnit)
 	}
 
@@ -304,10 +304,10 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	if !data.WeightUnit.IsNull() && !data.WeightUnit.IsUnknown() {
-		weightUnit := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
+		weightUnit := netbox.ModuleTypeWeightUnitValue(data.WeightUnit.ValueString())
 		apiReq.SetWeightUnit(weightUnit)
 	} else if data.WeightUnit.IsNull() {
-		empty := netbox.DeviceTypeWeightUnitValue("")
+		empty := netbox.ModuleTypeWeightUnitValue("")
 		apiReq.SetWeightUnit(empty)
 	}
 

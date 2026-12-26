@@ -114,7 +114,7 @@ func (d *VirtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	var vm *netbox.VirtualMachineWithConfigContext
+	var vm *netbox.VirtualMachine
 	var err error
 	var httpResp *http.Response
 
@@ -126,7 +126,7 @@ func (d *VirtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		tflog.Debug(ctx, "Reading virtual machine by ID", map[string]interface{}{
 			"id": vmID,
 		})
-		var vmIDInt int32
+		var vmIDInt int64
 		if _, parseErr := fmt.Sscanf(vmID, "%d", &vmIDInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Virtual Machine ID",
@@ -143,7 +143,7 @@ func (d *VirtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		tflog.Debug(ctx, "Reading virtual machine by name", map[string]interface{}{
 			"name": vmName,
 		})
-		var vms *netbox.PaginatedVirtualMachineWithConfigContextList
+		var vms *netbox.PaginatedVirtualMachineList
 		vms, httpResp, err = d.client.VirtualizationAPI.VirtualizationVirtualMachinesList(ctx).Name([]string{vmName}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {

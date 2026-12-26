@@ -146,7 +146,7 @@ func (api netboxRawAPI) doJSON(ctx context.Context, method, path string, payload
 	return decoded, nil
 }
 
-func (api netboxRawAPI) createGroup(ctx context.Context, name string) (int32, error) {
+func (api netboxRawAPI) createGroup(ctx context.Context, name string) (int64, error) {
 	resp, err := api.doJSON(ctx, http.MethodPost, "/api/users/groups/", map[string]any{
 		"name": name,
 	})
@@ -157,15 +157,15 @@ func (api netboxRawAPI) createGroup(ctx context.Context, name string) (int32, er
 	if !ok {
 		return 0, errors.New("group create response missing id")
 	}
-	return int32(id), nil // #nosec G115 -- NetBox IDs fit in int32
+	return int64(id), nil
 }
 
-func (api netboxRawAPI) deleteGroup(ctx context.Context, id int32) error {
+func (api netboxRawAPI) deleteGroup(ctx context.Context, id int64) error {
 	_, err := api.doJSON(ctx, http.MethodDelete, fmt.Sprintf("/api/users/groups/%d/", id), nil)
 	return err
 }
 
-func (api netboxRawAPI) createUser(ctx context.Context, username, password string) (int32, error) {
+func (api netboxRawAPI) createUser(ctx context.Context, username, password string) (int64, error) {
 	resp, err := api.doJSON(ctx, http.MethodPost, "/api/users/users/", map[string]any{
 		"username":  username,
 		"password":  password,
@@ -178,15 +178,15 @@ func (api netboxRawAPI) createUser(ctx context.Context, username, password strin
 	if !ok {
 		return 0, errors.New("user create response missing id")
 	}
-	return int32(id), nil // #nosec G115 -- NetBox IDs fit in int32
+	return int64(id), nil
 }
 
-func (api netboxRawAPI) deleteUser(ctx context.Context, id int32) error {
+func (api netboxRawAPI) deleteUser(ctx context.Context, id int64) error {
 	_, err := api.doJSON(ctx, http.MethodDelete, fmt.Sprintf("/api/users/users/%d/", id), nil)
 	return err
 }
 
-func testAccNotificationGroupResourceConfig_withDescriptionAndUsersGroups(name, description string, groupID, userID int32) string {
+func testAccNotificationGroupResourceConfig_withDescriptionAndUsersGroups(name, description string, groupID, userID int64) string {
 	return fmt.Sprintf(`
 resource "netbox_notification_group" "test" {
   name        = %[1]q

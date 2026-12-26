@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -39,13 +39,13 @@ type PowerOutletTemplateResource struct {
 
 // PowerOutletTemplateResourceModel describes the resource data model.
 type PowerOutletTemplateResourceModel struct {
-	ID          types.Int32  `tfsdk:"id"`
+	ID          types.Int64  `tfsdk:"id"`
 	DeviceType  types.String `tfsdk:"device_type"`
 	ModuleType  types.String `tfsdk:"module_type"`
 	Name        types.String `tfsdk:"name"`
 	Label       types.String `tfsdk:"label"`
 	Type        types.String `tfsdk:"type"`
-	PowerPort   types.Int32  `tfsdk:"power_port"`
+	PowerPort   types.Int64  `tfsdk:"power_port"`
 	FeedLeg     types.String `tfsdk:"feed_leg"`
 	Description types.String `tfsdk:"description"`
 }
@@ -60,11 +60,11 @@ func (r *PowerOutletTemplateResource) Schema(ctx context.Context, req resource.S
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a power outlet template in NetBox. Power outlet templates define the default power outlets that will be created on new devices of a specific device type or modules of a module type.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power outlet template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
@@ -87,7 +87,7 @@ func (r *PowerOutletTemplateResource) Schema(ctx context.Context, req resource.S
 				MarkdownDescription: "The type of power outlet (e.g., iec-60320-c5, iec-60320-c7, iec-60320-c13, iec-60320-c15, iec-60320-c19, nema-1-15r, nema-5-15r, nema-5-20r, etc.).",
 				Optional:            true,
 			},
-			"power_port": schema.Int32Attribute{
+			"power_port": schema.Int64Attribute{
 				MarkdownDescription: "The power port template that feeds this power outlet.",
 				Optional:            true,
 			},
@@ -150,29 +150,13 @@ func (r *PowerOutletTemplateResource) Create(ctx context.Context, req resource.C
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if !data.Type.IsNull() && !data.Type.IsUnknown() {
-		apiReq.SetType(netbox.PatchedWritablePowerOutletTemplateRequestType(data.Type.ValueString()))
+		apiReq.SetType(netbox.PowerOutletTemplateTypeValue(data.Type.ValueString()))
 	}
 	if !data.PowerPort.IsNull() && !data.PowerPort.IsUnknown() {
-		// Lookup the power port template by ID - we need the name for BriefPowerPortTemplateRequest
-		powerPortID := data.PowerPort.ValueInt32()
-		powerPort, httpResp, err := r.client.DcimAPI.DcimPowerPortTemplatesRetrieve(ctx, powerPortID).Execute()
-		defer utils.CloseResponseBody(httpResp)
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"Error looking up power port template",
-				utils.FormatAPIError(fmt.Sprintf("read power port template ID %d", powerPortID), err, httpResp),
-			)
-			return
-		}
-		if !utils.ValidateStatusCode(&resp.Diagnostics, "read power port template", httpResp, http.StatusOK) {
-			return
-		}
-		powerPortRef := netbox.BriefPowerPortTemplateRequest{Name: powerPort.GetName()}
-		netboxlookup.PinBriefToID(&powerPortRef, powerPort)
-		apiReq.SetPowerPort(powerPortRef)
+		apiReq.SetPowerPort(data.PowerPort.ValueInt64())
 	}
 	if !data.FeedLeg.IsNull() && !data.FeedLeg.IsUnknown() {
-		apiReq.SetFeedLeg(netbox.PatchedWritablePowerOutletRequestFeedLeg(data.FeedLeg.ValueString()))
+		apiReq.SetFeedLeg(netbox.PowerOutletTemplateFeedLegValue(data.FeedLeg.ValueString()))
 	}
 
 	// Apply description
@@ -196,7 +180,7 @@ func (r *PowerOutletTemplateResource) Create(ctx context.Context, req resource.C
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created power outlet template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -208,7 +192,7 @@ func (r *PowerOutletTemplateResource) Read(ctx context.Context, req resource.Rea
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading power outlet template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -246,7 +230,7 @@ func (r *PowerOutletTemplateResource) Update(ctx context.Context, req resource.U
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewWritablePowerOutletTemplateRequest(data.Name.ValueString())
@@ -276,37 +260,21 @@ func (r *PowerOutletTemplateResource) Update(ctx context.Context, req resource.U
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if utils.IsSet(data.Type) {
-		apiReq.SetType(netbox.PatchedWritablePowerOutletTemplateRequestType(data.Type.ValueString()))
+		apiReq.SetType(netbox.PowerOutletTemplateTypeValue(data.Type.ValueString()))
 	} else if data.Type.IsNull() {
 		// Explicitly clear type when removed from config
 		apiReq.SetType("")
 	}
 
 	if !data.PowerPort.IsNull() && !data.PowerPort.IsUnknown() {
-		// Lookup the power port template by ID - we need the name for BriefPowerPortTemplateRequest
-		powerPortID := data.PowerPort.ValueInt32()
-		powerPort, httpResp, err := r.client.DcimAPI.DcimPowerPortTemplatesRetrieve(ctx, powerPortID).Execute()
-		defer utils.CloseResponseBody(httpResp)
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"Error looking up power port template",
-				utils.FormatAPIError(fmt.Sprintf("read power port template ID %d", powerPortID), err, httpResp),
-			)
-			return
-		}
-		if !utils.ValidateStatusCode(&resp.Diagnostics, "read power port template", httpResp, http.StatusOK) {
-			return
-		}
-		powerPortRef := netbox.BriefPowerPortTemplateRequest{Name: powerPort.GetName()}
-		netboxlookup.PinBriefToID(&powerPortRef, powerPort)
-		apiReq.SetPowerPort(powerPortRef)
+		apiReq.SetPowerPort(data.PowerPort.ValueInt64())
 	} else if data.PowerPort.IsNull() {
 		// Explicitly clear power_port when removed from config
 		apiReq.SetPowerPortNil()
 	}
 
 	if utils.IsSet(data.FeedLeg) {
-		apiReq.SetFeedLeg(netbox.PatchedWritablePowerOutletRequestFeedLeg(data.FeedLeg.ValueString()))
+		apiReq.SetFeedLeg(netbox.PowerOutletTemplateFeedLegValue(data.FeedLeg.ValueString()))
 	} else if data.FeedLeg.IsNull() {
 		// Explicitly clear feed_leg when removed from config
 		apiReq.SetFeedLeg("")
@@ -343,7 +311,7 @@ func (r *PowerOutletTemplateResource) Delete(ctx context.Context, req resource.D
 		return
 	}
 
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting power outlet template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -368,7 +336,7 @@ func (r *PowerOutletTemplateResource) Delete(ctx context.Context, req resource.D
 // ImportState imports the resource state from Terraform.
 func (r *PowerOutletTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -383,7 +351,7 @@ func (r *PowerOutletTemplateResource) ImportState(ctx context.Context, req resou
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *PowerOutletTemplateResource) mapResponseToModel(template *netbox.PowerOutletTemplate, data *PowerOutletTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type - preserve user's input format
@@ -414,9 +382,9 @@ func (r *PowerOutletTemplateResource) mapResponseToModel(template *netbox.PowerO
 
 	// Map power_port
 	if template.PowerPort.IsSet() && template.PowerPort.Get() != nil {
-		data.PowerPort = types.Int32Value(template.PowerPort.Get().Id)
+		data.PowerPort = types.Int64Value(template.PowerPort.Get().Id)
 	} else {
-		data.PowerPort = types.Int32Null()
+		data.PowerPort = types.Int64Null()
 	}
 
 	// Map feed_leg

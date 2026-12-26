@@ -159,7 +159,7 @@ func (d *PowerPanelDataSource) Read(ctx context.Context, req datasource.ReadRequ
 				)
 				return
 			}
-			listReq = listReq.SiteId([]int32{siteID})
+			listReq = listReq.SiteId([]int64{siteID})
 		}
 		listResp, httpResp, err := listReq.Execute()
 		defer utils.CloseResponseBody(httpResp)

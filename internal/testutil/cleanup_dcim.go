@@ -635,7 +635,7 @@ func (c *CleanupResource) RegisterInterfaceCleanup(name string, deviceName strin
 
 // a rear port template by name and device type after the test completes.
 
-func (c *CleanupResource) RegisterRearPortTemplateCleanup(name string, deviceTypeID int32) {
+func (c *CleanupResource) RegisterRearPortTemplateCleanup(name string, deviceTypeID int64) {
 
 	c.t.Cleanup(func() {
 
@@ -645,7 +645,7 @@ func (c *CleanupResource) RegisterRearPortTemplateCleanup(name string, deviceTyp
 
 		dtID := deviceTypeID
 
-		list, resp, err := c.client.DcimAPI.DcimRearPortTemplatesList(ctx).Name([]string{name}).DeviceTypeId([]*int32{&dtID}).Execute()
+		list, resp, err := c.client.DcimAPI.DcimRearPortTemplatesList(ctx).Name([]string{name}).DeviceTypeId([]*int64{&dtID}).Execute()
 
 		if err != nil || resp.StatusCode != http.StatusOK || list.Count == 0 {
 
@@ -677,7 +677,7 @@ func (c *CleanupResource) RegisterRearPortTemplateCleanup(name string, deviceTyp
 
 // a front port template by name and device type after the test completes.
 
-func (c *CleanupResource) RegisterFrontPortTemplateCleanup(name string, deviceTypeID int32) {
+func (c *CleanupResource) RegisterFrontPortTemplateCleanup(name string, deviceTypeID int64) {
 
 	c.t.Cleanup(func() {
 
@@ -687,7 +687,7 @@ func (c *CleanupResource) RegisterFrontPortTemplateCleanup(name string, deviceTy
 
 		dtID := deviceTypeID
 
-		list, resp, err := c.client.DcimAPI.DcimFrontPortTemplatesList(ctx).Name([]string{name}).DeviceTypeId([]*int32{&dtID}).Execute()
+		list, resp, err := c.client.DcimAPI.DcimFrontPortTemplatesList(ctx).Name([]string{name}).DeviceTypeId([]*int64{&dtID}).Execute()
 
 		if err != nil || resp.StatusCode != http.StatusOK || list.Count == 0 {
 
@@ -719,7 +719,7 @@ func (c *CleanupResource) RegisterFrontPortTemplateCleanup(name string, deviceTy
 
 // a rear port by name and device after the test completes.
 
-func (c *CleanupResource) RegisterRearPortCleanup(name string, deviceID int32) {
+func (c *CleanupResource) RegisterRearPortCleanup(name string, deviceID int64) {
 
 	c.t.Cleanup(func() {
 
@@ -727,7 +727,7 @@ func (c *CleanupResource) RegisterRearPortCleanup(name string, deviceID int32) {
 
 		defer cancel()
 
-		list, resp, err := c.client.DcimAPI.DcimRearPortsList(ctx).Name([]string{name}).DeviceId([]int32{deviceID}).Execute()
+		list, resp, err := c.client.DcimAPI.DcimRearPortsList(ctx).Name([]string{name}).DeviceId([]int64{deviceID}).Execute()
 
 		if err != nil || resp.StatusCode != http.StatusOK || list.Count == 0 {
 
@@ -759,7 +759,7 @@ func (c *CleanupResource) RegisterRearPortCleanup(name string, deviceID int32) {
 
 // a front port by name and device after the test completes.
 
-func (c *CleanupResource) RegisterFrontPortCleanup(name string, deviceID int32) {
+func (c *CleanupResource) RegisterFrontPortCleanup(name string, deviceID int64) {
 
 	c.t.Cleanup(func() {
 
@@ -767,7 +767,7 @@ func (c *CleanupResource) RegisterFrontPortCleanup(name string, deviceID int32) 
 
 		defer cancel()
 
-		list, resp, err := c.client.DcimAPI.DcimFrontPortsList(ctx).Name([]string{name}).DeviceId([]int32{deviceID}).Execute()
+		list, resp, err := c.client.DcimAPI.DcimFrontPortsList(ctx).Name([]string{name}).DeviceId([]int64{deviceID}).Execute()
 
 		if err != nil || resp.StatusCode != http.StatusOK || list.Count == 0 {
 
@@ -847,7 +847,7 @@ func (c *CleanupResource) RegisterDeviceBayTemplateCleanup(name string) {
 
 // a rack reservation by ID after the test completes.
 
-func (c *CleanupResource) RegisterRackReservationCleanup(id int32) {
+func (c *CleanupResource) RegisterRackReservationCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -875,7 +875,7 @@ func (c *CleanupResource) RegisterRackReservationCleanup(id int32) {
 
 // a virtual device context by ID after the test completes.
 
-func (c *CleanupResource) RegisterVirtualDeviceContextCleanup(id int32) {
+func (c *CleanupResource) RegisterVirtualDeviceContextCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -903,7 +903,7 @@ func (c *CleanupResource) RegisterVirtualDeviceContextCleanup(id int32) {
 
 // a module bay template by ID after the test completes.
 
-func (c *CleanupResource) RegisterModuleBayTemplateCleanup(id int32) {
+func (c *CleanupResource) RegisterModuleBayTemplateCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -931,7 +931,7 @@ func (c *CleanupResource) RegisterModuleBayTemplateCleanup(id int32) {
 
 // an inventory item template by ID after the test completes.
 
-func (c *CleanupResource) RegisterInventoryItemTemplateCleanup(id int32) {
+func (c *CleanupResource) RegisterInventoryItemTemplateCleanup(id int64) {
 
 	c.t.Cleanup(func() {
 
@@ -1149,7 +1149,7 @@ func (c *CleanupResource) RegisterVirtualChassisCleanup(name string) {
 
 // RegisterInventoryItemCleanup registers an inventory item for cleanup during test execution.
 
-func (c *CleanupResource) RegisterInventoryItemCleanup(id int32, name string) {
+func (c *CleanupResource) RegisterInventoryItemCleanup(id int64, name string) {
 
 	c.t.Cleanup(func() {
 

@@ -213,19 +213,19 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	if !data.SubdeviceRole.IsNull() && !data.SubdeviceRole.IsUnknown() && data.SubdeviceRole.ValueString() != "" {
-		subdeviceRole := netbox.ParentChildStatus1(data.SubdeviceRole.ValueString())
-		deviceTypeRequest.SubdeviceRole = &subdeviceRole
+		subdeviceRole := netbox.DeviceTypeSubdeviceRoleValue(data.SubdeviceRole.ValueString())
+		deviceTypeRequest.SubdeviceRole = *netbox.NewNullableDeviceTypeSubdeviceRoleValue(&subdeviceRole)
 	} else if data.SubdeviceRole.IsNull() {
-		empty := netbox.ParentChildStatus1("")
-		deviceTypeRequest.SubdeviceRole = &empty
+		empty := netbox.DeviceTypeSubdeviceRoleValue("")
+		deviceTypeRequest.SubdeviceRole = *netbox.NewNullableDeviceTypeSubdeviceRoleValue(&empty)
 	}
 
 	if !data.Airflow.IsNull() && !data.Airflow.IsUnknown() && data.Airflow.ValueString() != "" {
-		airflow := netbox.DeviceAirflowValue(data.Airflow.ValueString())
-		deviceTypeRequest.Airflow = &airflow
+		airflow := netbox.DeviceTypeAirflowValue(data.Airflow.ValueString())
+		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&airflow)
 	} else if data.Airflow.IsNull() {
-		empty := netbox.DeviceAirflowValue("")
-		deviceTypeRequest.Airflow = &empty
+		empty := netbox.DeviceTypeAirflowValue("")
+		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&empty)
 	}
 
 	if !data.Weight.IsNull() && !data.Weight.IsUnknown() {
@@ -237,10 +237,10 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 
 	if !data.WeightUnit.IsNull() && !data.WeightUnit.IsUnknown() && data.WeightUnit.ValueString() != "" {
 		weightUnit := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
-		deviceTypeRequest.WeightUnit = &weightUnit
+		deviceTypeRequest.WeightUnit = *netbox.NewNullableDeviceTypeWeightUnitValue(&weightUnit)
 	} else if data.WeightUnit.IsNull() {
 		empty := netbox.DeviceTypeWeightUnitValue("")
-		deviceTypeRequest.WeightUnit = &empty
+		deviceTypeRequest.WeightUnit = *netbox.NewNullableDeviceTypeWeightUnitValue(&empty)
 	}
 
 	// Apply description and comments
@@ -301,7 +301,7 @@ func (r *DeviceTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	// Parse the ID
 	deviceTypeID := data.ID.ValueString()
-	var deviceTypeIDInt int32
+	var deviceTypeIDInt int64
 	deviceTypeIDInt, err := utils.ParseID(deviceTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -364,7 +364,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Parse the ID
 	deviceTypeID := data.ID.ValueString()
-	var deviceTypeIDInt int32
+	var deviceTypeIDInt int64
 	deviceTypeIDInt, err := utils.ParseID(deviceTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -432,18 +432,18 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	if !data.SubdeviceRole.IsNull() && !data.SubdeviceRole.IsUnknown() && data.SubdeviceRole.ValueString() != "" {
-		subdeviceRole := netbox.ParentChildStatus1(data.SubdeviceRole.ValueString())
-		deviceTypeRequest.SubdeviceRole = &subdeviceRole
+		subdeviceRole := netbox.DeviceTypeSubdeviceRoleValue(data.SubdeviceRole.ValueString())
+		deviceTypeRequest.SubdeviceRole = *netbox.NewNullableDeviceTypeSubdeviceRoleValue(&subdeviceRole)
 	} else if data.SubdeviceRole.IsNull() || data.SubdeviceRole.ValueString() == "" {
-		deviceTypeRequest.SubdeviceRole = netbox.PARENTCHILDSTATUS1_EMPTY.Ptr()
+		deviceTypeRequest.SubdeviceRole = *netbox.NewNullableDeviceTypeSubdeviceRoleValue(netbox.DEVICETYPESUBDEVICEROLEVALUE_EMPTY.Ptr())
 	}
 	// Note: subdevice_role has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
 	if !data.Airflow.IsNull() && !data.Airflow.IsUnknown() && data.Airflow.ValueString() != "" {
-		airflow := netbox.DeviceAirflowValue(data.Airflow.ValueString())
-		deviceTypeRequest.Airflow = &airflow
+		airflow := netbox.DeviceTypeAirflowValue(data.Airflow.ValueString())
+		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&airflow)
 	} else if data.Airflow.IsNull() || data.Airflow.ValueString() == "" {
-		deviceTypeRequest.Airflow = netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr()
+		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(netbox.DEVICETYPEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 	// Note: airflow has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
@@ -456,9 +456,9 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	if !data.WeightUnit.IsNull() && !data.WeightUnit.IsUnknown() && data.WeightUnit.ValueString() != "" {
 		weightUnit := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
-		deviceTypeRequest.WeightUnit = &weightUnit
+		deviceTypeRequest.WeightUnit = *netbox.NewNullableDeviceTypeWeightUnitValue(&weightUnit)
 	} else if data.WeightUnit.IsNull() || data.WeightUnit.ValueString() == "" {
-		deviceTypeRequest.WeightUnit = netbox.DEVICETYPEWEIGHTUNITVALUE_EMPTY.Ptr()
+		deviceTypeRequest.WeightUnit = *netbox.NewNullableDeviceTypeWeightUnitValue(netbox.DEVICETYPEWEIGHTUNITVALUE_EMPTY.Ptr())
 	}
 	// Note: weight_unit has a DB NOT NULL constraint and cannot be cleared once set
 
@@ -522,7 +522,7 @@ func (r *DeviceTypeResource) Delete(ctx context.Context, req resource.DeleteRequ
 
 	// Parse the ID
 	deviceTypeID := data.ID.ValueString()
-	var deviceTypeIDInt int32
+	var deviceTypeIDInt int64
 	deviceTypeIDInt, err := utils.ParseID(deviceTypeID)
 	if err != nil {
 		resp.Diagnostics.AddError(

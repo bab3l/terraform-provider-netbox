@@ -122,7 +122,7 @@ func (r *ContactGroupResource) Create(ctx context.Context, req resource.CreateRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		contactGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		contactGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	}
 
 	// Apply tags and custom_fields
@@ -184,7 +184,7 @@ func (r *ContactGroupResource) Read(ctx context.Context, req resource.ReadReques
 	}
 
 	contactGroupID := data.ID.ValueString()
-	contactGroupIDInt := utils.ParseInt32FromString(contactGroupID)
+	contactGroupIDInt := utils.ParseIDFromString(contactGroupID)
 	if contactGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Group ID", fmt.Sprintf("Contact Group ID must be a number, got: %s", contactGroupID))
 		return
@@ -228,7 +228,7 @@ func (r *ContactGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	contactGroupID := plan.ID.ValueString()
-	contactGroupIDInt := utils.ParseInt32FromString(contactGroupID)
+	contactGroupIDInt := utils.ParseIDFromString(contactGroupID)
 	if contactGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Group ID", fmt.Sprintf("Contact Group ID must be a number, got: %s", contactGroupID))
 		return
@@ -254,7 +254,7 @@ func (r *ContactGroupResource) Update(ctx context.Context, req resource.UpdateRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		contactGroupRequest.Parent = *netbox.NewNullableInt32(&parentID)
+		contactGroupRequest.Parent = *netbox.NewNullableInt64(&parentID)
 	} else if plan.Parent.IsNull() {
 		contactGroupRequest.SetParentNil()
 	}
@@ -299,7 +299,7 @@ func (r *ContactGroupResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	contactGroupID := data.ID.ValueString()
-	contactGroupIDInt := utils.ParseInt32FromString(contactGroupID)
+	contactGroupIDInt := utils.ParseIDFromString(contactGroupID)
 	if contactGroupIDInt == 0 {
 		resp.Diagnostics.AddError("Invalid Contact Group ID", fmt.Sprintf("Contact Group ID must be a number, got: %s", contactGroupID))
 		return
@@ -330,7 +330,7 @@ func (r *ContactGroupResource) ImportState(ctx context.Context, req resource.Imp
 			return
 		}
 
-		contactGroupIDInt := utils.ParseInt32FromString(parsed.ID)
+		contactGroupIDInt := utils.ParseIDFromString(parsed.ID)
 		if contactGroupIDInt == 0 {
 			resp.Diagnostics.AddError("Invalid Contact Group ID", fmt.Sprintf("Contact Group ID must be a number, got: %s", parsed.ID))
 			return

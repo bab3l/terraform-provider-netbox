@@ -118,14 +118,14 @@ func (r *DevicePrimaryIPResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	patch := netbox.NewPatchedWritableDeviceWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableDeviceRequest()
 	applyDevicePrimaryIPPatch(ctx, r.client, patch, &data, false, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceID).
-		PatchedWritableDeviceWithConfigContextRequest(*patch).
+		PatchedWritableDeviceRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -194,14 +194,14 @@ func (r *DevicePrimaryIPResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	patch := netbox.NewPatchedWritableDeviceWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableDeviceRequest()
 	applyDevicePrimaryIPPatch(ctx, r.client, patch, &data, true, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceID).
-		PatchedWritableDeviceWithConfigContextRequest(*patch).
+		PatchedWritableDeviceRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -236,13 +236,13 @@ func (r *DevicePrimaryIPResource) Delete(ctx context.Context, req resource.Delet
 		return
 	}
 
-	patch := netbox.NewPatchedWritableDeviceWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableDeviceRequest()
 	patch.SetPrimaryIp4Nil()
 	patch.SetPrimaryIp6Nil()
 	patch.SetOobIpNil()
 
 	_, httpResp, err := r.client.DcimAPI.DcimDevicesPartialUpdate(ctx, deviceID).
-		PatchedWritableDeviceWithConfigContextRequest(*patch).
+		PatchedWritableDeviceRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -291,7 +291,7 @@ func (r *DevicePrimaryIPResource) mapToState(device *netbox.Device, data *Device
 	}
 }
 
-func applyDevicePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, patch *netbox.PatchedWritableDeviceWithConfigContextRequest, data *DevicePrimaryIPResourceModel, includeNull bool, diags *diag.Diagnostics) {
+func applyDevicePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, patch *netbox.PatchedWritableDeviceRequest, data *DevicePrimaryIPResourceModel, includeNull bool, diags *diag.Diagnostics) {
 	if utils.IsSet(data.PrimaryIP4) {
 		ipAddr, ipDiags := netboxlookup.LookupIPAddress(ctx, client, data.PrimaryIP4.ValueString())
 		diags.Append(ipDiags...)
@@ -326,11 +326,11 @@ func applyDevicePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, pa
 	}
 }
 
-func resolveDeviceID(ctx context.Context, client *netbox.APIClient, value string) (int32, diag.Diagnostics) {
+func resolveDeviceID(ctx context.Context, client *netbox.APIClient, value string) (int64, diag.Diagnostics) {
 	if id, err := utils.ParseID(value); err == nil {
 		return id, nil
 	}
-	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.DeviceLookupConfig(client), func(d *netbox.Device) int32 {
+	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.DeviceLookupConfig(client), func(d *netbox.Device) int64 {
 		return d.GetId()
 	})
 }

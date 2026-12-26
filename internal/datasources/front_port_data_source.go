@@ -30,14 +30,14 @@ type FrontPortDataSource struct {
 
 // FrontPortDataSourceModel describes the data source data model.
 type FrontPortDataSourceModel struct {
-	ID               types.Int32  `tfsdk:"id"`
-	DeviceID         types.Int32  `tfsdk:"device_id"`
+	ID               types.Int64  `tfsdk:"id"`
+	DeviceID         types.Int64  `tfsdk:"device_id"`
 	Device           types.String `tfsdk:"device"`
 	Name             types.String `tfsdk:"name"`
 	Label            types.String `tfsdk:"label"`
 	Type             types.String `tfsdk:"type"`
 	Color            types.String `tfsdk:"color"`
-	RearPortID       types.Int32  `tfsdk:"rear_port_id"`
+	RearPortID       types.Int64  `tfsdk:"rear_port_id"`
 	RearPortName     types.String `tfsdk:"rear_port_name"`
 	RearPortPosition types.Int32  `tfsdk:"rear_port_position"`
 	Description      types.String `tfsdk:"description"`
@@ -56,12 +56,12 @@ func (d *FrontPortDataSource) Schema(ctx context.Context, req datasource.SchemaR
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a front port in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the front port.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -87,7 +87,7 @@ func (d *FrontPortDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				MarkdownDescription: "Color of the front port in hex format.",
 				Computed:            true,
 			},
-			"rear_port_id": schema.Int32Attribute{
+			"rear_port_id": schema.Int64Attribute{
 				MarkdownDescription: "The ID of the rear port this front port maps to.",
 				Computed:            true,
 			},
@@ -145,7 +145,7 @@ func (d *FrontPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		portID := data.ID.ValueInt32()
+		portID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading front port by ID", map[string]interface{}{
 			"id": portID,
 		})
@@ -162,13 +162,13 @@ func (d *FrontPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() && !data.Name.IsNull() && !data.Name.IsUnknown():
 		// Lookup by device_id and name
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, "Reading front port by device and name", map[string]interface{}{
 			"device_id": deviceID,
 			"name":      name,
 		})
-		response, httpResp, err := d.client.DcimAPI.DcimFrontPortsList(ctx).DeviceId([]int32{deviceID}).Name([]string{name}).Execute()
+		response, httpResp, err := d.client.DcimAPI.DcimFrontPortsList(ctx).DeviceId([]int64{deviceID}).Name([]string{name}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -209,12 +209,12 @@ func (d *FrontPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *FrontPortDataSource) mapResponseToModel(port *netbox.FrontPort, data *FrontPortDataSourceModel) {
-	data.ID = types.Int32Value(port.GetId())
+	data.ID = types.Int64Value(port.GetId())
 	data.Name = types.StringValue(port.GetName())
 
 	// Map device
 	if device := port.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 
@@ -236,14 +236,14 @@ func (d *FrontPortDataSource) mapResponseToModel(port *netbox.FrontPort, data *F
 	}
 
 	// Map rear port
-	if rearPort := port.GetRearPort(); rearPort.Id != 0 {
-		data.RearPortID = types.Int32Value(rearPort.GetId())
+	if rearPort := utils.GetLegacyObject(port.AdditionalProperties, "rear_port"); rearPort != nil {
+		data.RearPortID = types.Int64Value(rearPort.GetId())
 		data.RearPortName = types.StringValue(rearPort.GetName())
 	}
 
 	// Map rear port position
-	if pos, ok := port.GetRearPortPositionOk(); ok && pos != nil {
-		data.RearPortPosition = types.Int32Value(*pos)
+	if pos, ok := utils.GetLegacyInt64(port.AdditionalProperties, "rear_port_position"); ok {
+		data.RearPortPosition = types.Int32Value(int32(pos)) // #nosec G115 -- NetBox limits positions to 1024
 	} else {
 		data.RearPortPosition = types.Int32Null()
 	}

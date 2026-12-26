@@ -49,7 +49,7 @@ func (p *NetboxProvider) Metadata(ctx context.Context, req provider.MetadataRequ
 
 func (p *NetboxProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.\n\n**Supported NetBox version: " + netbox.NetBoxVersion + ".** The provider is built on go-netbox, which is generated from the NetBox " + netbox.NetBoxVersion + " API schema, and is tested against that release. Other " + netbox.NetBoxSeries + ".x releases are expected to work; the provider warns when it connects to a NetBox outside the " + netbox.NetBoxSeries + " series.",
+		MarkdownDescription: "The Netbox provider is used to interact with Netbox, an open-source web application designed to help manage and document computer networks. This provider allows you to manage Netbox resources such as sites, devices, racks, IP addresses, and more using Terraform.\n\n**Supported NetBox version: " + testedNetBoxVersion + ".** The provider is built on go-netbox, which is generated from the NetBox " + netbox.NetBoxVersion + " API schema, and is tested against NetBox " + testedNetBoxVersion + ". Other " + testedNetBoxSeries + ".x releases are expected to work; the provider warns when it connects to a NetBox outside the " + testedNetBoxSeries + " series.",
 		Attributes: map[string]schema.Attribute{
 			"server_url": schema.StringAttribute{
 				MarkdownDescription: "The base URL of your Netbox instance (e.g., `https://netbox.example.com`). Can also be set via the `NETBOX_SERVER_URL` environment variable.",
@@ -423,8 +423,15 @@ func envInt64(diags *diag.Diagnostics, env, attr string, def int64) int64 {
 	return v
 }
 
+// The NetBox release the provider's acceptance tests run against, and its
+// series. go-netbox is generated from a newer release.
+const (
+	testedNetBoxVersion = "4.1.11"
+	testedNetBoxSeries  = "4.1"
+)
+
 // checkNetBoxVersion warns when the server is outside the NetBox series that
-// go-netbox, and so this provider, is generated from and tested against. It
+// this provider is tested against. It
 // never fails configuration: an unreachable or restricted /api/status/ only
 // logs, and the API calls that follow report real connection problems.
 func checkNetBoxVersion(ctx context.Context, client *netbox.APIClient, diags *diag.Diagnostics) {
@@ -444,13 +451,13 @@ func checkNetBoxVersion(ctx context.Context, client *netbox.APIClient, diags *di
 		tflog.Warn(ctx, "NetBox /api/status/ did not report netbox-version")
 		return
 	}
-	tflog.Info(ctx, "Connected to NetBox", map[string]any{"netbox_version": version, "supported_version": netbox.NetBoxVersion})
+	tflog.Info(ctx, "Connected to NetBox", map[string]any{"netbox_version": version, "supported_version": testedNetBoxVersion})
 	if !supportedNetBoxVersion(version) {
 		diags.AddWarning(
 			"Unsupported NetBox version",
-			fmt.Sprintf("The NetBox server reports version %s. This provider is built for NetBox %s (go-netbox is generated from that release's API schema) and is tested only against it. "+
+			fmt.Sprintf("The NetBox server reports version %s. This provider is tested only against NetBox %s. "+
 				"Releases outside the %s series may have API changes that cause errors or unexpected differences.",
-				version, netbox.NetBoxVersion, netbox.NetBoxSeries),
+				version, testedNetBoxVersion, testedNetBoxSeries),
 		)
 	}
 }
@@ -459,5 +466,5 @@ func checkNetBoxVersion(ctx context.Context, client *netbox.APIClient, diags *di
 // "4.1.11" or "v4.1.3-beta1" belongs to the supported series.
 func supportedNetBoxVersion(version string) bool {
 	v := strings.TrimPrefix(strings.TrimSpace(version), "v")
-	return v == netbox.NetBoxSeries || strings.HasPrefix(v, netbox.NetBoxSeries+".")
+	return v == testedNetBoxSeries || strings.HasPrefix(v, testedNetBoxSeries+".")
 }

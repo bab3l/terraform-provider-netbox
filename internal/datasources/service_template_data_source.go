@@ -185,8 +185,7 @@ func (d *ServiceTemplateDataSource) mapResponseToState(ctx context.Context, serv
 	data.Name = types.StringValue(serviceTemplate.GetName())
 
 	// Handle protocol
-	if serviceTemplate.HasProtocol() {
-		protocol := serviceTemplate.GetProtocol()
+	if protocol := serviceTemplate.Protocol.Get(); protocol != nil {
 		data.Protocol = types.StringValue(string(protocol.GetValue()))
 	} else {
 		data.Protocol = types.StringNull()

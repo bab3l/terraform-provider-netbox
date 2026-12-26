@@ -366,14 +366,14 @@ func (d *CustomFieldDataSource) mapResponseToModel(ctx context.Context, customFi
 
 	// Map validation_minimum
 	if valMin, ok := customField.GetValidationMinimumOk(); ok && valMin != nil {
-		data.ValidationMinimum = types.Int64Value(*valMin)
+		data.ValidationMinimum = types.Int64Value(int64(*valMin))
 	} else {
 		data.ValidationMinimum = types.Int64Null()
 	}
 
 	// Map validation_maximum
 	if valMax, ok := customField.GetValidationMaximumOk(); ok && valMax != nil {
-		data.ValidationMaximum = types.Int64Value(*valMax)
+		data.ValidationMaximum = types.Int64Value(int64(*valMax))
 	} else {
 		data.ValidationMaximum = types.Int64Null()
 	}

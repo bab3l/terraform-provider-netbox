@@ -111,7 +111,7 @@ func testAccCheckCircuitGroupCustomFieldInNetBox(resourceName, cfName, want stri
 		if err != nil {
 			return err
 		}
-		group, _, err := client.CircuitsAPI.CircuitsCircuitGroupsRetrieve(context.Background(), int32(id)).Execute()
+		group, _, err := client.CircuitsAPI.CircuitsCircuitGroupsRetrieve(context.Background(), id).Execute()
 		if err != nil {
 			return fmt.Errorf("reading circuit group %d: %w", id, err)
 		}

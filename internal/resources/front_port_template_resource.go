@@ -12,12 +12,11 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32default"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -41,7 +40,7 @@ type FrontPortTemplateResource struct {
 
 // FrontPortTemplateResourceModel describes the resource data model.
 type FrontPortTemplateResourceModel struct {
-	ID               types.Int32  `tfsdk:"id"`
+	ID               types.Int64  `tfsdk:"id"`
 	DeviceType       types.String `tfsdk:"device_type"`
 	ModuleType       types.String `tfsdk:"module_type"`
 	Name             types.String `tfsdk:"name"`
@@ -63,11 +62,11 @@ func (r *FrontPortTemplateResource) Schema(ctx context.Context, req resource.Sch
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a front port template in NetBox. Front port templates define the default front ports that will be created on new devices of a specific device type or modules of a module type. Each front port must map to a rear port.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the front port template.",
 				Computed:            true,
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"device_type": nbschema.ReferenceAttributeWithDiffSuppress(
@@ -135,22 +134,10 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	// Build the rear port reference - required field referencing by name
-	rearPortName, rearPortDiags := r.resolveRearPortTemplateName(ctx, data.RearPort)
-	resp.Diagnostics.Append(rearPortDiags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	rearPortRef := netbox.NewBriefRearPortTemplateRequest(rearPortName)
-	if rearPortID, err := utils.ParseID(data.RearPort.ValueString()); err == nil {
-		netboxlookup.SetBriefID(rearPortRef, rearPortID)
-	}
-
 	// Build the API request
 	apiReq := netbox.NewWritableFrontPortTemplateRequest(
 		data.Name.ValueString(),
-		netbox.FrontPortTypeValue(data.Type.ValueString()),
-		*rearPortRef,
+		netbox.FrontPortTemplateTypeValue(data.Type.ValueString()),
 	)
 
 	// Set device type or module type
@@ -172,6 +159,14 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 		apiReq.SetModuleType(*moduleType)
 	}
 
+	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
+	rearPortID, rearPortDiags := netboxlookup.LookupRearPortTemplate(ctx, r.client, data.RearPort.ValueString(), apiReq.DeviceType.Get(), apiReq.ModuleType.Get())
+	resp.Diagnostics.Append(rearPortDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", *rearPortID)
+
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 
@@ -180,7 +175,7 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 	}
 
 	if !data.RearPortPosition.IsNull() && !data.RearPortPosition.IsUnknown() {
-		apiReq.SetRearPortPosition(data.RearPortPosition.ValueInt32())
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", data.RearPortPosition.ValueInt32())
 	}
 
 	// Apply description
@@ -205,7 +200,7 @@ func (r *FrontPortTemplateResource) Create(ctx context.Context, req resource.Cre
 	// Map response to model
 	r.mapResponseToModel(response, &data)
 	tflog.Trace(ctx, "Created front port template", map[string]interface{}{
-		"id": data.ID.ValueInt32(),
+		"id": data.ID.ValueInt64(),
 	})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -218,7 +213,7 @@ func (r *FrontPortTemplateResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Reading front port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -255,24 +250,12 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	templateID := data.ID.ValueInt32()
-
-	// Build the rear port reference - required field referencing by name
-	rearPortName, rearPortDiags := r.resolveRearPortTemplateName(ctx, data.RearPort)
-	resp.Diagnostics.Append(rearPortDiags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	rearPortRef := netbox.NewBriefRearPortTemplateRequest(rearPortName)
-	if rearPortID, err := utils.ParseID(data.RearPort.ValueString()); err == nil {
-		netboxlookup.SetBriefID(rearPortRef, rearPortID)
-	}
+	templateID := data.ID.ValueInt64()
 
 	// Build the API request
 	apiReq := netbox.NewWritableFrontPortTemplateRequest(
 		data.Name.ValueString(),
-		netbox.FrontPortTypeValue(data.Type.ValueString()),
-		*rearPortRef,
+		netbox.FrontPortTemplateTypeValue(data.Type.ValueString()),
 	)
 
 	// Set device type or module type
@@ -298,6 +281,14 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 		apiReq.SetModuleTypeNil()
 	}
 
+	// NetBox 4.5 replaced rear_port and rear_port_position with rear_ports
+	rearPortID, rearPortDiags := netboxlookup.LookupRearPortTemplate(ctx, r.client, data.RearPort.ValueString(), apiReq.DeviceType.Get(), apiReq.ModuleType.Get())
+	resp.Diagnostics.Append(rearPortDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port", *rearPortID)
+
 	// Set optional fields
 	utils.ApplyLabel(apiReq, data.Label)
 	if utils.IsSet(data.Color) {
@@ -307,7 +298,7 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 		apiReq.SetColor("")
 	}
 	if !data.RearPortPosition.IsNull() && !data.RearPortPosition.IsUnknown() {
-		apiReq.SetRearPortPosition(data.RearPortPosition.ValueInt32())
+		utils.SetLegacyField(&apiReq.AdditionalProperties, "rear_port_position", data.RearPortPosition.ValueInt32())
 	}
 
 	// Apply description
@@ -335,36 +326,6 @@ func (r *FrontPortTemplateResource) Update(ctx context.Context, req resource.Upd
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *FrontPortTemplateResource) resolveRearPortTemplateName(ctx context.Context, rearPort types.String) (string, diag.Diagnostics) {
-	if rearPort.IsNull() || rearPort.IsUnknown() {
-		return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-			"Missing rear port template",
-			"rear_port must be provided for front port template",
-		)}
-	}
-
-	value := rearPort.ValueString()
-	if id, err := utils.ParseID(value); err == nil {
-		template, httpResp, err := r.client.DcimAPI.DcimRearPortTemplatesRetrieve(ctx, id).Execute()
-		defer utils.CloseResponseBody(httpResp)
-		if err != nil {
-			return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-				"Error reading rear port template",
-				utils.FormatAPIError(fmt.Sprintf("read rear port template ID %d", id), err, httpResp),
-			)}
-		}
-		if template == nil {
-			return "", diag.Diagnostics{diag.NewErrorDiagnostic(
-				"Rear port template not found",
-				fmt.Sprintf("No rear port template found with ID %d", id),
-			)}
-		}
-		return template.GetName(), nil
-	}
-
-	return value, nil
-}
-
 // Delete deletes the resource and removes the Terraform state on success.
 func (r *FrontPortTemplateResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data FrontPortTemplateResourceModel
@@ -373,7 +334,7 @@ func (r *FrontPortTemplateResource) Delete(ctx context.Context, req resource.Del
 		return
 	}
 
-	templateID := data.ID.ValueInt32()
+	templateID := data.ID.ValueInt64()
 	tflog.Debug(ctx, "Deleting front port template", map[string]interface{}{
 		"id": templateID,
 	})
@@ -398,7 +359,7 @@ func (r *FrontPortTemplateResource) Delete(ctx context.Context, req resource.Del
 // ImportState imports the resource state from Terraform.
 func (r *FrontPortTemplateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse the import ID as an integer
-	id, err := utils.ParseInt32ID(req.ID)
+	id, err := utils.ParseID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
@@ -413,7 +374,7 @@ func (r *FrontPortTemplateResource) ImportState(ctx context.Context, req resourc
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (r *FrontPortTemplateResource) mapResponseToModel(template *netbox.FrontPortTemplate, data *FrontPortTemplateResourceModel) {
-	data.ID = types.Int32Value(template.GetId())
+	data.ID = types.Int64Value(template.GetId())
 	data.Name = types.StringValue(template.GetName())
 
 	// Map device type - preserve user's input format
@@ -442,11 +403,13 @@ func (r *FrontPortTemplateResource) mapResponseToModel(template *netbox.FrontPor
 	data.Color = utils.StringFromAPI(template.HasColor(), template.GetColor, data.Color)
 
 	// Map rear port - preserve the user's reference format
-	data.RearPort = utils.UpdateReferenceAttribute(data.RearPort, template.RearPort.GetName(), "", template.RearPort.GetId())
+	if rearPort := utils.GetLegacyObject(template.AdditionalProperties, "rear_port"); rearPort != nil {
+		data.RearPort = utils.UpdateReferenceAttribute(data.RearPort, rearPort.GetName(), "", rearPort.GetId())
+	}
 
 	// Map rear port position
-	if pos, ok := template.GetRearPortPositionOk(); ok && pos != nil {
-		data.RearPortPosition = types.Int32Value(*pos)
+	if pos, ok := utils.GetLegacyInt64(template.AdditionalProperties, "rear_port_position"); ok {
+		data.RearPortPosition = types.Int32Value(int32(pos)) // #nosec G115 -- NetBox limits positions to 1024
 	} else {
 		data.RearPortPosition = types.Int32Value(1)
 	}

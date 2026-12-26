@@ -174,16 +174,16 @@ func refGetDevice(t *testing.T, name string) *netbox.Device {
 	return &list.Results[0]
 }
 
-func refPatchDevice(t *testing.T, name string, mutate func(*netbox.PatchedWritableDeviceWithConfigContextRequest)) {
+func refPatchDevice(t *testing.T, name string, mutate func(*netbox.PatchedWritableDeviceRequest)) {
 	t.Helper()
 	client, err := testutil.GetSharedClient()
 	if err != nil {
 		t.Fatalf("shared client: %v", err)
 	}
 	dev := refGetDevice(t, name)
-	req := netbox.PatchedWritableDeviceWithConfigContextRequest{}
+	req := netbox.PatchedWritableDeviceRequest{}
 	mutate(&req)
-	_, httpResp, err := client.DcimAPI.DcimDevicesPartialUpdate(context.Background(), dev.GetId()).PatchedWritableDeviceWithConfigContextRequest(req).Execute()
+	_, httpResp, err := client.DcimAPI.DcimDevicesPartialUpdate(context.Background(), dev.GetId()).PatchedWritableDeviceRequest(req).Execute()
 	if err != nil {
 		status := 0
 		if httpResp != nil {
@@ -193,13 +193,25 @@ func refPatchDevice(t *testing.T, name string, mutate func(*netbox.PatchedWritab
 	}
 }
 
-func refStateID(s *terraform.State, addr string) (int32, error) {
+func refTenantID(t *testing.T, slug string) int64 {
+	t.Helper()
+	client, err := testutil.GetSharedClient()
+	if err != nil {
+		t.Fatalf("shared client: %v", err)
+	}
+	list, _, err := client.TenancyAPI.TenancyTenantsList(context.Background()).Slug([]string{slug}).Execute()
+	if err != nil || list == nil || len(list.Results) != 1 {
+		t.Fatalf("expected exactly one tenant with slug %q: %v", slug, err)
+	}
+	return list.Results[0].GetId()
+}
+
+func refStateID(s *terraform.State, addr string) (int64, error) {
 	rs, ok := s.RootModule().Resources[addr]
 	if !ok {
 		return 0, fmt.Errorf("%s not in state", addr)
 	}
-	id, err := strconv.ParseInt(rs.Primary.ID, 10, 32)
-	return int32(id), err
+	return strconv.ParseInt(rs.Primary.ID, 10, 64)
 }
 
 // A rack's name is only unique within its site/location. Referencing the
@@ -333,8 +345,8 @@ func TestAccDeviceResource_referenceDriftBySlug(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
-					refPatchDevice(t, n.device, func(r *netbox.PatchedWritableDeviceWithConfigContextRequest) {
-						r.SetTenant(netbox.BriefTenantRequest{Name: n.tenantB, Slug: n.tenantBSlug})
+					refPatchDevice(t, n.device, func(r *netbox.PatchedWritableDeviceRequest) {
+						r.SetTenant(refTenantID(t, n.tenantBSlug))
 					})
 				},
 				Config:             refDeviceTenantBySlug(n),
@@ -368,7 +380,7 @@ func TestAccDeviceResource_referenceRemovedOutOfBand(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
-					refPatchDevice(t, n.device, func(r *netbox.PatchedWritableDeviceWithConfigContextRequest) {
+					refPatchDevice(t, n.device, func(r *netbox.PatchedWritableDeviceRequest) {
 						r.SetTenantNil()
 					})
 				},

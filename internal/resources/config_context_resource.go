@@ -223,51 +223,51 @@ func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateR
 
 	// Set assignment criteria
 	if !data.Regions.IsNull() && !data.Regions.IsUnknown() {
-		request.Regions = setToInt32Slice(ctx, data.Regions)
+		request.Regions = setToInt64Slice(ctx, data.Regions)
 	}
 
 	if !data.SiteGroups.IsNull() && !data.SiteGroups.IsUnknown() {
-		request.SiteGroups = setToInt32Slice(ctx, data.SiteGroups)
+		request.SiteGroups = setToInt64Slice(ctx, data.SiteGroups)
 	}
 
 	if !data.Sites.IsNull() && !data.Sites.IsUnknown() {
-		request.Sites = setToInt32Slice(ctx, data.Sites)
+		request.Sites = setToInt64Slice(ctx, data.Sites)
 	}
 
 	if !data.Locations.IsNull() && !data.Locations.IsUnknown() {
-		request.Locations = setToInt32Slice(ctx, data.Locations)
+		request.Locations = setToInt64Slice(ctx, data.Locations)
 	}
 
 	if !data.DeviceTypes.IsNull() && !data.DeviceTypes.IsUnknown() {
-		request.DeviceTypes = setToInt32Slice(ctx, data.DeviceTypes)
+		request.DeviceTypes = setToInt64Slice(ctx, data.DeviceTypes)
 	}
 
 	if !data.Roles.IsNull() && !data.Roles.IsUnknown() {
-		request.Roles = setToInt32Slice(ctx, data.Roles)
+		request.Roles = setToInt64Slice(ctx, data.Roles)
 	}
 
 	if !data.Platforms.IsNull() && !data.Platforms.IsUnknown() {
-		request.Platforms = setToInt32Slice(ctx, data.Platforms)
+		request.Platforms = setToInt64Slice(ctx, data.Platforms)
 	}
 
 	if !data.ClusterTypes.IsNull() && !data.ClusterTypes.IsUnknown() {
-		request.ClusterTypes = setToInt32Slice(ctx, data.ClusterTypes)
+		request.ClusterTypes = setToInt64Slice(ctx, data.ClusterTypes)
 	}
 
 	if !data.ClusterGroups.IsNull() && !data.ClusterGroups.IsUnknown() {
-		request.ClusterGroups = setToInt32Slice(ctx, data.ClusterGroups)
+		request.ClusterGroups = setToInt64Slice(ctx, data.ClusterGroups)
 	}
 
 	if !data.Clusters.IsNull() && !data.Clusters.IsUnknown() {
-		request.Clusters = setToInt32Slice(ctx, data.Clusters)
+		request.Clusters = setToInt64Slice(ctx, data.Clusters)
 	}
 
 	if !data.TenantGroups.IsNull() && !data.TenantGroups.IsUnknown() {
-		request.TenantGroups = setToInt32Slice(ctx, data.TenantGroups)
+		request.TenantGroups = setToInt64Slice(ctx, data.TenantGroups)
 	}
 
 	if !data.Tenants.IsNull() && !data.Tenants.IsUnknown() {
-		request.Tenants = setToInt32Slice(ctx, data.Tenants)
+		request.Tenants = setToInt64Slice(ctx, data.Tenants)
 	}
 
 	if !data.Tags.IsNull() && !data.Tags.IsUnknown() {
@@ -403,18 +403,18 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 	}
 
 	// Set assignment criteria - for update, always set them (even if empty)
-	request.Regions = setToInt32Slice(ctx, plan.Regions)
-	request.SiteGroups = setToInt32Slice(ctx, plan.SiteGroups)
-	request.Sites = setToInt32Slice(ctx, plan.Sites)
-	request.Locations = setToInt32Slice(ctx, plan.Locations)
-	request.DeviceTypes = setToInt32Slice(ctx, plan.DeviceTypes)
-	request.Roles = setToInt32Slice(ctx, plan.Roles)
-	request.Platforms = setToInt32Slice(ctx, plan.Platforms)
-	request.ClusterTypes = setToInt32Slice(ctx, plan.ClusterTypes)
-	request.ClusterGroups = setToInt32Slice(ctx, plan.ClusterGroups)
-	request.Clusters = setToInt32Slice(ctx, plan.Clusters)
-	request.TenantGroups = setToInt32Slice(ctx, plan.TenantGroups)
-	request.Tenants = setToInt32Slice(ctx, plan.Tenants)
+	request.Regions = setToInt64Slice(ctx, plan.Regions)
+	request.SiteGroups = setToInt64Slice(ctx, plan.SiteGroups)
+	request.Sites = setToInt64Slice(ctx, plan.Sites)
+	request.Locations = setToInt64Slice(ctx, plan.Locations)
+	request.DeviceTypes = setToInt64Slice(ctx, plan.DeviceTypes)
+	request.Roles = setToInt64Slice(ctx, plan.Roles)
+	request.Platforms = setToInt64Slice(ctx, plan.Platforms)
+	request.ClusterTypes = setToInt64Slice(ctx, plan.ClusterTypes)
+	request.ClusterGroups = setToInt64Slice(ctx, plan.ClusterGroups)
+	request.Clusters = setToInt64Slice(ctx, plan.Clusters)
+	request.TenantGroups = setToInt64Slice(ctx, plan.TenantGroups)
+	request.Tenants = setToInt64Slice(ctx, plan.Tenants)
 
 	// Apply tags with merge-aware handling (manual since ConfigContext uses []string not []NestedTag)
 	if utils.IsSet(plan.Tags) {
@@ -504,23 +504,14 @@ func (r *ConfigContextResource) ImportState(ctx context.Context, req resource.Im
 	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
 }
 
-// Helper function to convert types.Set of Int64 to []int32.
-func setToInt32Slice(ctx context.Context, set types.Set) []int32 {
+// Helper function to convert types.Set of Int64 to []int64.
+func setToInt64Slice(ctx context.Context, set types.Set) []int64 {
 	if set.IsNull() || set.IsUnknown() {
-		return []int32{}
+		return []int64{}
 	}
 	var int64Values []int64
 	set.ElementsAs(ctx, &int64Values, false)
-	result := make([]int32, len(int64Values))
-	for i, v := range int64Values {
-		val32, err := utils.SafeInt32(v)
-		if err != nil {
-			// Return empty slice on error - caller should validate data
-			return []int32{}
-		}
-		result[i] = val32
-	}
-	return result
+	return int64Values
 }
 
 // Helper function to map API response to model.
@@ -586,145 +577,145 @@ func mapConfigContextResponseToModel(ctx context.Context, result *netbox.ConfigC
 }
 
 // Helper functions to convert API response arrays to types.Set.
-func regionsToSet(ctx context.Context, regions []netbox.Region) types.Set {
+func regionsToSet(ctx context.Context, regions []netbox.BriefRegion) types.Set {
 	if len(regions) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(regions))
 	for i, r := range regions {
-		values[i] = int64(r.GetId())
+		values[i] = r.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func siteGroupsToSet(ctx context.Context, siteGroups []netbox.SiteGroup) types.Set {
+func siteGroupsToSet(ctx context.Context, siteGroups []netbox.BriefSiteGroup) types.Set {
 	if len(siteGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(siteGroups))
 	for i, sg := range siteGroups {
-		values[i] = int64(sg.GetId())
+		values[i] = sg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func sitesToSet(ctx context.Context, sites []netbox.Site) types.Set {
+func sitesToSet(ctx context.Context, sites []netbox.BriefSite) types.Set {
 	if len(sites) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(sites))
 	for i, s := range sites {
-		values[i] = int64(s.GetId())
+		values[i] = s.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func locationsToSet(ctx context.Context, locations []netbox.Location) types.Set {
+func locationsToSet(ctx context.Context, locations []netbox.BriefLocation) types.Set {
 	if len(locations) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(locations))
 	for i, l := range locations {
-		values[i] = int64(l.GetId())
+		values[i] = l.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func deviceTypesToSet(ctx context.Context, deviceTypes []netbox.DeviceType) types.Set {
+func deviceTypesToSet(ctx context.Context, deviceTypes []netbox.BriefDeviceType) types.Set {
 	if len(deviceTypes) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(deviceTypes))
 	for i, dt := range deviceTypes {
-		values[i] = int64(dt.GetId())
+		values[i] = dt.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func rolesToSet(ctx context.Context, roles []netbox.DeviceRole) types.Set {
+func rolesToSet(ctx context.Context, roles []netbox.BriefDeviceRole) types.Set {
 	if len(roles) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(roles))
 	for i, r := range roles {
-		values[i] = int64(r.GetId())
+		values[i] = r.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func platformsToSet(ctx context.Context, platforms []netbox.Platform) types.Set {
+func platformsToSet(ctx context.Context, platforms []netbox.BriefPlatform) types.Set {
 	if len(platforms) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(platforms))
 	for i, p := range platforms {
-		values[i] = int64(p.GetId())
+		values[i] = p.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func clusterTypesToSet(ctx context.Context, clusterTypes []netbox.ClusterType) types.Set {
+func clusterTypesToSet(ctx context.Context, clusterTypes []netbox.BriefClusterType) types.Set {
 	if len(clusterTypes) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusterTypes))
 	for i, ct := range clusterTypes {
-		values[i] = int64(ct.GetId())
+		values[i] = ct.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func clusterGroupsToSet(ctx context.Context, clusterGroups []netbox.ClusterGroup) types.Set {
+func clusterGroupsToSet(ctx context.Context, clusterGroups []netbox.BriefClusterGroup) types.Set {
 	if len(clusterGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusterGroups))
 	for i, cg := range clusterGroups {
-		values[i] = int64(cg.GetId())
+		values[i] = cg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func clustersToSet(ctx context.Context, clusters []netbox.Cluster) types.Set {
+func clustersToSet(ctx context.Context, clusters []netbox.BriefCluster) types.Set {
 	if len(clusters) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(clusters))
 	for i, c := range clusters {
-		values[i] = int64(c.GetId())
+		values[i] = c.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func tenantGroupsToSet(ctx context.Context, tenantGroups []netbox.TenantGroup) types.Set {
+func tenantGroupsToSet(ctx context.Context, tenantGroups []netbox.BriefTenantGroup) types.Set {
 	if len(tenantGroups) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(tenantGroups))
 	for i, tg := range tenantGroups {
-		values[i] = int64(tg.GetId())
+		values[i] = tg.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set
 }
 
-func tenantsToSet(ctx context.Context, tenants []netbox.Tenant) types.Set {
+func tenantsToSet(ctx context.Context, tenants []netbox.BriefTenant) types.Set {
 	if len(tenants) == 0 {
 		return types.SetNull(types.Int64Type)
 	}
 	values := make([]int64, len(tenants))
 	for i, t := range tenants {
-		values[i] = int64(t.GetId())
+		values[i] = t.GetId()
 	}
 	set, _ := types.SetValueFrom(ctx, types.Int64Type, values)
 	return set

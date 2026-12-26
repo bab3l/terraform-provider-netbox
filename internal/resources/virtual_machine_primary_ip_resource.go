@@ -113,14 +113,14 @@ func (r *VirtualMachinePrimaryIPResource) Create(ctx context.Context, req resour
 		return
 	}
 
-	patch := netbox.NewPatchedWritableVirtualMachineWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableVirtualMachineRequest()
 	applyVirtualMachinePrimaryIPPatch(ctx, r.client, patch, &data, false, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmID).
-		PatchedWritableVirtualMachineWithConfigContextRequest(*patch).
+		PatchedWritableVirtualMachineRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -189,14 +189,14 @@ func (r *VirtualMachinePrimaryIPResource) Update(ctx context.Context, req resour
 		return
 	}
 
-	patch := netbox.NewPatchedWritableVirtualMachineWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableVirtualMachineRequest()
 	applyVirtualMachinePrimaryIPPatch(ctx, r.client, patch, &data, true, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmID).
-		PatchedWritableVirtualMachineWithConfigContextRequest(*patch).
+		PatchedWritableVirtualMachineRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -231,12 +231,12 @@ func (r *VirtualMachinePrimaryIPResource) Delete(ctx context.Context, req resour
 		return
 	}
 
-	patch := netbox.NewPatchedWritableVirtualMachineWithConfigContextRequest()
+	patch := netbox.NewPatchedWritableVirtualMachineRequest()
 	patch.SetPrimaryIp4Nil()
 	patch.SetPrimaryIp6Nil()
 
 	_, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesPartialUpdate(ctx, vmID).
-		PatchedWritableVirtualMachineWithConfigContextRequest(*patch).
+		PatchedWritableVirtualMachineRequest(*patch).
 		Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -259,7 +259,7 @@ func (r *VirtualMachinePrimaryIPResource) ImportState(ctx context.Context, req r
 	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
 }
 
-func (r *VirtualMachinePrimaryIPResource) mapToState(vm *netbox.VirtualMachineWithConfigContext, data *VirtualMachinePrimaryIPResourceModel) {
+func (r *VirtualMachinePrimaryIPResource) mapToState(vm *netbox.VirtualMachine, data *VirtualMachinePrimaryIPResourceModel) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", vm.GetId()))
 	data.VirtualMachine = utils.UpdateReferenceAttribute(data.VirtualMachine, vm.GetName(), "", vm.GetId())
 
@@ -278,7 +278,7 @@ func (r *VirtualMachinePrimaryIPResource) mapToState(vm *netbox.VirtualMachineWi
 	}
 }
 
-func applyVirtualMachinePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, patch *netbox.PatchedWritableVirtualMachineWithConfigContextRequest, data *VirtualMachinePrimaryIPResourceModel, includeNull bool, diags *diag.Diagnostics) {
+func applyVirtualMachinePrimaryIPPatch(ctx context.Context, client *netbox.APIClient, patch *netbox.PatchedWritableVirtualMachineRequest, data *VirtualMachinePrimaryIPResourceModel, includeNull bool, diags *diag.Diagnostics) {
 	if utils.IsSet(data.PrimaryIP4) {
 		ipAddr, ipDiags := netboxlookup.LookupIPAddress(ctx, client, data.PrimaryIP4.ValueString())
 		diags.Append(ipDiags...)
@@ -302,11 +302,11 @@ func applyVirtualMachinePrimaryIPPatch(ctx context.Context, client *netbox.APICl
 	}
 }
 
-func resolveVirtualMachineID(ctx context.Context, client *netbox.APIClient, value string) (int32, diag.Diagnostics) {
+func resolveVirtualMachineID(ctx context.Context, client *netbox.APIClient, value string) (int64, diag.Diagnostics) {
 	if id, err := utils.ParseID(value); err == nil {
 		return id, nil
 	}
-	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.VirtualMachineLookupConfig(client), func(vm *netbox.VirtualMachineWithConfigContext) int32 {
+	return netboxlookup.GenericLookupID(ctx, value, netboxlookup.VirtualMachineLookupConfig(client), func(vm *netbox.VirtualMachine) int64 {
 		return vm.GetId()
 	})
 }

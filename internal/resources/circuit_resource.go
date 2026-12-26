@@ -462,7 +462,7 @@ func (r *CircuitResource) buildCircuitRequest(ctx context.Context, data *Circuit
 
 	// Provider account
 	if utils.IsSet(data.ProviderAccount) {
-		providerID, providerIDDiags := netboxlookup.GenericLookupID(ctx, data.CircuitProvider.ValueString(), netboxlookup.ProviderLookupConfig(r.client), func(p *netbox.Provider) int32 {
+		providerID, providerIDDiags := netboxlookup.GenericLookupID(ctx, data.CircuitProvider.ValueString(), netboxlookup.ProviderLookupConfig(r.client), func(p *netbox.Provider) int64 {
 			return p.GetId()
 		})
 		diags.Append(providerIDDiags...)
@@ -474,7 +474,7 @@ func (r *CircuitResource) buildCircuitRequest(ctx context.Context, data *Circuit
 		if diags.HasError() {
 			return nil, diags
 		}
-		circuitReq.ProviderAccount = *netbox.NewNullableBriefProviderAccountRequest(providerAccount)
+		circuitReq.ProviderAccount = *netbox.NewNullableInt64(providerAccount)
 	} else if data.ProviderAccount.IsNull() {
 		circuitReq.SetProviderAccountNil()
 	}
@@ -492,7 +492,7 @@ func (r *CircuitResource) buildCircuitRequest(ctx context.Context, data *Circuit
 		if diags.HasError() {
 			return nil, diags
 		}
-		circuitReq.Tenant = *netbox.NewNullableBriefTenantRequest(tenant)
+		circuitReq.Tenant = *netbox.NewNullableInt64(tenant)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to null to clear the field
 		circuitReq.SetTenantNil()

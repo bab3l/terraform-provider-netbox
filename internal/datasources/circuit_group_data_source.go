@@ -89,7 +89,7 @@ func (d *CircuitGroupDataSource) Read(ctx context.Context, req datasource.ReadRe
 	// Lookup by ID
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown() && data.ID.ValueString() != "":
-		var idInt int32
+		var idInt int64
 		if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID format",

@@ -164,7 +164,7 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 		case "tenant":
 			listReq = listReq.Tenant(values)
 		case "tenant_id":
-			ptrs, err := int32PointersFromStrings(values)
+			ptrs, err := int64PointersFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter tenant_id must be numeric IDs: %s", err))
 				return
@@ -173,7 +173,7 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 		case "vrf":
 			listReq = listReq.Vrf(stringPointers(values))
 		case "vrf_id":
-			ptrs, err := int32PointersFromStrings(values)
+			ptrs, err := int64PointersFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter vrf_id must be numeric IDs: %s", err))
 				return
@@ -182,12 +182,12 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 		case filterKeySite:
 			listReq = listReq.Site(values)
 		case "site_id":
-			ptrs, err := int32PointersFromStrings(values)
+			ids, err := parseInt64SliceFromStrings(values)
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter site_id must be numeric IDs: %s", err))
 				return
 			}
-			listReq = listReq.SiteId(ptrs)
+			listReq = listReq.SiteId(ids)
 		case "description":
 			listReq = listReq.Description(values)
 		case filterKeyTag:

@@ -30,8 +30,8 @@ type ConsolePortDataSource struct {
 
 // ConsolePortDataSourceModel describes the data source data model.
 type ConsolePortDataSourceModel struct {
-	ID            types.Int32  `tfsdk:"id"`
-	DeviceID      types.Int32  `tfsdk:"device_id"`
+	ID            types.Int64  `tfsdk:"id"`
+	DeviceID      types.Int64  `tfsdk:"device_id"`
 	Device        types.String `tfsdk:"device"`
 	Name          types.String `tfsdk:"name"`
 	Label         types.String `tfsdk:"label"`
@@ -53,12 +53,12 @@ func (d *ConsolePortDataSource) Schema(ctx context.Context, req datasource.Schem
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves information about a console port in NetBox. You can identify the console port using `id` or the combination of `device_id` and `name`.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.Int32Attribute{
+			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the console port.",
 				Optional:            true,
 				Computed:            true,
 			},
-			"device_id": schema.Int32Attribute{
+			"device_id": schema.Int64Attribute{
 				MarkdownDescription: "The numeric ID of the device. Used with name for lookup when ID is not provided.",
 				Optional:            true,
 				Computed:            true,
@@ -125,7 +125,7 @@ func (d *ConsolePortDataSource) Read(ctx context.Context, req datasource.ReadReq
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		// Lookup by ID
-		portID := data.ID.ValueInt32()
+		portID := data.ID.ValueInt64()
 		tflog.Debug(ctx, "Reading console port by ID", map[string]interface{}{
 			"id": portID,
 		})
@@ -142,13 +142,13 @@ func (d *ConsolePortDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 	case !data.DeviceID.IsNull() && !data.DeviceID.IsUnknown() && !data.Name.IsNull() && !data.Name.IsUnknown():
 		// Lookup by device_id and name
-		deviceID := data.DeviceID.ValueInt32()
+		deviceID := data.DeviceID.ValueInt64()
 		name := data.Name.ValueString()
 		tflog.Debug(ctx, "Reading console port by device and name", map[string]interface{}{
 			"device_id": deviceID,
 			"name":      name,
 		})
-		response, httpResp, err := d.client.DcimAPI.DcimConsolePortsList(ctx).DeviceId([]int32{deviceID}).Name([]string{name}).Execute()
+		response, httpResp, err := d.client.DcimAPI.DcimConsolePortsList(ctx).DeviceId([]int64{deviceID}).Name([]string{name}).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -189,12 +189,12 @@ func (d *ConsolePortDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 // mapResponseToModel maps the API response to the Terraform model.
 func (d *ConsolePortDataSource) mapResponseToModel(consolePort *netbox.ConsolePort, data *ConsolePortDataSourceModel) {
-	data.ID = types.Int32Value(consolePort.GetId())
+	data.ID = types.Int64Value(consolePort.GetId())
 	data.Name = types.StringValue(consolePort.GetName())
 
 	// Map device
 	if device := consolePort.GetDevice(); device.Id != 0 {
-		data.DeviceID = types.Int32Value(device.Id)
+		data.DeviceID = types.Int64Value(device.Id)
 		data.Device = types.StringValue(device.GetName())
 	}
 

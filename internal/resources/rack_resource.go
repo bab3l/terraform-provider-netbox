@@ -259,7 +259,7 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Location = *netbox.NewNullableBriefLocationRequest(locationRef)
+		rackRequest.Location = *netbox.NewNullableInt64(locationRef)
 	}
 
 	// Handle tenant relationship
@@ -269,7 +269,7 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		rackRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	}
 
 	// Handle role relationship
@@ -279,7 +279,7 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Role = *netbox.NewNullableBriefRackRoleRequest(roleRef)
+		rackRequest.Role = *netbox.NewNullableInt64(roleRef)
 	}
 
 	// Handle rack_type relationship
@@ -289,29 +289,29 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.RackType = *netbox.NewNullableBriefRackTypeRequest(rackTypeRef)
+		rackRequest.RackType = *netbox.NewNullableInt64(rackTypeRef)
 	}
 
 	// Set status (default to "active" if not specified - required by API)
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
-		statusValue := netbox.PatchedWritableRackRequestStatus(data.Status.ValueString())
+		statusValue := netbox.RackStatusValue(data.Status.ValueString())
 		rackRequest.Status = &statusValue
 	} else {
-		statusValue := netbox.PatchedWritableRackRequestStatus("active")
+		statusValue := netbox.RackStatusValue("active")
 		rackRequest.Status = &statusValue
 	}
 
 	// Set form_factor
 	if !data.FormFactor.IsNull() {
-		formFactorValue := netbox.PatchedWritableRackRequestFormFactor(data.FormFactor.ValueString())
-		rackRequest.FormFactor = &formFactorValue
+		formFactorValue := netbox.RackFormFactorValue(data.FormFactor.ValueString())
+		rackRequest.FormFactor = *netbox.NewNullableRackFormFactorValue(&formFactorValue)
 	}
 
 	// Set width (integer value: 10, 19, 21, 23)
 	if !data.Width.IsNull() {
 		var widthInt int32
 		if _, err := fmt.Sscanf(data.Width.ValueString(), "%d", &widthInt); err == nil {
-			widthValue, err := netbox.NewPatchedWritableRackRequestWidthFromValue(widthInt)
+			widthValue, err := netbox.NewRackWidthValueFromValue(widthInt)
 			if err == nil {
 				rackRequest.Width = widthValue
 			}
@@ -352,8 +352,8 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 
 	// Set weight_unit
 	if !data.WeightUnit.IsNull() {
-		weightUnitValue := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
-		rackRequest.WeightUnit = &weightUnitValue
+		weightUnitValue := netbox.RackWeightUnitValue(data.WeightUnit.ValueString())
+		rackRequest.WeightUnit = *netbox.NewNullableRackWeightUnitValue(&weightUnitValue)
 	}
 
 	// Set desc_units
@@ -380,8 +380,8 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 
 	// Set outer_unit
 	if !data.OuterUnit.IsNull() {
-		outerUnitValue := netbox.PatchedWritableRackRequestOuterUnit(data.OuterUnit.ValueString())
-		rackRequest.OuterUnit = &outerUnitValue
+		outerUnitValue := netbox.RackOuterUnitValue(data.OuterUnit.ValueString())
+		rackRequest.OuterUnit = *netbox.NewNullableRackOuterUnitValue(&outerUnitValue)
 	}
 
 	// Set mounting_depth
@@ -394,8 +394,8 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 
 	// Set airflow
 	if !data.Airflow.IsNull() {
-		airflowValue := netbox.PatchedWritableRackRequestAirflow(data.Airflow.ValueString())
-		rackRequest.Airflow = &airflowValue
+		airflowValue := netbox.RackAirflowValue(data.Airflow.ValueString())
+		rackRequest.Airflow = *netbox.NewNullableRackAirflowValue(&airflowValue)
 	}
 
 	// Set serial
@@ -559,7 +559,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Location = *netbox.NewNullableBriefLocationRequest(locationRef)
+		rackRequest.Location = *netbox.NewNullableInt64(locationRef)
 	} else if data.Location.IsNull() {
 		// Explicitly set to nil when removed from config
 		rackRequest.SetLocationNil()
@@ -572,7 +572,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Tenant = *netbox.NewNullableBriefTenantRequest(tenantRef)
+		rackRequest.Tenant = *netbox.NewNullableInt64(tenantRef)
 	} else if data.Tenant.IsNull() {
 		// Explicitly set to nil when removed from config
 		rackRequest.SetTenantNil()
@@ -585,7 +585,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.Role = *netbox.NewNullableBriefRackRoleRequest(roleRef)
+		rackRequest.Role = *netbox.NewNullableInt64(roleRef)
 	} else if data.Role.IsNull() {
 		// Explicitly set to nil when removed from config
 		rackRequest.SetRoleNil()
@@ -598,7 +598,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 		if resp.Diagnostics.HasError() {
 			return nil
 		}
-		rackRequest.RackType = *netbox.NewNullableBriefRackTypeRequest(rackTypeRef)
+		rackRequest.RackType = *netbox.NewNullableInt64(rackTypeRef)
 	} else if data.RackType.IsNull() {
 		// Explicitly set to nil when removed from config
 		rackRequest.SetRackTypeNil()
@@ -606,24 +606,24 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 
 	// Set status (default to "active" if not specified - required by API)
 	if !data.Status.IsNull() && !data.Status.IsUnknown() {
-		statusValue := netbox.PatchedWritableRackRequestStatus(data.Status.ValueString())
+		statusValue := netbox.RackStatusValue(data.Status.ValueString())
 		rackRequest.Status = &statusValue
 	} else {
-		statusValue := netbox.PatchedWritableRackRequestStatus("active")
+		statusValue := netbox.RackStatusValue("active")
 		rackRequest.Status = &statusValue
 	}
 
 	// Set form_factor
 	if !data.FormFactor.IsNull() {
-		formFactorValue := netbox.PatchedWritableRackRequestFormFactor(data.FormFactor.ValueString())
-		rackRequest.FormFactor = &formFactorValue
+		formFactorValue := netbox.RackFormFactorValue(data.FormFactor.ValueString())
+		rackRequest.FormFactor = *netbox.NewNullableRackFormFactorValue(&formFactorValue)
 	}
 
 	// Set width (integer value: 10, 19, 21, 23)
 	if !data.Width.IsNull() {
 		var widthInt int32
 		if _, err := fmt.Sscanf(data.Width.ValueString(), "%d", &widthInt); err == nil {
-			widthValue, err := netbox.NewPatchedWritableRackRequestWidthFromValue(widthInt)
+			widthValue, err := netbox.NewRackWidthValueFromValue(widthInt)
 			if err == nil {
 				rackRequest.Width = widthValue
 			}
@@ -668,8 +668,8 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 
 	// Set weight_unit
 	if !data.WeightUnit.IsNull() {
-		weightUnitValue := netbox.DeviceTypeWeightUnitValue(data.WeightUnit.ValueString())
-		rackRequest.WeightUnit = &weightUnitValue
+		weightUnitValue := netbox.RackWeightUnitValue(data.WeightUnit.ValueString())
+		rackRequest.WeightUnit = *netbox.NewNullableRackWeightUnitValue(&weightUnitValue)
 	}
 
 	// Set desc_units
@@ -700,8 +700,8 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 
 	// Set outer_unit
 	if !data.OuterUnit.IsNull() {
-		outerUnitValue := netbox.PatchedWritableRackRequestOuterUnit(data.OuterUnit.ValueString())
-		rackRequest.OuterUnit = &outerUnitValue
+		outerUnitValue := netbox.RackOuterUnitValue(data.OuterUnit.ValueString())
+		rackRequest.OuterUnit = *netbox.NewNullableRackOuterUnitValue(&outerUnitValue)
 	}
 
 	// Set mounting_depth
@@ -716,8 +716,8 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data *Rack
 
 	// Set airflow
 	if !data.Airflow.IsNull() {
-		airflowValue := netbox.PatchedWritableRackRequestAirflow(data.Airflow.ValueString())
-		rackRequest.Airflow = &airflowValue
+		airflowValue := netbox.RackAirflowValue(data.Airflow.ValueString())
+		rackRequest.Airflow = *netbox.NewNullableRackAirflowValue(&airflowValue)
 	} else {
 		if rackRequest.AdditionalProperties == nil {
 			rackRequest.AdditionalProperties = make(map[string]interface{})

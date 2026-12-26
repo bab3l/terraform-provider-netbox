@@ -548,7 +548,7 @@ func TestAccL2VPNTerminationResource_externalDeletion(t *testing.T) {
 					l2vpnID := l2vpns.Results[0].Id
 
 					// Find the L2VPN termination by L2VPN ID
-					items, _, err := client.VpnAPI.VpnL2vpnTerminationsList(context.Background()).L2vpnId([]int32{l2vpnID}).Execute()
+					items, _, err := client.VpnAPI.VpnL2vpnTerminationsList(context.Background()).L2vpnId([]int64{l2vpnID}).Execute()
 					if err != nil || items == nil || len(items.Results) == 0 {
 						t.Fatalf("Failed to find l2vpn termination for external deletion: %v", err)
 					}

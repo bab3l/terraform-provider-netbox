@@ -144,7 +144,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Check if we're looking up by ID or name
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
+		var idInt int64
 		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -156,12 +156,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		tflog.Debug(ctx, "Reading VirtualDisk by ID", map[string]interface{}{
 			"id": idInt,
 		})
-		id32, err := utils.SafeInt32(int64(idInt))
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("ID value overflow: %s", err))
-			return
-		}
-		result, httpResp, err := d.client.VirtualizationAPI.VirtualizationVirtualDisksRetrieve(ctx, id32).Execute()
+		result, httpResp, err := d.client.VirtualizationAPI.VirtualizationVirtualDisksRetrieve(ctx, idInt).Execute()
 		defer utils.CloseResponseBody(httpResp)
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -189,14 +184,9 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		listReq = listReq.Name([]string{data.Name.ValueString()})
 
 		// Try to parse virtual_machine as ID first
-		var vmID int
+		var vmID int64
 		if _, err := fmt.Sscanf(data.VirtualMachine.ValueString(), "%d", &vmID); err == nil {
-			vmID32, err := utils.SafeInt32(int64(vmID))
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid Virtual Machine ID", fmt.Sprintf("Virtual Machine ID value overflow: %s", err))
-				return
-			}
-			listReq = listReq.VirtualMachineId([]int32{vmID32})
+			listReq = listReq.VirtualMachineId([]int64{vmID})
 		} else {
 			// Otherwise, use as name
 			listReq = listReq.VirtualMachine([]string{data.VirtualMachine.ValueString()})
