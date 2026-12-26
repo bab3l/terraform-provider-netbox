@@ -127,3 +127,13 @@ func TestImportHintsAcceptEveryFieldType(t *testing.T) {
 		}
 	}
 }
+
+func TestLargeIntegerValueHasNoExponent(t *testing.T) {
+	t.Parallel()
+	got := MapToCustomFieldModels(map[string]interface{}{"f": 4200000001.0}, []CustomFieldModel{{
+		Name: types.StringValue("f"), Type: types.StringValue("integer"), Value: types.StringValue("4200000001"),
+	}})
+	if got[0].Value.ValueString() != "4200000001" {
+		t.Errorf("got %s", got[0].Value)
+	}
+}

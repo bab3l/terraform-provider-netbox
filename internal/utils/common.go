@@ -523,6 +523,8 @@ func MapToCustomFieldModels(customFields map[string]interface{}, stateCustomFiel
 						s = stateCF.Value.ValueString()
 					}
 					cf.Value = types.StringValue(s)
+				} else if f, ok := value.(float64); ok {
+					cf.Value = types.StringValue(formatDecimal(f)) // %v gives 1e+06
 				} else {
 					cf.Value = types.StringValue(fmt.Sprintf("%v", value))
 				}
