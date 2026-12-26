@@ -34,7 +34,7 @@ func newFakeNetBox(t *testing.T, version string, objects map[string]string) *fak
 		fake.mu.Lock()
 		defer fake.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Path == "/api/status/" {
+		if r.URL.Path == statusPath {
 			_, _ = io.WriteString(w, `{"netbox-version": "`+version+`"}`)
 			return
 		}
@@ -71,6 +71,9 @@ type terraform struct {
 
 // attributes maps attribute names to Go values; missing ones are null.
 type attributes map[string]interface{}
+
+// statusPath is where the provider asks for the NetBox version.
+const statusPath = "/api/status/"
 
 // unknown is a value that isn't known until apply.
 const unknown = tftypes.UnknownValue

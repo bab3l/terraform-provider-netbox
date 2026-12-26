@@ -166,7 +166,7 @@ func TestUpgradeSiteFrom01(t *testing.T) {
 			}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				if r.URL.Path == "/api/status/" {
+				if r.URL.Path == statusPath {
 					_, _ = w.Write([]byte(`{"netbox-version":"` + series + `.8"}`))
 					return
 				}
