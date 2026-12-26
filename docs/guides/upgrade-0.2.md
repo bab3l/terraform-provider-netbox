@@ -116,4 +116,4 @@ Provider 0.2 accepts v2 API tokens (`nbt_...`), which NetBox has from 4.5 on. v1
 
 Restore the NetBox database and the state from step 2, and set the version constraint back to `~> 0.1.0`.
 
-Provider 0.1 gets security updates, dependency updates and fixes for serious bugs for three months after the release of 0.2.0. See the [roadmap](https://github.com/bab3l/terraform-provider-netbox/blob/main/docs/ROADMAP.md).
+Provider 0.1 gets security updates, dependency updates and fixes for serious bugs until 2027-03-26. See the [roadmap](https://github.com/bab3l/terraform-provider-netbox/blob/main/docs/ROADMAP.md).

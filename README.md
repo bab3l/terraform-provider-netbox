@@ -16,8 +16,8 @@ Each provider line supports one group of NetBox releases:
 
 | Provider | NetBox | Status |
 |---|---|---|
-| 0.2.x | 4.2 – 4.7 | in development on `main`, not released yet |
-| 0.1.x | 4.1 | current release |
+| 0.2.x | 4.2 – 4.7 | current release |
+| 0.1.x | 4.1 | security updates, dependency updates and serious bug fixes until 2027-03-26 |
 
 The acceptance tests run against every NetBox series listed for `main`. The provider warns when it connects to a NetBox outside its supported range. See the [roadmap](docs/ROADMAP.md) for the plan and the support period of 0.1.x.
 
