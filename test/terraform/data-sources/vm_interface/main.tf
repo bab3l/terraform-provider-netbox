@@ -48,17 +48,27 @@ resource "netbox_vm_interface" "source" {
   virtual_machine = netbox_virtual_machine.source_vm.name
   enabled         = true
   mtu             = 1500
-  mac_address     = "00:50:56:AB:CD:EF"
   description     = "Interface created for data source testing"
 
   depends_on = [netbox_virtual_machine.source_vm]
+}
+
+resource "netbox_mac_address" "source" {
+  mac_address          = "00:50:56:AB:CD:EF"
+  assigned_object_type = "virtualization.vminterface"
+  assigned_object_id   = netbox_vm_interface.source.id
+}
+
+resource "netbox_vm_interface_primary_mac_address" "source" {
+  interface           = netbox_vm_interface.source.id
+  primary_mac_address = netbox_mac_address.source.id
 }
 
 # Test 1: Look up by ID
 data "netbox_vm_interface" "by_id" {
   id = netbox_vm_interface.source.id
 
-  depends_on = [netbox_vm_interface.source]
+  depends_on = [netbox_vm_interface.source, netbox_vm_interface_primary_mac_address.source]
 }
 
 # Test 2: Look up by name and virtual machine
@@ -66,7 +76,7 @@ data "netbox_vm_interface" "by_name" {
   name            = netbox_vm_interface.source.name
   virtual_machine = netbox_virtual_machine.source_vm.name
 
-  depends_on = [netbox_vm_interface.source]
+  depends_on = [netbox_vm_interface.source, netbox_vm_interface_primary_mac_address.source]
 }
 
 # Outputs for verification
