@@ -124,8 +124,7 @@ func (d *RouteTargetDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Check if we're looking up by ID
 	switch {
 	case utils.IsSet(data.ID) && data.ID.ValueString() != "":
-		var idInt int
-		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
+		idInt, err := utils.ParseID(data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID",

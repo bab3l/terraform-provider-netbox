@@ -98,8 +98,8 @@ func (d *ContactAssignmentDataSource) Read(ctx context.Context, req datasource.R
 		)
 		return
 	}
-	var idInt int32
-	if _, parseErr := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt); parseErr != nil {
+	idInt, parseErr := utils.ParseID(data.ID.ValueString())
+	if parseErr != nil {
 		resp.Diagnostics.AddError(
 			"Invalid ID format",
 			fmt.Sprintf("Could not parse contact assignment ID '%s': %s", data.ID.ValueString(), parseErr.Error()),

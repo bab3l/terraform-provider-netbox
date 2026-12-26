@@ -116,8 +116,8 @@ func (d *SiteDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		siteID := data.ID.ValueString()
 		tflog.Debug(ctx, "Reading site by ID", map[string]interface{}{"id": siteID})
-		var siteIDInt int32
-		if _, parseErr := fmt.Sscanf(siteID, "%d", &siteIDInt); parseErr != nil {
+		siteIDInt, parseErr := utils.ParseID(siteID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Site ID", fmt.Sprintf("Site ID must be a number, got: %s", siteID))
 			return
 		}

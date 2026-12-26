@@ -144,8 +144,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Check if we're looking up by ID or name
 	switch {
 	case utils.IsSet(data.ID):
-		var idInt int
-		_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &idInt)
+		idInt, err := utils.ParseID(data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Invalid ID",
@@ -189,8 +188,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		listReq = listReq.Name([]string{data.Name.ValueString()})
 
 		// Try to parse virtual_machine as ID first
-		var vmID int
-		if _, err := fmt.Sscanf(data.VirtualMachine.ValueString(), "%d", &vmID); err == nil {
+		if vmID, err := utils.ParseID(data.VirtualMachine.ValueString()); err == nil {
 			vmID32, err := utils.SafeInt32(int64(vmID))
 			if err != nil {
 				resp.Diagnostics.AddError("Invalid Virtual Machine ID", fmt.Sprintf("Virtual Machine ID value overflow: %s", err))

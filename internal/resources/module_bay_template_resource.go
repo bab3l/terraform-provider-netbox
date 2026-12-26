@@ -198,8 +198,7 @@ func (r *ModuleBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing module bay template ID",
@@ -242,8 +241,7 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(plan.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing module bay template ID",
@@ -340,8 +338,7 @@ func (r *ModuleBayTemplateResource) Delete(ctx context.Context, req resource.Del
 	}
 
 	// Parse ID
-	var id int32
-	_, err := fmt.Sscanf(data.ID.ValueString(), "%d", &id)
+	id, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error parsing module bay template ID",

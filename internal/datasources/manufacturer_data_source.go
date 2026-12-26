@@ -86,8 +86,8 @@ func (d *ManufacturerDataSource) Read(ctx context.Context, req datasource.ReadRe
 	switch {
 	case !data.ID.IsNull() && !data.ID.IsUnknown():
 		manufacturerID := data.ID.ValueString()
-		var manufacturerIDInt int32
-		if _, parseErr := fmt.Sscanf(manufacturerID, "%d", &manufacturerIDInt); parseErr != nil {
+		manufacturerIDInt, parseErr := utils.ParseID(manufacturerID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError("Invalid Manufacturer ID", "Manufacturer ID must be a number.")
 			return
 		}

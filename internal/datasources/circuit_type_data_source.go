@@ -98,8 +98,8 @@ func (d *CircuitTypeDataSource) Read(ctx context.Context, req datasource.ReadReq
 		tflog.Debug(ctx, "Reading circuit type by ID", map[string]interface{}{
 			"id": circuitTypeID,
 		})
-		var circuitTypeIDInt int32
-		if _, parseErr := fmt.Sscanf(circuitTypeID, "%d", &circuitTypeIDInt); parseErr != nil {
+		circuitTypeIDInt, parseErr := utils.ParseID(circuitTypeID)
+		if parseErr != nil {
 			resp.Diagnostics.AddError(
 				"Invalid Circuit Type ID",
 				fmt.Sprintf("Circuit Type ID must be a number, got: %s", circuitTypeID),
