@@ -10,9 +10,16 @@ License: This project is licensed under the Mozilla Public License 2.0 (MPL-2.0)
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
 - [Go](https://golang.org/doc/install) >= 1.26 (to build from source)
-- [Netbox](https://github.com/netbox-community/netbox) **v4.1.11**
+- [Netbox](https://github.com/netbox-community/netbox) **4.2 – 4.7** (provider 0.1.x: 4.1)
 
-> **Supported NetBox version: 4.1.11.** The provider is built on [go-netbox](https://github.com/bab3l/go-netbox) v0.1.x, which is generated from the NetBox 4.1.11 API schema, and the acceptance tests run against NetBox 4.1.11. Other 4.1.x releases are expected to work. The provider warns when it connects to a NetBox outside the 4.1 series, because later releases changed parts of the API it uses. Support for newer NetBox versions is planned.
+Each provider line supports one group of NetBox releases:
+
+| Provider | NetBox | Status |
+|---|---|---|
+| 0.2.x | 4.2 – 4.7 | in development on `main`, not released yet |
+| 0.1.x | 4.1 | current release |
+
+The acceptance tests run against every NetBox series listed for `main`. The provider warns when it connects to a NetBox outside its supported range. See the [roadmap](docs/ROADMAP.md) for the plan and the support period of 0.1.x.
 
 ## Building the Provider
 
@@ -92,7 +99,7 @@ The provider supports authentication via API token. You can provide the token in
 
 - Go 1.26+
 - Make (optional, but recommended)
-- Docker, to run the acceptance tests against a local NetBox 4.1.11 (`docker compose up -d`)
+- Docker, to run the acceptance tests against a local NetBox (`docker compose up -d` starts the newest supported release)
 
 ### Local Development Setup
 
