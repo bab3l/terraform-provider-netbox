@@ -84,12 +84,13 @@ output "interface_uplink" {
 - `enabled` (Boolean) Whether the interface is enabled.
 - `label` (String) Physical label on the interface.
 - `lag` (String) ID of the LAG this interface is a member of.
-- `mac_address` (String) MAC address of the interface.
+- `mac_address` (String) The address of the interface's primary MAC address.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
 - `mgmt_only` (Boolean) Interface is used only for out-of-band management.
 - `mode` (String) 802.1Q mode (access, tagged, tagged-all).
 - `mtu` (Number) Maximum transmission unit (MTU) size.
 - `parent` (String) ID of the parent interface (for sub-interfaces).
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
 - `speed` (Number) Interface speed in Kbps.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `type` (String) Type of interface (e.g., 'virtual', '1000base-t', '10gbase-x-sfpp').
@@ -101,7 +102,7 @@ output "interface_uplink" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `decimal`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection. A whole number is an `integer`, also in a decimal field. Values of `object` and `multiobject` fields are `json`.
 - `value` (String) Value of the custom field.
 
 

@@ -58,6 +58,28 @@ def series_of(version):
     return ".".join(version.split("-")[0].split(".")[:2])
 
 
+def mac_address_fixtures(nb, create, name, device_id):
+    """An interface and a VM interface with a primary MAC address (NetBox 4.2 and later)."""
+    ctype = create("/api/virtualization/cluster-types/", {"name": f"{name}-mac", "slug": f"{name}-mac"})
+    cluster = create("/api/virtualization/clusters/", {"name": f"{name}-mac", "type": ctype["id"]})
+    vm = create("/api/virtualization/virtual-machines/", {"name": f"{name}-mac", "cluster": cluster["id"]})
+    fixtures = {}
+    for fixture, object_type, path, body in (
+        ("interface_mac", "dcim.interface", "/api/dcim/interfaces/",
+         {"device": device_id, "name": "mac0", "type": "1000base-t"}),
+        ("vm_interface_mac", "virtualization.vminterface", "/api/virtualization/interfaces/",
+         {"virtual_machine": vm["id"], "name": "mac0"}),
+    ):
+        iface = create(path, body)
+        mac = create("/api/dcim/mac-addresses/", {
+            "mac_address": "00:1b:44:11:3a:b7", "assigned_object_type": object_type, "assigned_object_id": iface["id"]})
+        nb.call("PATCH", f"{path}{iface['id']}/", {"primary_mac_address": mac["id"]})
+        fixtures[fixture] = f"{path}{iface['id']}/"
+        if object_type == "dcim.interface":
+            fixtures["mac_address"] = f"/api/dcim/mac-addresses/{mac['id']}/"
+    return fixtures
+
+
 def scope_fixtures(create, name, octet, site_id):
     """Prefixes and clusters with each kind of scope (NetBox 4.2 and later)."""
     region = create("/api/dcim/regions/", {"name": f"{name}-scope", "slug": f"{name}-scope"})
@@ -214,8 +236,10 @@ def record(nb, out_dir, only=""):
             "custom_field_select": f"/api/extras/custom-fields/{cf_select['id']}/",
             **circuit_fixtures,
         }
-        # NetBox 4.2 replaced the site of prefixes and clusters with a scope.
+        # NetBox 4.2 made MAC addresses objects.
         if (major, minor) >= (4, 2):
+            fixtures.update(mac_address_fixtures(nb, create, name, device["id"]))
+            # It also replaced the site of prefixes and clusters with a scope.
             fixtures.update(scope_fixtures(create, name, octet, site["id"]))
         fixtures = {fixture: path for fixture, path in fixtures.items() if fixture.startswith(tuple(only.split(",")))}
         target = os.path.join(out_dir, series)

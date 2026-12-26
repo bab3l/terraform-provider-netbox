@@ -152,7 +152,6 @@ resource "netbox_interface" "mgmt" {
 - `enabled` (Boolean) Whether the interface is enabled. Defaults to `true`.
 - `label` (String) Physical label on the interface.
 - `lag` (String) ID of the LAG (Link Aggregation Group) this interface is a member of.
-- `mac_address` (String) MAC address of the interface in format `AA:BB:CC:DD:EE:FF`.
 - `mark_connected` (Boolean) Treat as if a cable is connected, even if no cable is attached.
 - `mgmt_only` (Boolean) This interface is used only for out-of-band management.
 - `mode` (String) 802.1Q mode. Valid values: `access`, `tagged`, `tagged-all`.
@@ -167,6 +166,8 @@ resource "netbox_interface" "mgmt" {
 ### Read-Only
 
 - `id` (String) Unique identifier for the interface (assigned by Netbox).
+- `mac_address` (String) The address of the interface's primary MAC address. Read-only since provider 0.2: use `netbox_mac_address` and `netbox_interface_primary_mac_address` to set it.
+- `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`). Use `netbox_interface_primary_mac_address` to set it.
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`
@@ -174,8 +175,8 @@ resource "netbox_interface" "mgmt" {
 Required:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).
-- `value` (String) Value of the custom field.
+- `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
+- `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
 
 ## Import
 

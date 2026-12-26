@@ -42,6 +42,21 @@ resource "netbox_event_rule" "ip_changes" {
   enabled            = true
 }
 
+# Event rule that only triggers for active devices
+resource "netbox_event_rule" "active_devices" {
+  name               = "active-device-changes"
+  object_types       = ["dcim.device"]
+  event_types        = ["object_updated"]
+  action_type        = "webhook"
+  action_object_type = "extras.webhook"
+  action_object_id   = netbox_webhook.device_changes.id
+  conditions = jsonencode({
+    and = [
+      { attr = "status.value", value = "active" },
+    ]
+  })
+}
+
 import {
   to = netbox_event_rule.device_changes
   id = "123"
@@ -78,8 +93,8 @@ import {
 Required:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field (text, longtext, integer, boolean, date, url, json, select, multiselect, object, multiobject).
-- `value` (String) Value of the custom field.
+- `type` (String) Type of the custom field (text, longtext, integer, decimal, boolean, date, datetime, url, json, select, multiselect, object, multiobject).
+- `value` (String) Value of the custom field. For `multiselect`, the values separated by commas. For `object`, the ID of the object. For `multiobject`, a JSON list of IDs, such as `jsonencode([netbox_site.a.id, netbox_site.b.id])`; the order doesn't matter. For `json`, the JSON text.
 
 ## Import
 

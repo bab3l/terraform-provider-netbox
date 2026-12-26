@@ -1,3 +1,8 @@
+resource "netbox_site" "test" {
+  name = "Test Site"
+  slug = "test-site"
+}
+
 resource "netbox_wireless_lan" "test" {
   ssid        = "Test SSID"
   description = "Test wireless LAN for guest access"
@@ -31,6 +36,13 @@ resource "netbox_wireless_lan" "test" {
     "wireless-lan",
     "guest-network"
   ]
+}
+
+# Scope the wireless LAN to a site (NetBox 4.2 or later)
+resource "netbox_wireless_lan" "scoped" {
+  ssid       = "Office"
+  scope_type = "dcim.site"
+  scope_id   = netbox_site.test.id
 }
 
 # Optional: seed owned custom fields during import

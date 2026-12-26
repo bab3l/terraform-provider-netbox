@@ -101,6 +101,8 @@ output "wlan_is_guest" {
 - `description` (String) A description of the wireless LAN.
 - `display_name` (String) Display name for the wireless LAN.
 - `group_name` (String) The name of the wireless LAN group.
+- `scope_id` (Number) The ID of the object this wireless LAN is scoped to. Requires NetBox 4.2 or later.
+- `scope_type` (String) The type of object this wireless LAN is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
 - `status` (String) Status of the wireless LAN (active, reserved, disabled, deprecated).
 - `tags` (Set of String) Tags associated with this wireless LAN.
 - `tenant_id` (Number) The ID of the tenant this wireless LAN belongs to.
@@ -114,5 +116,5 @@ output "wlan_is_guest" {
 Read-Only:
 
 - `name` (String) Name of the custom field.
-- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection.
+- `type` (String) Type of the custom field, inferred from its value because NetBox doesn't return it: `text`, `integer`, `decimal`, `boolean`, `multiselect` or `json`, and on NetBox 4.7 or later also `select`. There, a `json` field that contains exactly a `value` and a `label` string is reported as a selection. A whole number is an `integer`, also in a decimal field. Values of `object` and `multiobject` fields are `json`.
 - `value` (String) Value of the custom field.
