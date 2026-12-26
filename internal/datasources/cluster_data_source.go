@@ -9,6 +9,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -38,6 +39,8 @@ type ClusterDataSourceModel struct {
 	Status       types.String `tfsdk:"status"`
 	Tenant       types.String `tfsdk:"tenant"`
 	Site         types.String `tfsdk:"site"`
+	ScopeType    types.String `tfsdk:"scope_type"`
+	ScopeID      types.String `tfsdk:"scope_id"`
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	DisplayName  types.String `tfsdk:"display_name"`
@@ -55,13 +58,25 @@ func (d *ClusterDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Use this data source to get information about a virtualization cluster in Netbox. Clusters represent a pool of physical resources that can be used to run virtual machines. You can identify the cluster using `id` or `name`.",
 		Attributes: map[string]schema.Attribute{
-			"id":            nbschema.DSIDAttribute("cluster"),
-			"name":          nbschema.DSNameAttribute("cluster"),
-			"type":          nbschema.DSComputedStringAttribute("The cluster type (e.g., 'VMware vSphere', 'Proxmox')."),
-			"group":         nbschema.DSComputedStringAttribute("The cluster group this cluster belongs to."),
-			"status":        nbschema.DSComputedStringAttribute("The status of the cluster (planned, staging, active, decommissioning, offline)."),
-			"tenant":        nbschema.DSComputedStringAttribute("The tenant this cluster is assigned to."),
-			"site":          nbschema.DSComputedStringAttribute("The site where this cluster is located."),
+			"id":     nbschema.DSIDAttribute("cluster"),
+			"name":   nbschema.DSNameAttribute("cluster"),
+			"type":   nbschema.DSComputedStringAttribute("The cluster type (e.g., 'VMware vSphere', 'Proxmox')."),
+			"group":  nbschema.DSComputedStringAttribute("The cluster group this cluster belongs to."),
+			"status": nbschema.DSComputedStringAttribute("The status of the cluster (planned, staging, active, decommissioning, offline)."),
+			"tenant": nbschema.DSComputedStringAttribute("The tenant this cluster is assigned to."),
+			"site": schema.StringAttribute{
+				MarkdownDescription: "The name of the site this cluster is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.",
+				DeprecationMessage:  scope.SiteDeprecation,
+				Computed:            true,
+			},
+			"scope_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this cluster is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
+				Computed:            true,
+			},
+			"scope_id": schema.StringAttribute{
+				MarkdownDescription: "The ID of the object this cluster is scoped to. Requires NetBox 4.2 or later.",
+				Computed:            true,
+			},
 			"description":   nbschema.DSComputedStringAttribute("Detailed description of the cluster."),
 			"comments":      nbschema.DSComputedStringAttribute("Additional comments or notes about the cluster."),
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the cluster."),
@@ -200,12 +215,11 @@ func (d *ClusterDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		data.Tenant = types.StringNull()
 	}
 
-	// Site (NetBox 4.2 replaced it with a scope)
-	if site := utils.GetLegacyObject(cluster.AdditionalProperties, "site"); site != nil {
-		data.Site = types.StringValue(site.GetName())
-	} else {
-		data.Site = types.StringNull()
-	}
+	// Scope, and the deprecated site attribute
+	clusterScope := scope.Of(cluster)
+	data.ScopeType = clusterScope.Type
+	data.ScopeID = clusterScope.ID
+	data.Site = clusterScope.SiteName()
 
 	// Description
 	if cluster.HasDescription() && cluster.GetDescription() != "" {

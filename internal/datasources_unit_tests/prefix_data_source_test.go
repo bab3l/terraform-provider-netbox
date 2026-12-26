@@ -29,6 +29,8 @@ func TestPrefixDataSourceSchema(t *testing.T) {
 			"prefix",
 			"site",
 			"site_id",
+			"scope_type",
+			"scope_id",
 			"vrf",
 			"vrf_id",
 			"tenant",

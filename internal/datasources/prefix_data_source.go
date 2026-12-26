@@ -8,6 +8,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
+	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -38,6 +39,8 @@ type PrefixDataSourceModel struct {
 	Prefix       types.String `tfsdk:"prefix"`
 	Site         types.String `tfsdk:"site"`
 	SiteID       types.Int64  `tfsdk:"site_id"`
+	ScopeType    types.String `tfsdk:"scope_type"`
+	ScopeID      types.String `tfsdk:"scope_id"`
 	VRF          types.String `tfsdk:"vrf"`
 	VRFID        types.Int64  `tfsdk:"vrf_id"`
 	Tenant       types.String `tfsdk:"tenant"`
@@ -73,11 +76,21 @@ func (d *PrefixDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			},
 			"prefix": nbschema.DSPrefixAttribute("The IP prefix in CIDR notation (e.g., 192.168.1.0/24)."),
 			"site": schema.StringAttribute{
-				MarkdownDescription: "The name of the site this prefix is assigned to.",
+				MarkdownDescription: "The name of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.",
+				DeprecationMessage:  scope.SiteDeprecation,
 				Computed:            true,
 			},
 			"site_id": schema.Int64Attribute{
-				MarkdownDescription: "The ID of the site this prefix is assigned to.",
+				MarkdownDescription: "The ID of the site this prefix is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site_id` will be removed in version 0.3.",
+				DeprecationMessage:  scope.SiteDeprecation,
+				Computed:            true,
+			},
+			"scope_type": schema.StringAttribute{
+				MarkdownDescription: "The type of object this prefix is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.",
+				Computed:            true,
+			},
+			"scope_id": schema.StringAttribute{
+				MarkdownDescription: "The ID of the object this prefix is scoped to. Requires NetBox 4.2 or later.",
 				Computed:            true,
 			},
 			"vrf": schema.StringAttribute{
@@ -256,14 +269,12 @@ func (d *PrefixDataSource) mapPrefixToState(ctx context.Context, prefix *netbox.
 	data.ID = types.StringValue(fmt.Sprintf("%d", prefix.Id))
 	data.Prefix = types.StringValue(prefix.Prefix)
 
-	// Site (NetBox 4.2 replaced it with a scope)
-	if site := utils.GetLegacyObject(prefix.AdditionalProperties, "site"); site != nil {
-		data.Site = types.StringValue(site.GetName())
-		data.SiteID = types.Int64Value(site.GetId())
-	} else {
-		data.Site = types.StringNull()
-		data.SiteID = types.Int64Null()
-	}
+	// Scope, and the deprecated site attributes
+	prefixScope := scope.Of(prefix)
+	data.ScopeType = prefixScope.Type
+	data.ScopeID = prefixScope.ID
+	data.Site = prefixScope.SiteName()
+	data.SiteID = prefixScope.SiteID()
 
 	// VRF
 	if prefix.Vrf.IsSet() && prefix.Vrf.Get() != nil {

@@ -3,7 +3,7 @@
 # Notes:
 # - Multiple `filter` blocks are ANDed together.
 # - Multiple values inside one filter block are ORed together.
-# - The datasource returns `ids`, `cidrs`, and `prefixes` (list of `{id,prefix}` objects).
+# - The datasource returns `ids`, `cidrs`, and `prefixes` (list of `{id,prefix,scope_type,scope_id}` objects).
 
 resource "netbox_prefix" "example" {
   prefix = "10.10.0.0/24"
@@ -14,6 +14,18 @@ data "netbox_prefixes" "by_prefix" {
   filter {
     name   = "prefix"
     values = [netbox_prefix.example.prefix]
+  }
+}
+
+# Prefixes scoped to one site
+data "netbox_prefixes" "by_scope" {
+  filter {
+    name   = "scope_type"
+    values = ["dcim.site"]
+  }
+  filter {
+    name   = "scope_id"
+    values = ["1"]
   }
 }
 

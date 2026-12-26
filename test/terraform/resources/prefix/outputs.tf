@@ -50,7 +50,7 @@ output "vrf_association_valid" {
 
 output "site_association_valid" {
   description = "Validates prefix site association"
-  value       = netbox_prefix.complete.site == netbox_site.test.id
+  value       = netbox_prefix.complete.scope_type == "dcim.site" && netbox_prefix.complete.scope_id == netbox_site.test.id
 }
 
 output "tenant_association_valid" {
