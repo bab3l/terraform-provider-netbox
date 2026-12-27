@@ -97,6 +97,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the module bay.
 - `label` (String) Physical label of the module bay.
+- `module_bay_types` (Set of Number) IDs of the module bay types (`netbox_module_bay_type`) of this module bay. If the module type has module bay types too, the bay only accepts it when they have one in common. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `position` (String) Identifier to reference when renaming installed components.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 

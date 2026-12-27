@@ -61,6 +61,8 @@ output "cable_vendor_id" {
 
 - `a_terminations` (Attributes List) A-side termination points for this cable. (see [below for nested schema](#nestedatt--a_terminations))
 - `b_terminations` (Attributes List) B-side termination points for this cable. (see [below for nested schema](#nestedatt--b_terminations))
+- `bundle` (String) Name of the cable bundle of the cable (NetBox 4.6 and later).
+- `bundle_id` (String) ID of the cable bundle of the cable (NetBox 4.6 and later).
 - `color` (String) Color of the cable (hex code).
 - `comments` (String) Comments about the cable.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))

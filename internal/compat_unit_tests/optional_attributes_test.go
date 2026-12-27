@@ -484,6 +484,7 @@ var (
 	}
 	// notCleared keep their value when they are removed from the configuration.
 	notCleared = map[string]string{
+		"netbox_cable.bundle":                                 "depends on who set it, see TestAccLaterAttributes",
 		"netbox_circuit.status":                               keptByPlan,
 		"netbox_circuit_group_assignment.member_id":           oneRequired,
 		"netbox_circuit_group_assignment.member_type":         oneRequired,
@@ -514,9 +515,13 @@ var (
 		"netbox_ipsec_policy.pfs_group":                       keptByPlan,
 		"netbox_journal_entry.comments":                       "NetBox requires it",
 		"netbox_module.status":                                keptByPlan,
+		"netbox_module_bay.module_bay_types":                  "depends on who set it, see TestAccLaterAttributes",
+		"netbox_module_bay_template.module_bay_types":         "depends on who set it, see TestAccLaterAttributes",
+		"netbox_module_type.module_bay_types":                 "depends on who set it, see TestAccLaterAttributes",
 		"netbox_power_feed.mark_connected":                    keptByPlan,
 		"netbox_rack.desc_units":                              fromRackType,
 		"netbox_rack.form_factor":                             fromRackType,
+		"netbox_rack.group":                                   "depends on who set it, see TestAccLaterAttributes",
 		"netbox_rack.outer_unit":                              fromRackType,
 		"netbox_rack.starting_unit":                           fromRackType,
 		"netbox_rack.u_height":                                fromRackType,
@@ -534,6 +539,7 @@ var (
 		"netbox_tag.color":                                    keptByPlan,
 		"netbox_tunnel_termination.role":                      keptByPlan,
 		"netbox_virtual_machine.local_context_data":           "depends on who set it, see TestAccLocalContextData",
+		"netbox_virtual_machine.virtual_machine_type":         "depends on who set it, see TestAccLaterAttributes",
 		"netbox_wireless_link.status":                         keptByPlan,
 	}
 )

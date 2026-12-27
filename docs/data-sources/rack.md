@@ -84,6 +84,8 @@ output "rack_pdu_count" {
 - `description` (String) Description of the rack.
 - `display_name` (String) The display name of the rack.
 - `form_factor` (String) Physical form factor of the rack (`2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`).
+- `group` (String) Name of the rack group of the rack (NetBox 4.6 and later).
+- `group_id` (String) ID of the rack group of the rack (NetBox 4.6 and later).
 - `location` (String) Name of the location within the site.
 - `location_id` (String) ID of the location within the site.
 - `max_weight` (String) Maximum weight capacity of the rack.

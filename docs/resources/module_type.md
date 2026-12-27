@@ -42,6 +42,7 @@ import {
 - `comments` (String) Additional comments or notes about the module type. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the module type.
+- `module_bay_types` (Set of Number) IDs of the module bay types (`netbox_module_bay_type`) this module type fits in. A module bay that has module bay types too only accepts it when they have one in common. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `part_number` (String) Discrete part number (optional).
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `weight` (Number) Weight of the module.

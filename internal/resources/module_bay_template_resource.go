@@ -10,6 +10,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -28,6 +29,8 @@ var (
 	_ resource.ResourceWithImportState = &ModuleBayTemplateResource{}
 )
 
+var moduleBayTemplateTypes = newLaterAttribute("module_bay_types", netboxversion.ModuleBayTypes)
+
 // NewModuleBayTemplateResource returns a new resource implementing the module bay template resource.
 func NewModuleBayTemplateResource() resource.Resource {
 	return &ModuleBayTemplateResource{}
@@ -40,13 +43,14 @@ type ModuleBayTemplateResource struct {
 
 // ModuleBayTemplateResourceModel describes the resource data model.
 type ModuleBayTemplateResourceModel struct {
-	ID          types.String `tfsdk:"id"`
-	DeviceType  types.String `tfsdk:"device_type"`
-	ModuleType  types.String `tfsdk:"module_type"`
-	Name        types.String `tfsdk:"name"`
-	Label       types.String `tfsdk:"label"`
-	Position    types.String `tfsdk:"position"`
-	Description types.String `tfsdk:"description"`
+	ID             types.String `tfsdk:"id"`
+	DeviceType     types.String `tfsdk:"device_type"`
+	ModuleType     types.String `tfsdk:"module_type"`
+	Name           types.String `tfsdk:"name"`
+	Label          types.String `tfsdk:"label"`
+	Position       types.String `tfsdk:"position"`
+	ModuleBayTypes types.Set    `tfsdk:"module_bay_types"`
+	Description    types.String `tfsdk:"description"`
 }
 
 // Metadata returns the resource type name.
@@ -82,6 +86,7 @@ func (r *ModuleBayTemplateResource) Schema(ctx context.Context, req resource.Sch
 				MarkdownDescription: "Physical label of the module bay template.",
 				Optional:            true,
 			},
+			"module_bay_types": moduleBayTemplateTypes.idSet("IDs of the module bay types (`netbox_module_bay_type`) of the module bays created from this template."),
 			"position": schema.StringAttribute{
 				MarkdownDescription: "Identifier to reference when renaming installed components.",
 				Optional:            true,
@@ -159,6 +164,8 @@ func (r *ModuleBayTemplateResource) Create(ctx context.Context, req resource.Cre
 		apiReq.SetPosition(data.Position.ValueString())
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
+
 	// Apply description
 	utils.ApplyDescription(apiReq, data.Description)
 	tflog.Debug(ctx, "Creating module bay template", map[string]interface{}{
@@ -186,6 +193,7 @@ func (r *ModuleBayTemplateResource) Create(ctx context.Context, req resource.Cre
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	moduleBayTemplateTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -225,7 +233,9 @@ func (r *ModuleBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	// Map response to state
+	prior := data.ModuleBayTypes
 	r.mapToState(result, &data)
+	moduleBayTemplateTypes.recordRead(ctx, prior, data.ModuleBayTypes, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -234,7 +244,8 @@ func (r *ModuleBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 
 // Update updates the resource.
 func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan ModuleBayTemplateResourceModel
+	var state, plan ModuleBayTemplateResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -297,6 +308,8 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 		apiReq.SetPosition(plan.Position.ValueString())
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, plan.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
+
 	// Apply description
 	utils.ApplyDescription(apiReq, plan.Description)
 
@@ -326,6 +339,7 @@ func (r *ModuleBayTemplateResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	moduleBayTemplateTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -405,6 +419,8 @@ func (r *ModuleBayTemplateResource) mapToState(result *netbox.ModuleBayTemplate,
 	} else {
 		data.Position = types.StringNull()
 	}
+
+	data.ModuleBayTypes = idsFromAPI(result.GetModuleBayTypes(), data.ModuleBayTypes)
 
 	// Map description
 	if result.HasDescription() && result.GetDescription() != "" {
