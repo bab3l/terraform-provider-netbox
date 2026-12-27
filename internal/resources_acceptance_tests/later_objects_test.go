@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
@@ -151,8 +152,13 @@ func TestAccLaterObjects_full(t *testing.T) {
 			importBlock := func(config string, kind resource.ImportStateKind) resource.TestStep {
 				return resource.TestStep{Config: config, ResourceName: address, ImportState: true, ImportStateKind: kind}
 			}
-			minimal := support + laterObjectConfig(resourceType, name, -1)
-			first := support + laterObjectConfig(resourceType, name, 0)
+			// An object keeps a tag that is removed from the configuration, and
+			// NetBox can fail to delete it at the same time as the tag.
+			config := func(name string, index int) string {
+				return support + strings.TrimSuffix(laterObjectConfig(resourceType, name, index), "}\n") + "  depends_on = [netbox_tag.test]\n}\n"
+			}
+			minimal := config(name, -1)
+			first := config(name, 0)
 
 			resource.Test(t, resource.TestCase{
 				PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -165,7 +171,7 @@ func TestAccLaterObjects_full(t *testing.T) {
 					importBlock(first, resource.ImportBlockWithID),
 					importBlock(first, resource.ImportBlockWithResourceIdentity),
 					{
-						Config:           support + laterObjectConfig(resourceType, name+"-2", 1),
+						Config:           config(name+"-2", 1),
 						ConfigPlanChecks: expectAction(address, plancheck.ResourceActionUpdate),
 						// The provider has no attribute for the owner, and must keep it.
 						PreConfig: patchAPI(t, &path, map[string]any{"owner": owner}),
