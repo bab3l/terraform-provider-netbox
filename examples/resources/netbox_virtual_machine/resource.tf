@@ -18,7 +18,7 @@ resource "netbox_virtual_machine" "test" {
   cluster     = netbox_cluster.test.id
   vcpus       = 2
   memory      = 4096
-  disk        = 50
+  disk        = 50000 # MB
   status      = "active"
   description = "Test virtual machine"
   comments    = "Production web server VM"

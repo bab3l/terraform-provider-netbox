@@ -94,7 +94,7 @@ output "vm_backup_enabled" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Detailed description of the virtual machine.
 - `device` (String) The device hosting this virtual machine.
-- `disk` (Number) The total disk space (in GB) allocated to this virtual machine.
+- `disk` (Number) The total disk space (in MB) allocated to this virtual machine.
 - `display_name` (String) Display name of the virtual machine.
 - `local_context_data` (String) Local config context data for this virtual machine, serialized as JSON.
 - `memory` (Number) The amount of memory (in MB) allocated to this virtual machine.

@@ -15,6 +15,8 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -23,6 +25,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -102,6 +105,7 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 			"vcpus": schema.Float64Attribute{
 				MarkdownDescription: "The number of virtual CPUs allocated to this virtual machine.",
 				Optional:            true,
+				Validators:          []validator.Float64{float64validator.AtLeast(0)},
 			},
 			"memory": schema.Int64Attribute{
 				MarkdownDescription: "The amount of memory (in MB) allocated to this virtual machine.",
@@ -109,13 +113,15 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
+				Validators: []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"disk": schema.Int64Attribute{
-				MarkdownDescription: "The total disk space (in GB) allocated to this virtual machine.",
+				MarkdownDescription: "The total disk space (in MB) allocated to this virtual machine. Leave it out if the virtual machine has virtual disks (`netbox_virtual_disk`): NetBox then sets it to the sum of their sizes and rejects any other value. The attribute is null in that case; use the `netbox_virtual_machine` data source to read the sum.",
 				Optional:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
+				Validators: []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"config_template": nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this virtual machine."),
 			"local_context_data": schema.StringAttribute{
@@ -240,9 +246,11 @@ func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMach
 		data.Memory = types.Int64Null()
 	}
 
-	// Disk
-	if vm.Disk.IsSet() && vm.Disk.Get() != nil {
-		data.Disk = types.Int64Value(int64(*vm.Disk.Get()))
+	// Disk. NetBox sets it to the total size of the virtual disks, if there are
+	// any. That is not a change to report unless the configuration sets it too.
+	calculated := data.Disk.IsNull() && vm.GetVirtualDiskCount() > 0
+	if disk := vm.Disk.Get(); disk != nil && !calculated {
+		data.Disk = types.Int64Value(int64(*disk))
 	} else {
 		data.Disk = types.Int64Null()
 	}
@@ -546,10 +554,7 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 			return nil
 		}
 		vmRequest.Disk = *netbox.NewNullableInt32(&disk)
-	} else {
-		// Clear disk when removed
-		vmRequest.Disk = *netbox.NewNullableInt32(nil)
-	}
+	} // Update clears it when removed
 
 	// Config template
 	if utils.IsSet(plan.ConfigTemplate) {
@@ -754,6 +759,23 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	vmRequest := r.buildVirtualMachineRequestWithState(ctx, &plan, &state, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	// Clear disk when removed, unless NetBox calculates it from the virtual disks:
+	// it would accept the null and lose the total.
+	if plan.Disk.IsNull() && !state.Disk.IsNull() {
+		current, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesRetrieve(ctx, vmIDInt).Execute()
+		defer utils.CloseResponseBody(httpResp)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error updating virtual machine",
+				utils.FormatAPIError(fmt.Sprintf("read virtual machine ID %s", vmID), err, httpResp),
+			)
+			return
+		}
+		if current.GetVirtualDiskCount() == 0 {
+			vmRequest.Disk = *netbox.NewNullableInt32(nil)
+		}
 	}
 
 	// Call the API
