@@ -56,6 +56,7 @@ type RackTypeResourceModel struct {
 	StartingUnit      types.Int64   `tfsdk:"starting_unit"`
 	DescUnits         types.Bool    `tfsdk:"desc_units"`
 	OuterWidth        types.Int64   `tfsdk:"outer_width"`
+	OuterHeight       types.Int64   `tfsdk:"outer_height"`
 	OuterDepth        types.Int64   `tfsdk:"outer_depth"`
 	OuterUnit         types.String  `tfsdk:"outer_unit"`
 	Weight            types.Float64 `tfsdk:"weight"`
@@ -151,6 +152,8 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("rack type"))
 
 	// Add tags and custom fields attributes
+	resp.Schema.Attributes["outer_height"] = outerHeightAttribute(outerHeightManaged,
+		"Outer height of racks of this type, in `outer_unit`. NetBox copies it to the racks of this type.")
 	resp.Schema.Attributes["cooling_capability"] = coolingCapabilityAttribute(coolingCapabilityManaged,
 		"How devices in racks of this type can be cooled. NetBox copies it to the racks of this type.")
 	resp.Schema.Attributes["cooling_capacity"] = rackCoolingCapacityAttribute(coolingCapacityManaged,
@@ -233,6 +236,7 @@ func (r *RackTypeResource) Create(ctx context.Context, req resource.CreateReques
 	data.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	coolingCapabilityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingCapacityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	outerHeightManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -246,7 +250,7 @@ func (r *RackTypeResource) Read(ctx context.Context, req resource.ReadRequest, r
 
 	// Preserve original custom_fields to detect null/empty cases
 	originalCustomFields := data.CustomFields
-	priorCapability, priorCapacity := data.CoolingCapability, data.CoolingCapacity
+	priorCapability, priorCapacity, priorHeight := data.CoolingCapability, data.CoolingCapacity, data.OuterHeight
 	rackTypeID, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -291,6 +295,7 @@ func (r *RackTypeResource) Read(ctx context.Context, req resource.ReadRequest, r
 	data.ownerRead(ctx, rackType.Owner, resp.Private, &resp.Diagnostics)
 	coolingCapabilityManaged.recordRead(ctx, priorCapability, data.CoolingCapability, resp.Private, &resp.Diagnostics)
 	coolingCapacityManaged.recordRead(ctx, priorCapacity, data.CoolingCapacity, resp.Private, &resp.Diagnostics)
+	outerHeightManaged.recordRead(ctx, priorHeight, data.OuterHeight, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -355,6 +360,7 @@ func (r *RackTypeResource) Update(ctx context.Context, req resource.UpdateReques
 	plan.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	coolingCapabilityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingCapacityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	outerHeightManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -458,6 +464,7 @@ func (r *RackTypeResource) ImportState(ctx context.Context, req resource.ImportS
 
 		// Read adds them, and records that Terraform didn't set them.
 		data.CoolingCapability, data.CoolingCapacity = types.StringNull(), types.Float64Null()
+		data.OuterHeight = types.Int64Null()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
@@ -614,6 +621,7 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 		rackTypeRequest.AdditionalProperties["mounting_depth"] = nil
 	}
 	writeRackTypeCooling(rackTypeRequest, plan, state)
+	writeOuterHeight(&rackTypeRequest.OuterHeight, plan.OuterHeight, state.OuterHeight)
 	utils.ApplyComments(rackTypeRequest, plan.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, rackTypeRequest, plan.Tags, &diags)
 	if diags.HasError() {
@@ -703,6 +711,7 @@ func (r *RackTypeResource) mapResponseToModel(ctx context.Context, rackType *net
 	}
 
 	readRackTypeCooling(rackType, data)
+	data.OuterHeight = outerHeightFromAPI(rackType.OuterHeight)
 
 	// Map max_weight
 	if maxWeight, ok := rackType.GetMaxWeightOk(); ok && maxWeight != nil {

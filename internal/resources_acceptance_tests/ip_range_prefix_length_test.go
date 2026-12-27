@@ -82,6 +82,42 @@ data "netbox_ip_range" "test" {
 	})
 }
 
+// Changes in NetBox show in the plan, also without a configured prefix length.
+func TestAccIPRangeResource_outsideChange(t *testing.T) {
+	testutil.TestAccPreCheck(t)
+	t.Parallel()
+	for name, tt := range map[string]struct{ start, end, outsideStart, outsideEnd, host string }{
+		"IPv4 prefix length": {".10", ".20", ".10/24", ".20/24", "/32"},
+		"IPv4 address":       {".10", ".20", ".11/32", ".21/32", "/32"},
+		"IPv6 prefix length": {"2001:0DB8:78::0010", "2001:0DB8:78::0020", "2001:db8:78::10/64", "2001:db8:78::20/64", "/128"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newIPRangeTest(t)
+			netboxStart, netboxEnd := "2001:db8:78::10/128", "2001:db8:78::20/128"
+			if tt.host == "/32" {
+				for _, address := range []*string{&tt.start, &tt.end, &tt.outsideStart, &tt.outsideEnd} {
+					*address = r.subnet + *address
+				}
+				netboxStart, netboxEnd = tt.start+tt.host, tt.end+tt.host
+			}
+			config, check := r.config(tt.start, tt.end, ""), r.has(tt.start, tt.end, netboxStart, netboxEnd)
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: config, Check: check},
+					{Config: config, ConfigPlanChecks: expectAction(ipRangeAddress, plancheck.ResourceActionNoop)},
+					{
+						PreConfig:        patchAPI(t, &r.path, map[string]any{"start_address": tt.outsideStart, "end_address": tt.outsideEnd}),
+						Config:           config,
+						ConfigPlanChecks: expectAction(ipRangeAddress, plancheck.ResourceActionUpdate), Check: check,
+					},
+				},
+			})
+		})
+	}
+}
+
 func TestAccIPRangeResource_prefixLengthIPv6(t *testing.T) {
 	testutil.TestAccPreCheck(t)
 	t.Parallel()

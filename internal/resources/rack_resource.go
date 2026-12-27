@@ -52,7 +52,7 @@ var (
 	rackWeightUnitManaged = managedAttribute{name: "weight_unit"}
 
 	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged, rackGroup.managedAttribute,
-		rackCoolingCapabilityManaged.managedAttribute, rackCoolingCapacityManaged.managedAttribute}
+		rackCoolingCapabilityManaged.managedAttribute, rackCoolingCapacityManaged.managedAttribute, rackOuterHeightManaged.managedAttribute}
 )
 
 // RackResourceModel describes the resource data model.
@@ -78,6 +78,7 @@ type RackResourceModel struct {
 	WeightUnit        types.String  `tfsdk:"weight_unit"`
 	DescUnits         types.Bool    `tfsdk:"desc_units"`
 	OuterWidth        types.String  `tfsdk:"outer_width"`
+	OuterHeight       types.Int64   `tfsdk:"outer_height"`
 	OuterDepth        types.String  `tfsdk:"outer_depth"`
 	OuterUnit         types.String  `tfsdk:"outer_unit"`
 	MountingDepth     types.String  `tfsdk:"mounting_depth"`
@@ -211,6 +212,8 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("rack"))
 
 	// Add tags and custom fields attributes
+	resp.Schema.Attributes["outer_height"] = outerHeightAttribute(rackOuterHeightManaged,
+		"Outer height of the rack, in `outer_unit`. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
 	resp.Schema.Attributes["cooling_capability"] = coolingCapabilityAttribute(rackCoolingCapabilityManaged,
 		"How devices in the rack can be cooled. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
 	resp.Schema.Attributes["cooling_capacity"] = rackCoolingCapacityAttribute(rackCoolingCapacityManaged,
@@ -230,6 +233,7 @@ func (r *RackResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	rackGroup.requireRelease(ctx, r.client, req, resp)
 	rackCoolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
 	rackCoolingCapacityManaged.requireRelease(ctx, r.client, req, resp)
+	rackOuterHeightManaged.requireRelease(ctx, r.client, req, resp)
 }
 
 func (r *RackResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -315,6 +319,7 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 
 	setReference(ctx, r.client, &rackRequest.Group, data.Group, types.StringNull(), netboxlookup.LookupRackGroup, &resp.Diagnostics)
 	writeRackCooling(&rackRequest, data, &RackResourceModel{})
+	writeOuterHeight(&rackRequest.OuterHeight, data.OuterHeight, types.Int64Null())
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -542,6 +547,7 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	rackGroup.recordRead(ctx, prior.Group, data.Group, resp.Private, &resp.Diagnostics)
 	rackCoolingCapabilityManaged.recordRead(ctx, prior.CoolingCapability, data.CoolingCapability, resp.Private, &resp.Diagnostics)
 	rackCoolingCapacityManaged.recordRead(ctx, prior.CoolingCapacity, data.CoolingCapacity, resp.Private, &resp.Diagnostics)
+	rackOuterHeightManaged.recordRead(ctx, prior.OuterHeight, data.OuterHeight, resp.Private, &resp.Diagnostics)
 	rackWeightUnitManaged.recordRead(ctx, prior.WeightUnit, data.WeightUnit, resp.Private, &resp.Diagnostics)
 
 	// Map custom fields - only populate fields that are in plan (owned by this resource)
@@ -612,6 +618,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 
 	setReference(ctx, r.client, &rackRequest.Group, data.Group, state.Group, netboxlookup.LookupRackGroup, &resp.Diagnostics)
 	writeRackCooling(&rackRequest, data, state)
+	writeOuterHeight(&rackRequest.OuterHeight, data.OuterHeight, state.OuterHeight)
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -921,6 +928,7 @@ func (r *RackResource) ImportState(ctx context.Context, req resource.ImportState
 		mapRackToState(ctx, rack, &data)
 		data.Group = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		data.CoolingCapability, data.CoolingCapacity = types.StringNull(), types.Float64Null()
+		data.OuterHeight = types.Int64Null()
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, rack.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -1000,6 +1008,7 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 	data.Group = utils.UpdateOptionalReferenceAttribute(data.Group, group != nil, group.GetName(), group.GetSlug(), group.GetId())
 
 	readRackCooling(rack, data)
+	data.OuterHeight = outerHeightFromAPI(rack.OuterHeight)
 
 	// Map serial
 	if serial := rack.GetSerial(); serial != "" {

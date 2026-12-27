@@ -29,6 +29,7 @@ func checkRackTypeValues(plan, applied *RackResourceModel, diags *diag.Diagnosti
 		{"starting_unit", plan.StartingUnit, applied.StartingUnit},
 		{"desc_units", plan.DescUnits, applied.DescUnits},
 		{"outer_width", plan.OuterWidth, applied.OuterWidth},
+		{"outer_height", plan.OuterHeight, applied.OuterHeight},
 		{"outer_depth", plan.OuterDepth, applied.OuterDepth},
 		{"outer_unit", plan.OuterUnit, applied.OuterUnit},
 		{"mounting_depth", plan.MountingDepth, applied.MountingDepth},

@@ -107,6 +107,7 @@ import {
 - `max_weight` (String) Maximum weight capacity of the rack.
 - `mounting_depth` (String) Maximum depth of equipment that can be installed (in mm).
 - `outer_depth` (String) Outer depth of the rack.
+- `outer_height` (Number) Outer height of the rack, in `outer_unit`. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.3 or later.
 - `outer_unit` (String) Unit of measurement for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (String) Outer width of the rack.
 - `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.

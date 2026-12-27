@@ -313,7 +313,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	}
 
-	if sendCooling(data.CoolingMethod, types.StringNull()) {
+	if sendLater(data.CoolingMethod, types.StringNull()) {
 		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](data.CoolingMethod))
 	}
 
@@ -664,7 +664,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
-	if sendCooling(plan.CoolingMethod, state.CoolingMethod) {
+	if sendLater(plan.CoolingMethod, state.CoolingMethod) {
 		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](plan.CoolingMethod))
 	}
 

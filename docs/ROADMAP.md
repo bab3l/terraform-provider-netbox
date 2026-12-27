@@ -175,6 +175,7 @@ Measured on the result:
   - `owner` on the resources whose objects can have one (NetBox 4.5)
   - `vid_ranges` on `netbox_vlan_group`, and prefix lengths on `netbox_ip_range`
   - `cooling_method` on module types, and the cooling attributes of racks and rack types (NetBox 4.7)
+  - `outer_height` on racks and rack types (NetBox 4.3)
 - **Newer 4.x releases** once the impact report and the matrix pass.
 
 ### Phase 5: Ongoing

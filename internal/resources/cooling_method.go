@@ -6,9 +6,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
-	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -74,19 +72,14 @@ func (r *RackTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPl
 	r.requireOwner(ctx, req, resp)
 	coolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
 	coolingCapacityManaged.requireRelease(ctx, r.client, req, resp)
-}
-
-// sendCooling returns whether a request must mention an attribute: to set it, or
-// to clear one that was removed. The state is null for Create.
-func sendCooling(plan, state attr.Value) bool {
-	return utils.IsSet(plan) || plan.IsNull() && !state.IsNull()
+	outerHeightManaged.requireRelease(ctx, r.client, req, resp)
 }
 
 func writeRackCooling(request *netbox.WritableRackRequest, plan, state *RackResourceModel) {
-	if sendCooling(plan.CoolingCapability, state.CoolingCapability) {
+	if sendLater(plan.CoolingCapability, state.CoolingCapability) {
 		request.CoolingCapability = *netbox.NewNullableRackCoolingCapabilityValue(coolingChoice[netbox.RackCoolingCapabilityValue](plan.CoolingCapability))
 	}
-	if sendCooling(plan.CoolingCapacity, state.CoolingCapacity) {
+	if sendLater(plan.CoolingCapacity, state.CoolingCapacity) {
 		request.CoolingCapacity = *netbox.NewNullableFloat64(plan.CoolingCapacity.ValueFloat64Pointer())
 	}
 }
@@ -97,10 +90,10 @@ func readRackCooling(rack *netbox.Rack, data *RackResourceModel) {
 }
 
 func writeRackTypeCooling(request *netbox.WritableRackTypeRequest, plan, state *RackTypeResourceModel) {
-	if sendCooling(plan.CoolingCapability, state.CoolingCapability) {
+	if sendLater(plan.CoolingCapability, state.CoolingCapability) {
 		request.CoolingCapability = *netbox.NewNullableRackTypeCoolingCapabilityValue(coolingChoice[netbox.RackTypeCoolingCapabilityValue](plan.CoolingCapability))
 	}
-	if sendCooling(plan.CoolingCapacity, state.CoolingCapacity) {
+	if sendLater(plan.CoolingCapacity, state.CoolingCapacity) {
 		request.CoolingCapacity = *netbox.NewNullableFloat64(plan.CoolingCapacity.ValueFloat64Pointer())
 	}
 }

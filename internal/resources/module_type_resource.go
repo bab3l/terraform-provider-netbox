@@ -193,7 +193,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
 	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &ModuleTypeResourceModel{}, &resp.Diagnostics)
-	if sendCooling(data.CoolingMethod, types.StringNull()) {
+	if sendLater(data.CoolingMethod, types.StringNull()) {
 		apiReq.CoolingMethod = *netbox.NewNullableModuleTypeCoolingMethodValue(coolingChoice[netbox.ModuleTypeCoolingMethodValue](data.CoolingMethod))
 	}
 
@@ -359,7 +359,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
 	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &state, &resp.Diagnostics)
-	if sendCooling(data.CoolingMethod, state.CoolingMethod) {
+	if sendLater(data.CoolingMethod, state.CoolingMethod) {
 		apiReq.CoolingMethod = *netbox.NewNullableModuleTypeCoolingMethodValue(coolingChoice[netbox.ModuleTypeCoolingMethodValue](data.CoolingMethod))
 	}
 

@@ -230,7 +230,7 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&empty)
 	}
 
-	if sendCooling(data.CoolingMethod, types.StringNull()) {
+	if sendLater(data.CoolingMethod, types.StringNull()) {
 		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
 	}
 
@@ -459,7 +459,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 	// Note: airflow has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
-	if sendCooling(data.CoolingMethod, state.CoolingMethod) {
+	if sendLater(data.CoolingMethod, state.CoolingMethod) {
 		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
 	}
 

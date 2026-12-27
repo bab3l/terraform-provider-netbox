@@ -70,6 +70,9 @@ var (
 	// attributes on module types.
 	ModuleTypeProfiles = Capability{"module type profiles", Version{4, 3}}
 
+	// RackOuterHeight: NetBox 4.3 added outer_height to racks and rack types.
+	RackOuterHeight = Capability{"outer heights of racks and rack types", Version{4, 3}}
+
 	// ConfigContextProfiles: NetBox 4.4 added config context profiles, and
 	// profile on config contexts.
 	ConfigContextProfiles = Capability{"config context profiles", Version{4, 4}}

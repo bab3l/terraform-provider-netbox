@@ -241,10 +241,6 @@ func (r *IPRangeResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	// Preserve start_address and end_address since they might be normalized by API (e.g., 192.0.3.212 -> 192.0.3.212/32)
-	startAddressBeforeMapping := data.StartAddress
-	endAddressBeforeMapping := data.EndAddress
-
 	// Preserve the custom_fields plan/state if it's null or empty
 	var planSet types.Set
 	if data.CustomFields.IsNull() || len(data.CustomFields.Elements()) == 0 {
@@ -262,14 +258,6 @@ func (r *IPRangeResource) Read(ctx context.Context, req resource.ReadRequest, re
 		data.CustomFields = planSet
 	}
 
-	// Only preserve the original addresses if they were set in the state (i.e., not during import).
-	// With a prefix length, they can be compared with the API's.
-	if !startAddressBeforeMapping.IsNull() && !hasPrefixLength(startAddressBeforeMapping) {
-		data.StartAddress = startAddressBeforeMapping
-	}
-	if !endAddressBeforeMapping.IsNull() && !hasPrefixLength(endAddressBeforeMapping) {
-		data.EndAddress = endAddressBeforeMapping
-	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	tflog.Debug(ctx, "Read IP range", map[string]interface{}{
 		"id":            data.ID.ValueString(),
@@ -596,29 +584,8 @@ func (r *IPRangeResource) setOptionalFields(ctx context.Context, ipRangeRequest 
 func (r *IPRangeResource) mapIPRangeToState(ctx context.Context, ipRange *netbox.IPRange, data *IPRangeResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", ipRange.Id))
 
-	apiStart := ipRange.StartAddress
-	if !data.StartAddress.IsNull() && !data.StartAddress.IsUnknown() {
-		current := data.StartAddress.ValueString()
-		if utils.NormalizeIPAddress(current) == utils.NormalizeIPAddress(apiStart) {
-			data.StartAddress = types.StringValue(current)
-		} else {
-			data.StartAddress = types.StringValue(apiStart)
-		}
-	} else {
-		data.StartAddress = types.StringValue(withoutHostPrefixLength(apiStart))
-	}
-
-	apiEnd := ipRange.EndAddress
-	if !data.EndAddress.IsNull() && !data.EndAddress.IsUnknown() {
-		current := data.EndAddress.ValueString()
-		if utils.NormalizeIPAddress(current) == utils.NormalizeIPAddress(apiEnd) {
-			data.EndAddress = types.StringValue(current)
-		} else {
-			data.EndAddress = types.StringValue(apiEnd)
-		}
-	} else {
-		data.EndAddress = types.StringValue(withoutHostPrefixLength(apiEnd))
-	}
+	data.StartAddress = addressFromAPI(data.StartAddress, ipRange.StartAddress)
+	data.EndAddress = addressFromAPI(data.EndAddress, ipRange.EndAddress)
 	data.Size = types.Int64Value(int64(ipRange.Size))
 
 	// VRF - preserve user input if it matches

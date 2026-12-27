@@ -90,6 +90,7 @@ output "rack_type_seismic_rated" {
 - `max_weight` (Number) Maximum load capacity for the rack.
 - `mounting_depth` (Number) Maximum depth of a mounted device, in millimeters.
 - `outer_depth` (Number) Outer dimension of rack (depth).
+- `outer_height` (Number) Outer height of racks of this type, in `outer_unit` (NetBox 4.3 and later).
 - `outer_unit` (String) Unit for outer dimensions (`mm`, `in`).
 - `outer_width` (Number) Outer dimension of rack (width).
 - `owner` (String) Name of the owner of the object (NetBox 4.5 and later).

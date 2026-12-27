@@ -11,6 +11,7 @@ The new attributes show no change if they aren't configured. A value that was se
 - **`netbox_vlan_group`:** `vid_ranges`, the VLAN IDs that VLANs in the group can have, such as `["100-199", "300"]`. `netbox_available_vlan` picks from them.
 - **`netbox_ip_range`:** `start_address` and `end_address` accept a prefix length, such as `10.0.0.10/24`. Addresses that `netbox_available_ip_address` allocates from the range then get it, instead of /32 or /128.
 - **Cooling** (NetBox 4.7): `cooling_method` on `netbox_module_type`, and `cooling_capability` and `cooling_capacity` on `netbox_rack` and `netbox_rack_type` (resources and data sources).
+- **`outer_height`** (NetBox 4.3) on `netbox_rack` and `netbox_rack_type` (resources and data sources).
 
 ### Changed
 - **`netbox_rack`:** if an attribute differs from the rack type, the error says which one and shows both values. NetBox always copies these values from the rack type, and the apply failed with "Provider produced inconsistent result after apply".
@@ -18,6 +19,7 @@ The new attributes show no change if they aren't configured. A value that was se
 ### Fixed
 - Importing an ID that doesn't exist now only gives "Cannot import non-existent remote object". Most resources reported "Missing Resource Identity After Read", which looks like a bug in the provider. The same happened when an object had been deleted in NetBox and the state came from a provider release without resource identities.
 - **`netbox_ip_range`:** the first plan after an import by ID no longer removes `/32` or `/128` from the addresses.
+- **`netbox_ip_range`:** if the configured addresses have no prefix length, the plan now shows when somebody changed the addresses or their prefix length in NetBox, and an apply restores them. Until now, only the next update of another attribute did, without showing it. To keep a prefix length that was set in NetBox, add it to the configuration.
 
 ### Development
 - The standard acceptance tests run in two halves at the same time.
