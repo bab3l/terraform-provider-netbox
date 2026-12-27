@@ -38,7 +38,7 @@ func NewCableResource() resource.Resource {
 
 // CableResource defines the resource implementation.
 type CableResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CableResourceModel describes the resource data model.
@@ -58,6 +58,7 @@ type CableResourceModel struct {
 	Comments      types.String  `tfsdk:"comments"`
 	Tags          types.Set     `tfsdk:"tags"`
 	CustomFields  types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // TerminationModel represents a cable termination point.
@@ -145,6 +146,7 @@ func (r *CableResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -154,6 +156,7 @@ var _ resource.ResourceWithModifyPlan = &CableResource{}
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *CableResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	cableBundle.requireRelease(ctx, r.client, req, resp)
 }
 
@@ -253,6 +256,7 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	utils.ApplyCustomFields(ctx, cableRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &cableRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -276,6 +280,7 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 	tflog.Trace(ctx, "Created cable resource", map[string]interface{}{"id": data.ID.ValueString()})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	cableBundle.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -318,6 +323,7 @@ func (r *CableResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -428,6 +434,7 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, cableRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &cableRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -456,6 +463,7 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	tflog.Trace(ctx, "Updated cable resource", map[string]interface{}{"id": data.ID.ValueString()})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	cableBundle.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

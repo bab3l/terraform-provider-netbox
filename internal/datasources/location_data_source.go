@@ -50,6 +50,7 @@ type LocationDataSourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *LocationDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -77,6 +78,7 @@ func (d *LocationDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -287,5 +289,6 @@ func (d *LocationDataSource) Read(ctx context.Context, req datasource.ReadReques
 		"name": location.GetName(),
 		"slug": location.GetSlug(),
 	})
+	data.OwnerModel = ownerFromAPI(location.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

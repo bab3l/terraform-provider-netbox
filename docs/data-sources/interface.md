@@ -89,6 +89,8 @@ output "interface_uplink" {
 - `mgmt_only` (Boolean) Interface is used only for out-of-band management.
 - `mode` (String) 802.1Q mode (`access`, `tagged`, `tagged-all`, `q-in-q`).
 - `mtu` (Number) Maximum transmission unit (MTU) size.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent` (String) ID of the parent interface (for sub-interfaces).
 - `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
 - `speed` (Number) Interface speed in Kbps.

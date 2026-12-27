@@ -71,6 +71,8 @@ output "cable_vendor_id" {
 - `label` (String) Physical label attached to the cable.
 - `length` (Number) Length of the cable.
 - `length_unit` (String) Unit for cable length.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `status` (String) Connection status.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant that owns this cable.

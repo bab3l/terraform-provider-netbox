@@ -37,11 +37,13 @@ func vlanTranslationPolicyAttribute() schema.StringAttribute {
 
 // ModifyPlan rejects what the server is too old for.
 func (r *InterfaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	requireInPlan(ctx, r.client, req, &resp.Diagnostics, attributeRequirement{vlanTranslationPolicyManaged.name, netboxversion.VLANTranslation})
 }
 
 // ModifyPlan rejects what the server is too old for.
 func (r *VMInterfaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	requireInPlan(ctx, r.client, req, &resp.Diagnostics, attributeRequirement{vlanTranslationPolicyManaged.name, netboxversion.VLANTranslation})
 }
 

@@ -77,6 +77,8 @@ output "region_country_code" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Detailed description of the region.
 - `display_name` (String) The display name of the region.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent` (String) ID of the parent region. Null if this is a top-level region.
 - `parent_id` (String) ID of the parent region (same as parent, for compatibility).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))

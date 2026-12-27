@@ -48,6 +48,8 @@ output "cooling_feed_rack" {
 - `display_name` (String) The display name of the cooling feed.
 - `max_flow` (Number) Maximum flow of coolant that the loop supports.
 - `max_flow_unit` (String) Unit of `max_flow`.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rack` (String) Name of the rack the feed serves.
 - `rack_id` (Number) ID of the rack the feed serves.
 - `status` (String) Status of the cooling feed.

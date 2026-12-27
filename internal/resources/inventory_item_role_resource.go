@@ -37,7 +37,7 @@ func NewInventoryItemRoleResource() resource.Resource {
 
 // InventoryItemRoleResource defines the resource implementation.
 type InventoryItemRoleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // InventoryItemRoleResourceModel describes the resource data model.
@@ -49,6 +49,7 @@ type InventoryItemRoleResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -85,6 +86,7 @@ func (r *InventoryItemRoleResource) Schema(ctx context.Context, req resource.Sch
 
 	// Add tags and custom_fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -129,6 +131,7 @@ func (r *InventoryItemRoleResource) Create(ctx context.Context, req resource.Cre
 	// Handle tags and custom_fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -162,6 +165,7 @@ func (r *InventoryItemRoleResource) Create(ctx context.Context, req resource.Cre
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -225,6 +229,7 @@ func (r *InventoryItemRoleResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -261,6 +266,7 @@ func (r *InventoryItemRoleResource) Update(ctx context.Context, req resource.Upd
 	// Handle tags and custom_fields with merge
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, plan.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -296,6 +302,7 @@ func (r *InventoryItemRoleResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

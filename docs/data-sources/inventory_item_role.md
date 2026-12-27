@@ -73,6 +73,8 @@ output "role_replacement_cycle" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the inventory item role.
 - `display_name` (String) The display name of the inventory item role.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Set of String) Tags associated with this inventory item role.
 
 <a id="nestedatt--custom_fields"></a>

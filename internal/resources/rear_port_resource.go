@@ -43,7 +43,7 @@ func NewRearPortResource() resource.Resource {
 
 // RearPortResource defines the resource implementation.
 type RearPortResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RearPortResourceModel describes the resource data model.
@@ -59,6 +59,7 @@ type RearPortResourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -119,6 +120,7 @@ func (r *RearPortResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -178,6 +180,7 @@ func (r *RearPortResource) Create(ctx context.Context, req resource.CreateReques
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -210,6 +213,7 @@ func (r *RearPortResource) Create(ctx context.Context, req resource.CreateReques
 	tflog.Trace(ctx, "Created rear port", map[string]interface{}{
 		"id": data.ID.ValueString(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -262,6 +266,7 @@ func (r *RearPortResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -316,6 +321,7 @@ func (r *RearPortResource) Update(ctx context.Context, req resource.UpdateReques
 	utils.ApplyDescription(apiReq, plan.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, plan.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -345,6 +351,7 @@ func (r *RearPortResource) Update(ctx context.Context, req resource.UpdateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

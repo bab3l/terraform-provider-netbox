@@ -77,6 +77,8 @@ output "power_outlet_monitored" {
 - `feed_leg` (String) Phase leg for three-phase power.
 - `label` (String) Physical label of the power outlet.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `power_port` (Number) The power port ID that feeds this outlet.
 - `type` (String) Power outlet type.
 

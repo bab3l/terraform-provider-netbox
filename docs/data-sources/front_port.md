@@ -72,6 +72,8 @@ output "front_port_cable_type" {
 - `display_name` (String) The display name of the front port.
 - `label` (String) Physical label of the front port.
 - `mark_connected` (Boolean) Whether the port is marked as connected.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `positions` (Number) Number of positions on the front port. Always 1 before NetBox 4.5.
 - `rear_port_id` (Number, Deprecated) The ID of the rear port this front port maps to. Null unless there is exactly one mapping.
 - `rear_port_name` (String, Deprecated) The name of the rear port this front port maps to. Null unless there is exactly one mapping.

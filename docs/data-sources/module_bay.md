@@ -72,6 +72,8 @@ output "module_bay_slot_type" {
 - `installed_module` (Number) The ID of the installed module, if any.
 - `label` (String) Physical label of the module bay.
 - `module_bay_types` (Set of Number) The IDs of the module bay types of the module bay (NetBox 4.7 and later).
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `position` (String) Identifier to reference when renaming installed components.
 
 <a id="nestedatt--custom_fields"></a>

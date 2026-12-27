@@ -33,7 +33,7 @@ func NewDeviceRoleResource() resource.Resource {
 
 // DeviceRoleResource defines the resource implementation.
 type DeviceRoleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // DeviceRoleResourceModel describes the resource data model.
@@ -47,6 +47,7 @@ type DeviceRoleResourceModel struct {
 	Description    types.String `tfsdk:"description"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *DeviceRoleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -64,6 +65,7 @@ func (r *DeviceRoleResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"vm_role":         nbschema.BoolAttributeWithDefault("Whether virtual machines may be assigned to this role. Set to true to allow VMs to use this role, false otherwise. Defaults to true.", true),
 			"config_template": nbschema.ReferenceAttributeWithDiffSuppress("config template", "ID or name of the config template assigned to this device role."),
 			"tags":            nbschema.TagsSlugAttribute(),
+			"owner":           ownerAttribute(),
 			"custom_fields":   nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -180,6 +182,7 @@ func (r *DeviceRoleResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Handle custom fields (no merge needed for Create)
 	utils.ApplyCustomFields(ctx, &deviceRoleRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &deviceRoleRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -212,6 +215,7 @@ func (r *DeviceRoleResource) Create(ctx context.Context, req resource.CreateRequ
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, deviceRole.HasTags(), deviceRole.GetTags(), planTags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, deviceRole.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, deviceRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -285,6 +289,7 @@ func (r *DeviceRoleResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, deviceRole.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -360,6 +365,7 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Handle custom fields with merge-aware logic
 	utils.ApplyCustomFieldsWithMerge(ctx, &deviceRoleRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &deviceRoleRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -397,6 +403,7 @@ func (r *DeviceRoleResource) Update(ctx context.Context, req resource.UpdateRequ
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, deviceRole.HasTags(), deviceRole.GetTags(), plan.Tags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, plan.CustomFields, deviceRole.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, deviceRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

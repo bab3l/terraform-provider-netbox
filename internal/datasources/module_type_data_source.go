@@ -46,6 +46,7 @@ type ModuleTypeDataSourceModel struct {
 	Description    types.String  `tfsdk:"description"`
 	Comments       types.String  `tfsdk:"comments"`
 	CustomFields   types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -116,6 +117,7 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -212,6 +214,7 @@ func (d *ModuleTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	// Handle custom fields - datasources return ALL fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, moduleType.HasCustomFields(), moduleType.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(moduleType.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

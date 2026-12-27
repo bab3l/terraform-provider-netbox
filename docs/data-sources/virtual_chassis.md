@@ -79,6 +79,8 @@ output "chassis_member_count" {
 - `domain` (String) The domain for this virtual chassis.
 - `master` (String) ID of the master device for this virtual chassis.
 - `member_count` (Number) Number of member devices in this virtual chassis.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) Tags assigned to this virtual chassis.
 
 <a id="nestedatt--custom_fields"></a>

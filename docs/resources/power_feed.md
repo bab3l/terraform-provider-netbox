@@ -100,6 +100,7 @@ import {
 - `description` (String) Description of the power feed.
 - `mark_connected` (Boolean) Treat as if a cable is connected. Default: false. Removing the attribute keeps the current value.
 - `max_utilization` (Number) Maximum utilization percentage (1-100). Default: 80.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `phase` (String) Phase type. Valid values: `single-phase`, `three-phase`. Default: `single-phase`.
 - `rack` (String) The rack this feed connects to (ID or name).
 - `status` (String) Status of the power feed. Valid values: `offline`, `active`, `planned`, `failed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Default: `active`.

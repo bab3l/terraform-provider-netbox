@@ -102,6 +102,7 @@ import {
 - `description` (String) Description of the rear port.
 - `label` (String) Physical label of the rear port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `positions` (Number) Number of front ports that may be mapped to this rear port (1-1024). Default is 1.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 

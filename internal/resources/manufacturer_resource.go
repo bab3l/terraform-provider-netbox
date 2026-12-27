@@ -29,7 +29,7 @@ func NewManufacturerResource() resource.Resource {
 }
 
 type ManufacturerResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 type ManufacturerResourceModel struct {
@@ -39,6 +39,7 @@ type ManufacturerResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *ManufacturerResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -60,6 +61,7 @@ func (r *ManufacturerResource) Schema(ctx context.Context, req resource.SchemaRe
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -105,6 +107,7 @@ func (r *ManufacturerResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Handle custom fields (no merge needed for Create)
 	utils.ApplyCustomFields(ctx, &manufacturerRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &manufacturerRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -137,6 +140,7 @@ func (r *ManufacturerResource) Create(ctx context.Context, req resource.CreateRe
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, manufacturer.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -185,6 +189,7 @@ func (r *ManufacturerResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
+	data.ownerRead(ctx, manufacturer.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -225,6 +230,7 @@ func (r *ManufacturerResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Handle custom fields with merge-aware logic
 	utils.ApplyCustomFieldsWithMerge(ctx, &manufacturerRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &manufacturerRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -248,6 +254,7 @@ func (r *ManufacturerResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, manufacturer.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

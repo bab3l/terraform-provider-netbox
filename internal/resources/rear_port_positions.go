@@ -95,6 +95,7 @@ func recordRearPortPlan(ctx context.Context, client *netbox.APIClient, req resou
 
 // ModifyPlan records the number of positions for the front ports.
 func (r *RearPortResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	recordRearPortPlan(ctx, r.client, req, resp, func() []rearPortKey {
 		var id types.String
 		resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("id"), &id)...)

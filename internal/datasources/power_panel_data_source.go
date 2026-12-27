@@ -43,6 +43,7 @@ type PowerPanelDataSourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -90,6 +91,7 @@ func (d *PowerPanelDataSource) Schema(ctx context.Context, req datasource.Schema
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -196,6 +198,7 @@ func (d *PowerPanelDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(pp.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

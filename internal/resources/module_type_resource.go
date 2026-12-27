@@ -45,7 +45,7 @@ func NewModuleTypeResource() resource.Resource {
 
 // ModuleTypeResource defines the resource implementation.
 type ModuleTypeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ModuleTypeResourceModel describes the resource data model.
@@ -64,6 +64,7 @@ type ModuleTypeResourceModel struct {
 	Comments       types.String  `tfsdk:"comments"`
 	Tags           types.Set     `tfsdk:"tags"`
 	CustomFields   types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -120,11 +121,13 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *ModuleTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	moduleTypeBayTypes.requireRelease(ctx, r.client, req, resp)
 	planModuleTypeProfile(ctx, r.client, req, resp)
 }
@@ -193,6 +196,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	utils.ApplyComments(apiReq, data.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -231,6 +235,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -282,6 +287,7 @@ func (r *ModuleTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -358,6 +364,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 		"id": typeID,
 	})
 	undoReset := resetModuleTypeAttributes(ctx, r.client, typeID, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -387,6 +394,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

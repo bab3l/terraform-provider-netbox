@@ -6,10 +6,12 @@ import (
 	"strings"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -111,7 +113,7 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							MarkdownDescription: "Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `q`, `vlan_translation_policy`, `vlan_translation_policy_id`, `custom_field`, `custom_field_value`).",
+							MarkdownDescription: "Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `owner` (the name; NetBox 4.5 and later), `q`, `vlan_translation_policy`, `vlan_translation_policy_id`, `custom_field`, `custom_field_value`).",
 							Required:            true,
 						},
 						"values": schema.ListAttribute{
@@ -247,6 +249,12 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 			listReq = listReq.VlanTranslationPolicyId(ids)
 		case filterKeyTag:
 			listReq = listReq.Tag(values)
+		case filterKeyOwner:
+			// An older release ignores the filter and returns everything.
+			if !netboxversion.Require(d.client, netboxversion.Owners, path.Root("filter"), &resp.Diagnostics) {
+				return
+			}
+			listReq = listReq.Owner(values)
 		case filterKeyQ:
 			if len(values) != 1 {
 				resp.Diagnostics.AddError("Invalid filter values", "Filter `q` requires exactly one value.")

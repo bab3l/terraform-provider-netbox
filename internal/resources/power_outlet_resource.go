@@ -40,7 +40,7 @@ func NewPowerOutletResource() resource.Resource {
 
 // PowerOutletResource defines the resource implementation.
 type PowerOutletResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // PowerOutletResourceModel describes the resource data model.
@@ -56,6 +56,7 @@ type PowerOutletResourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -113,6 +114,7 @@ func (r *PowerOutletResource) Schema(ctx context.Context, req resource.SchemaReq
 
 	// Add tags and custom_fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -186,6 +188,7 @@ func (r *PowerOutletResource) Create(ctx context.Context, req resource.CreateReq
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -220,6 +223,7 @@ func (r *PowerOutletResource) Create(ctx context.Context, req resource.CreateReq
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -276,6 +280,7 @@ func (r *PowerOutletResource) Read(ctx context.Context, req resource.ReadRequest
 		data.CustomFields = originalCustomFields
 	}
 
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -351,6 +356,7 @@ func (r *PowerOutletResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Apply custom fields with merge logic (preserves unmanaged fields)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -380,6 +386,7 @@ func (r *PowerOutletResource) Update(ctx context.Context, req resource.UpdateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

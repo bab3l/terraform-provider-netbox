@@ -50,6 +50,7 @@ func requireCoolingMethod(ctx context.Context, client *netbox.APIClient, req res
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *DeviceTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	requireCoolingMethod(ctx, r.client, req, resp)
 }
 

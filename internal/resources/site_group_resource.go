@@ -35,7 +35,7 @@ func NewSiteGroupResource() resource.Resource {
 
 // SiteGroupResource defines the resource implementation.
 type SiteGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // SiteGroupResourceModel describes the resource data model.
@@ -47,6 +47,7 @@ type SiteGroupResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *SiteGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -69,6 +70,7 @@ func (r *SiteGroupResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -113,6 +115,7 @@ func (r *SiteGroupResource) Create(ctx context.Context, req resource.CreateReque
 	utils.ApplyDescription(&siteGroupRequest, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, &siteGroupRequest, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, &siteGroupRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &siteGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -167,6 +170,7 @@ func (r *SiteGroupResource) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, siteGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -202,6 +206,7 @@ func (r *SiteGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, siteGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -234,6 +239,7 @@ func (r *SiteGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		utils.ApplyTagsFromSlugs(ctx, r.client, &siteGroupRequest, state.Tags, &resp.Diagnostics)
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, &siteGroupRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &siteGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -266,6 +272,7 @@ func (r *SiteGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, siteGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

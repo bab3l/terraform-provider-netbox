@@ -43,6 +43,7 @@ type ModuleTypeProfileDataSourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -76,6 +77,7 @@ func (d *ModuleTypeProfileDataSource) Schema(_ context.Context, _ datasource.Sch
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -121,6 +123,7 @@ func (d *ModuleTypeProfileDataSource) Read(ctx context.Context, req datasource.R
 	data.Comments = utils.StringFromAPI(object.HasComments(), object.GetComments, data.Comments)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), &resp.Diagnostics)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, object.HasCustomFields(), object.GetCustomFields(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

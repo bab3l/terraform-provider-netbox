@@ -27,7 +27,7 @@ func NewPlatformResource() resource.Resource {
 }
 
 type PlatformResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 type PlatformResourceModel struct {
@@ -36,6 +36,7 @@ type PlatformResourceModel struct {
 	Slug         types.String `tfsdk:"slug"`
 	Manufacturer types.String `tfsdk:"manufacturer"`
 	Description  types.String `tfsdk:"description"`
+	OwnerModel
 }
 
 func (r *PlatformResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -55,6 +56,7 @@ func (r *PlatformResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("platform"))
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 }
 
 // Implement Create, Read, Update, Delete, and ImportState methods here.
@@ -94,6 +96,10 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 
 	// Apply description
 	utils.ApplyDescription(platformRequest, data.Description)
+	data.setOwner(ctx, r.client, &platformRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	platform, httpResp, err := r.client.DcimAPI.DcimPlatformsCreate(ctx).WritablePlatformRequest(*platformRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -124,6 +130,7 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 		data.Description = types.StringNull()
 	}
 	tflog.Trace(ctx, "created a platform resource")
+	data.ownerApplied(ctx, platform.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -177,12 +184,14 @@ func (r *PlatformResource) Read(ctx context.Context, req resource.ReadRequest, r
 	} else {
 		data.Description = types.StringNull()
 	}
+	data.ownerRead(ctx, platform.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data PlatformResourceModel
+	var data, state PlatformResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -212,6 +221,10 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Apply description
 	utils.ApplyDescription(&platformRequest, data.Description)
+	data.setOwner(ctx, r.client, &platformRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// PUT would reset parent and config_template; see partialUpdate.
 	patch := netbox.PatchedWritablePlatformRequest{AdditionalProperties: partialUpdate(&platformRequest, &resp.Diagnostics)}
 	if resp.Diagnostics.HasError() {
@@ -250,6 +263,7 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 	} else {
 		data.Description = types.StringNull()
 	}
+	data.ownerApplied(ctx, platform.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

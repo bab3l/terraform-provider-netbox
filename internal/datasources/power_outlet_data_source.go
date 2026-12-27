@@ -42,6 +42,7 @@ type PowerOutletDataSourceModel struct {
 	Description   types.String `tfsdk:"description"`
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -104,6 +105,7 @@ func (d *PowerOutletDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -192,6 +194,7 @@ func (d *PowerOutletDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 	// Map response to model
 	d.mapResponseToModel(powerOutlet, &data)
+	data.OwnerModel = ownerFromAPI(powerOutlet.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

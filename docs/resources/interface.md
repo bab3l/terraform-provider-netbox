@@ -188,6 +188,7 @@ resource "netbox_interface" "mgmt" {
 - `mgmt_only` (Boolean) This interface is used only for out-of-band management.
 - `mode` (String) 802.1Q mode. Valid values: `access`, `tagged`, `tagged-all`, `q-in-q`.
 - `mtu` (Number) Maximum transmission unit (MTU) size. Common values: 1500 (Ethernet), 9000 (Jumbo frames).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `parent` (String) ID of the parent interface (for sub-interfaces).
 - `speed` (Number) Interface speed in Kbps (e.g., 1000000 for 1Gbps, 10000000 for 10Gbps).
 - `tagged_vlans` (Set of String) Set of VLAN names or IDs to tag on this interface. Can only be set when mode is `tagged` or `tagged-all`.

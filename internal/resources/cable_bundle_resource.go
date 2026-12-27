@@ -44,6 +44,7 @@ type CableBundleResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -62,6 +63,7 @@ func (r *CableBundleResource) Schema(_ context.Context, _ resource.SchemaRequest
 	}
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("cable bundle"))
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -103,6 +105,10 @@ func (r *CableBundleResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	tflog.Debug(ctx, "Creating cable bundle", map[string]interface{}{"name": data.Name.ValueString()})
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimCableBundlesCreate(ctx).CableBundleRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -114,6 +120,7 @@ func (r *CableBundleResource) Create(ctx context.Context, req resource.CreateReq
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -143,6 +150,7 @@ func (r *CableBundleResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, object.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -164,6 +172,10 @@ func (r *CableBundleResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	tflog.Debug(ctx, "Updating cable bundle", map[string]interface{}{"id": id, "name": plan.Name.ValueString()})
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimCableBundlesUpdate(ctx, id).CableBundleRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -175,6 +187,7 @@ func (r *CableBundleResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

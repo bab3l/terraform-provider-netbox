@@ -41,7 +41,7 @@ func NewModuleBayResource() resource.Resource {
 
 // ModuleBayResource defines the resource implementation.
 type ModuleBayResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ModuleBayResourceModel describes the resource data model.
@@ -55,6 +55,7 @@ type ModuleBayResourceModel struct {
 	Description    types.String `tfsdk:"description"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -99,11 +100,13 @@ func (r *ModuleBayResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *ModuleBayResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	moduleBayTypes.requireRelease(ctx, r.client, req, resp)
 }
 
@@ -157,6 +160,7 @@ func (r *ModuleBayResource) Create(ctx context.Context, req resource.CreateReque
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -199,6 +203,7 @@ func (r *ModuleBayResource) Create(ctx context.Context, req resource.CreateReque
 		"name": data.Name.ValueString(),
 	})
 	moduleBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -255,6 +260,7 @@ func (r *ModuleBayResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -311,6 +317,7 @@ func (r *ModuleBayResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -351,6 +358,7 @@ func (r *ModuleBayResource) Update(ctx context.Context, req resource.UpdateReque
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
 	moduleBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

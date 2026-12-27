@@ -44,6 +44,7 @@ type VirtualChassisDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -98,6 +99,7 @@ func (d *VirtualChassisDataSource) Schema(ctx context.Context, req datasource.Sc
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -190,6 +192,7 @@ func (d *VirtualChassisDataSource) Read(ctx context.Context, req datasource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(vc.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

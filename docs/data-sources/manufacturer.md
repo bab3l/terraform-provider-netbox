@@ -77,6 +77,8 @@ output "manufacturer_preferred_vendor" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the manufacturer.
 - `display_name` (String) The display name of the manufacturer.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

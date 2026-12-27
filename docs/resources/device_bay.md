@@ -98,6 +98,7 @@ import {
 - `description` (String) Description of the device bay.
 - `installed_device` (String) The child device installed in this bay. Accepts ID or name.
 - `label` (String) Physical label for the device bay.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only

@@ -92,6 +92,7 @@ import {
 - `description` (String) Description of the device type.
 - `exclude_from_utilization` (Boolean) If true, devices of this type are excluded when calculating rack utilization. Defaults to false.
 - `is_full_depth` (Boolean) If true, device consumes both front and rear rack faces. Defaults to true.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `part_number` (String) Discrete manufacturer part number for ordering/inventory purposes.
 - `subdevice_role` (String) Role of this device type as a subdevice. Valid values: `parent`, `child`. Leave empty if not a subdevice.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
