@@ -1,8 +1,8 @@
 # Changelog
 
-## v0.2.1 (Unreleased)
+## v0.2.1 (2026-12-27)
 
-Bug fixes for 0.2.0. No attributes were removed or renamed, and existing configurations and state keep working.
+Bug fixes for 0.2.0. No attributes were removed or renamed, and existing state keeps working. Some values that NetBox rejects or misreads are now errors; see Changed.
 
 ### ⚠️ Upgrading from 0.2.0
 
@@ -22,6 +22,8 @@ Run `terraform plan` after the upgrade and read it before you apply. It can show
 - **`netbox_virtual_disk`:** virtual disks of the same virtual machine are changed one after the other. NetBox could miss one in its total.
 - **`netbox_rack`:** an update no longer resets `form_factor`, `weight_unit`, `outer_unit` and `desc_units` that were set in NetBox and aren't configured.
 - **`netbox_service_template`:** an update no longer sets a `protocol` that was set in NetBox and isn't configured to `tcp`.
+- **`netbox_webhook` and `netbox_wireless_lan`:** an update no longer clears a `secret` or `auth_psk` that was set outside Terraform.
+- **`netbox_virtual_machine`:** an update no longer clears a site that was set outside Terraform.
 
 **Attributes that couldn't be removed**
 - **Secrets:** removing `preshared_key` of `netbox_ike_policy` or `auth_key` of `netbox_fhrp_group` removes the secret from NetBox. Before, the apply succeeded and the secret stayed.
@@ -34,6 +36,7 @@ Run `terraform plan` after the upgrade and read it before you apply. It can show
 - **`netbox_rack`, `netbox_virtual_disk`, `netbox_asn_range`:** a number written differently from how NetBox returns it, such as `"100.50"`, no longer fails with "Provider produced inconsistent result after apply".
 - **`netbox_front_port`, `netbox_front_port_template`:** mapping to a rear port position that doesn't exist, or to the same one twice, is an error, in the plan where possible. NetBox 4.5 and later accept the first and fail with a server error on the second. An existing mapping of the first kind only gives a warning until you change it.
 - **`netbox_interface_template`:** an import reads `enabled`.
+- **`netbox_device`:** a device without a `platform` can be created if its device type has a default platform. It gets and keeps that platform. Before, the apply failed with "Provider produced inconsistent result after apply".
 
 ### Changed
 - An invalid value for the attributes that accept `FIELD_CHOICES` values is reported by NetBox during apply. Before, the plan reported it.
