@@ -37,7 +37,7 @@ The provider accepts both versions of NetBox API token and recognises which one 
 | v2 | `nbt_<key>.<secret>` | 4.5 and later |
 | v1 | 40 characters, no prefix | All 4.x; deprecated in 4.6, removed in 5.0 |
 
-On NetBox 4.5 and later, use a v2 token. NetBox shows it only once, when you create it; copy all of it, including `nbt_` and the part before the dot. The REST API returns the `key` and the secret (`token`) separately; join them as `nbt_<key>.<token>`. If NetBox can't create v2 tokens, its administrator needs to set [`API_TOKEN_PEPPERS`](https://netboxlabs.com/docs/netbox/configuration/required-parameters/#api_token_peppers).
+On NetBox 4.5 and later, use a v2 token. NetBox shows it only once, when you create it; copy all of it, including `nbt_` and the part before the dot. The REST API returns the `key` and the secret (`token`) separately; join them as `nbt_<key>.<token>`. NetBox 4.5 doesn't return the secret there: choose one yourself and send it as `token` when you create the token. If NetBox can't create v2 tokens, its administrator needs to set [`API_TOKEN_PEPPERS`](https://netboxlabs.com/docs/netbox/configuration/required-parameters/#api_token_peppers).
 
 ## Supported NetBox Version
 

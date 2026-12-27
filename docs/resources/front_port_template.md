@@ -2,12 +2,12 @@
 page_title: "netbox_front_port_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a front port template in NetBox. Front port templates define the default front ports that will be created on new devices of a specific device type or modules of a module type. Each front port must map to a rear port.
+  Manages a front port template in NetBox. Front port templates define the default front ports that will be created on new devices of a specific device type or modules of a module type. Each front port must map to a rear port. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_front_port_template (Resource)
 
-Manages a front port template in NetBox. Front port templates define the default front ports that will be created on new devices of a specific device type or modules of a module type. Each front port must map to a rear port.
+Manages a front port template in NetBox. Front port templates define the default front ports that will be created on new devices of a specific device type or modules of a module type. Each front port must map to a rear port. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 ## Example Usage
 
