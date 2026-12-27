@@ -720,10 +720,11 @@ func TestNumericStringValidators(t *testing.T) {
 		"unit":                 {whole, types.StringValue("10GB"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 10GB"},
 		"fraction":             {whole, types.StringValue("4.5"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 4.5"},
 		"too large":            {whole, types.StringValue("101"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 101"},
-		"decimal":              {Decimal(), types.StringValue("4.5"), ""},
-		"decimal null":         {Decimal(), types.StringNull(), ""},
-		"decimal unknown":      {Decimal(), types.StringUnknown(), ""},
-		"decimal with unit":    {Decimal(), types.StringValue("4.5kg"), "Attribute size must be a decimal number, without a unit, got: 4.5kg"},
+		"decimal":              {NonNegativeDecimal(), types.StringValue("4.5"), ""},
+		"decimal null":         {NonNegativeDecimal(), types.StringNull(), ""},
+		"decimal unknown":      {NonNegativeDecimal(), types.StringUnknown(), ""},
+		"decimal with unit":    {NonNegativeDecimal(), types.StringValue("4.5kg"), "Attribute size must be a decimal number of at least 0, without a unit, got: 4.5kg"},
+		"negative decimal":     {NonNegativeDecimal(), types.StringValue("-4.5"), "Attribute size must be a decimal number of at least 0, without a unit, got: -4.5"},
 	} {
 		resp := &validator.StringResponse{}
 		tc.validator.ValidateString(context.Background(), validator.StringRequest{Path: path.Root("size"), ConfigValue: tc.value}, resp)

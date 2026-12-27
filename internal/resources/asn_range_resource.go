@@ -521,8 +521,8 @@ func (r *ASNRangeResource) mapASNRangeToState(ctx context.Context, asnRange *net
 	} else {
 		data.RIR = types.StringNull()
 	}
-	data.Start = types.StringValue(fmt.Sprintf("%d", asnRange.Start))
-	data.End = types.StringValue(fmt.Sprintf("%d", asnRange.End))
+	data.Start = utils.WholeNumberFromAPI(asnRange.Start, data.Start)
+	data.End = utils.WholeNumberFromAPI(asnRange.End, data.End)
 
 	// Tenant (store ID to avoid import drift)
 	if asnRange.HasTenant() && asnRange.Tenant.Get() != nil {

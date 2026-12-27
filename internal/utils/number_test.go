@@ -70,16 +70,73 @@ func TestParseWholeNumber(t *testing.T) {
 	}
 }
 
-func TestParseDecimal(t *testing.T) {
+func TestParseNonNegativeDecimal(t *testing.T) {
 	t.Parallel()
-	for value, want := range map[string]float64{"0": 0, "42": 42, "12.5": 12.5, "100.50": 100.5, ".5": 0.5, "5.": 5, "-1.5": -1.5, "+1.5": 1.5, "1e3": 1000, "1.5E-1": 0.15} {
-		if got, err := ParseDecimal(value); err != nil || got != want {
+	for value, want := range map[string]float64{"0": 0, "42": 42, "12.5": 12.5, "100.50": 100.5, ".5": 0.5, "5.": 5, "+1.5": 1.5, "1e3": 1000, "1.5E-1": 0.15} {
+		if got, err := ParseNonNegativeDecimal(value); err != nil || got != want {
 			t.Errorf("%q: got %v, %v, want %v", value, got, err, want)
 		}
 	}
-	for _, value := range []string{"", ".", "-", "12.5kg", "12,5", "1.2.3", " 12.5", "12.5 ", "0x10", "0x1p4", "1_000", "NaN", "Inf", "-infinity", "1e999", "heavy"} {
-		if got, err := ParseDecimal(value); err == nil {
+	for _, value := range []string{"", ".", "-", "-1.5", "12.5kg", "12,5", "1.2.3", " 12.5", "12.5 ", "0x10", "0x1p4", "1_000", "NaN", "Inf", "-infinity", "1e999", "heavy"} {
+		if got, err := ParseNonNegativeDecimal(value); err == nil {
 			t.Errorf("%q: got %v, want an error", value, got)
 		}
+	}
+}
+
+func TestNumbersFromAPIKeepSpelling(t *testing.T) {
+	t.Parallel()
+	null, unknown := types.StringNull(), types.StringUnknown()
+	str := types.StringValue
+	for _, tc := range []struct {
+		api           float64
+		current, want types.String
+	}{
+		{100, str("100"), str("100")},
+		{100, str("0100"), str("0100")},
+		{0, str("000"), str("000")},
+		{100, null, str("100")},
+		{100, unknown, str("100")},
+		// Changed outside Terraform.
+		{101, str("0100"), str("101")},
+		{100, str("1000"), str("100")},
+		{100, str("100GB"), str("100")},
+		{100, str(""), str("100")},
+	} {
+		if got := WholeNumberFromAPI(int32(tc.api), tc.current); !got.Equal(tc.want) {
+			t.Errorf("whole number %v with %s: got %s, want %s", tc.api, tc.current, got, tc.want)
+		}
+		if got := DecimalFromAPI(tc.api, tc.current); !got.Equal(tc.want) {
+			t.Errorf("decimal %v with %s: got %s, want %s", tc.api, tc.current, got, tc.want)
+		}
+	}
+	for _, tc := range []struct {
+		api           float64
+		current, want types.String
+	}{
+		{100.5, str("100.50"), str("100.50")},
+		{100.5, str("+1.005e2"), str("+1.005e2")},
+		{0.5, str(".5"), str(".5")},
+		{100, str("100.0"), str("100.0")},
+		{100.51, str("100.50"), str("100.51")},
+		{100.5, str("100"), str("100.5")},
+		{1234567.25, null, str("1234567.25")},
+	} {
+		if got := DecimalFromAPI(tc.api, tc.current); !got.Equal(tc.want) {
+			t.Errorf("decimal %v with %s: got %s, want %s", tc.api, tc.current, got, tc.want)
+		}
+	}
+	if got := WholeNumberFromAPI(int32(100), str("100.0")); !got.Equal(str("100")) {
+		t.Errorf("a whole number doesn't have the spelling 100.0: got %s", got)
+	}
+}
+
+func TestUpdateReferenceAttributeKeepsIDSpelling(t *testing.T) {
+	t.Parallel()
+	if got := UpdateReferenceAttribute(types.StringValue("007"), "name", "slug", 7); got.ValueString() != "007" {
+		t.Errorf("same ID: got %s", got)
+	}
+	if got := UpdateReferenceAttribute(types.StringValue("007"), "name", "slug", 8); got.ValueString() != "8" {
+		t.Errorf("other ID: got %s", got)
 	}
 }

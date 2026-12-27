@@ -639,7 +639,7 @@ func (r *EventRuleResource) mapToState(ctx context.Context, result *netbox.Event
 	if result.HasActionObjectId() {
 		actionObjID, ok := result.GetActionObjectIdOk()
 		if ok && actionObjID != nil {
-			data.ActionObjectID = types.StringValue(fmt.Sprintf("%d", *actionObjID))
+			data.ActionObjectID = utils.WholeNumberFromAPI(*actionObjID, data.ActionObjectID)
 		} else {
 			data.ActionObjectID = types.StringNull()
 		}

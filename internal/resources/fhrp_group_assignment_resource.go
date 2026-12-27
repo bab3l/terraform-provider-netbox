@@ -10,6 +10,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -94,6 +95,7 @@ func (r *FHRPGroupAssignmentResource) Schema(ctx context.Context, req resource.S
 			"priority": schema.Int64Attribute{
 				MarkdownDescription: "The priority of this assignment (0-255).",
 				Required:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 		},
 	}
@@ -355,8 +357,8 @@ func (r *FHRPGroupAssignmentResource) ImportState(ctx context.Context, req resou
 func (r *FHRPGroupAssignmentResource) mapResponseToState(assignment *netbox.FHRPGroupAssignment, data *FHRPGroupAssignmentResourceModel) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", assignment.GetId()))
 	group := assignment.GetGroup()
-	data.GroupID = types.StringValue(fmt.Sprintf("%d", group.Id))
+	data.GroupID = utils.WholeNumberFromAPI(group.Id, data.GroupID)
 	data.InterfaceType = types.StringValue(assignment.GetInterfaceType())
-	data.InterfaceID = types.StringValue(fmt.Sprintf("%d", assignment.GetInterfaceId()))
+	data.InterfaceID = utils.WholeNumberFromAPI(assignment.GetInterfaceId(), data.InterfaceID)
 	data.Priority = types.Int64Value(int64(assignment.GetPriority()))
 }

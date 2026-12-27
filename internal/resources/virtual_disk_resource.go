@@ -8,6 +8,7 @@ import (
 	"maps"
 	"math"
 	"net/http"
+	"sync"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
@@ -78,7 +79,7 @@ func (r *VirtualDiskResource) Schema(ctx context.Context, req resource.SchemaReq
 			),
 			"name": nbschema.NameAttribute("virtual disk", 64),
 			"size": schema.StringAttribute{
-				MarkdownDescription: "Size of the virtual disk in GB. Required.",
+				MarkdownDescription: "Size of the virtual disk in MB. Required.",
 				Required:            true,
 				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
@@ -112,6 +113,22 @@ func (r *VirtualDiskResource) Configure(ctx context.Context, req resource.Config
 		return
 	}
 	r.client = client
+}
+
+// virtualDiskLocks holds a *sync.Mutex for each ID of a virtual machine.
+//
+// NetBox adds up the virtual disks of a virtual machine whenever one of them
+// changes. Two changes at the same time don't see each other, and leave a wrong
+// total in the virtual machine's disk. So the provider makes them one by one.
+var virtualDiskLocks sync.Map
+
+// lockVirtualDisks waits until no other virtual disk of the virtual machine is
+// being changed, and returns the function that ends the change.
+func lockVirtualDisks(virtualMachineID int64) (unlock func()) {
+	lock, _ := virtualDiskLocks.LoadOrStore(virtualMachineID, &sync.Mutex{})
+	mutex := lock.(*sync.Mutex)
+	mutex.Lock()
+	return mutex.Unlock
 }
 
 // Create creates the resource and sets the initial Terraform state.
@@ -153,7 +170,9 @@ func (r *VirtualDiskResource) Create(ctx context.Context, req resource.CreateReq
 	})
 
 	// Create the VirtualDisk
+	unlock := lockVirtualDisks(*vmRef)
 	vd, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualDisksCreate(ctx).VirtualDiskRequest(*vdRequest).Execute()
+	unlock()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -303,7 +322,9 @@ func (r *VirtualDiskResource) Update(ctx context.Context, req resource.UpdateReq
 	})
 
 	// Update the VirtualDisk
+	unlock := lockVirtualDisks(*vmRef)
 	vd, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualDisksUpdate(ctx, id).VirtualDiskRequest(*vdRequest).Execute()
+	unlock()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -365,6 +386,14 @@ func (r *VirtualDiskResource) Delete(ctx context.Context, req resource.DeleteReq
 	tflog.Debug(ctx, "Deleting VirtualDisk", map[string]interface{}{
 		"id": id,
 	})
+
+	// The state may refer to the virtual machine by name. If the virtual disk
+	// can't be read, deleting it reports the reason.
+	vd, readResp, err := r.client.VirtualizationAPI.VirtualizationVirtualDisksRetrieve(ctx, id).Execute()
+	defer utils.CloseResponseBody(readResp)
+	if err == nil {
+		defer lockVirtualDisks(vd.VirtualMachine.GetId())()
+	}
 
 	// Delete the VirtualDisk
 	httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualDisksDestroy(ctx, id).Execute()
@@ -477,7 +506,7 @@ func (r *VirtualDiskResource) mapVirtualDiskToState(ctx context.Context, vd *net
 
 	// VirtualMachine - preserve user's input format
 	data.VirtualMachine = utils.UpdateReferenceAttribute(data.VirtualMachine, vd.VirtualMachine.GetName(), "", vd.VirtualMachine.GetId())
-	data.Size = types.StringValue(fmt.Sprintf("%d", vd.Size))
+	data.Size = utils.WholeNumberFromAPI(vd.Size, data.Size)
 
 	// Description
 	if vd.Description != nil && *vd.Description != "" {

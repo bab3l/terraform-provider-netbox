@@ -3,6 +3,7 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"regexp"
 	"strconv"
@@ -54,13 +55,36 @@ func ParseWholeNumber(s string, minimum, maximum int64) (int64, error) {
 }
 
 // ParseFloat alone would also accept hexadecimal numbers, NaN and infinity.
-var decimalPattern = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+var decimalPattern = regexp.MustCompile(`^\+?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
 
-// ParseDecimal reads a decimal number.
-func ParseDecimal(s string) (float64, error) {
+// ParseNonNegativeDecimal reads a decimal number that is not negative.
+func ParseNonNegativeDecimal(s string) (float64, error) {
 	f, err := strconv.ParseFloat(s, 64)
 	if err != nil || !decimalPattern.MatchString(s) {
-		return 0, errors.New("must be a decimal number, without a unit")
+		return 0, errors.New("must be a decimal number of at least 0, without a unit")
 	}
 	return f, nil
+}
+
+// WholeNumberFromAPI maps a whole number from the API to a string attribute. It
+// keeps the current spelling if that is the same number: NetBox returns the
+// "0100" of a configuration as 100, and Terraform rejects a result that differs
+// from the plan.
+func WholeNumberFromAPI[T ~int32 | ~int64](value T, current types.String) types.String {
+	if IsSet(current) {
+		if n, err := ParseWholeNumber(current.ValueString(), 0, math.MaxInt64); err == nil && n == int64(value) {
+			return current
+		}
+	}
+	return types.StringValue(strconv.FormatInt(int64(value), 10))
+}
+
+// DecimalFromAPI is WholeNumberFromAPI for a decimal number.
+func DecimalFromAPI(value float64, current types.String) types.String {
+	if IsSet(current) {
+		if f, err := ParseNonNegativeDecimal(current.ValueString()); err == nil && f == value {
+			return current
+		}
+	}
+	return types.StringValue(formatDecimal(value))
 }
