@@ -77,7 +77,9 @@ func (a managedAttribute) recordRead(ctx context.Context, prior, current types.S
 }
 
 // planModifier plans null when the attribute was removed from the configuration
-// and Terraform had set it, and otherwise keeps the current value.
+// and Terraform had set it, and otherwise keeps the current value. That includes
+// null: if it became unknown, a change that another plan modifier takes back, such
+// as the formatting of JSON, would still plan an update.
 func (a managedAttribute) planModifier() planmodifier.String { return clearRemoved{a} }
 
 type clearRemoved struct{ attribute managedAttribute }
@@ -91,7 +93,7 @@ func (m clearRemoved) MarkdownDescription(ctx context.Context) string {
 }
 
 func (m clearRemoved) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
-	if !req.ConfigValue.IsNull() || req.StateValue.IsNull() {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() {
 		return
 	}
 	if m.attribute.inheritedFrom != "" {
@@ -108,7 +110,7 @@ func (m clearRemoved) PlanModifyString(ctx context.Context, req planmodifier.Str
 		return
 	}
 	resp.PlanValue = req.StateValue
-	if managed == nil && m.attribute.warning != "" {
+	if managed == nil && m.attribute.warning != "" && !req.StateValue.IsNull() {
 		resp.Diagnostics.AddAttributeWarning(req.Path, m.attribute.name+" is not in the configuration and is kept", m.attribute.warning)
 	}
 }

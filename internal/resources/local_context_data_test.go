@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func TestLocalContextDataPlan(t *testing.T) {
@@ -34,7 +35,7 @@ func TestLocalContextDataPlan(t *testing.T) {
 		"not recorded, other change":            {"", null, value, unknown, value, true},
 		"not recorded, configured":              {"", value, value, value, value, false},
 		"no data":                               {"", null, null, null, null, false},
-		"no data, other change":                 {"false", null, null, unknown, unknown, false},
+		"no data, other change":                 {"false", null, null, unknown, null, false},
 		"changed":                               {"true", other, value, other, other, false},
 		"formatted differently":                 {"true", spaced, value, spaced, value, false},
 		"configured, but not known until apply": {"true", unknown, value, unknown, unknown, false},
@@ -44,6 +45,7 @@ func TestLocalContextDataPlan(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
 			req := planmodifier.StringRequest{Path: path.Root("local_context_data"), ConfigValue: tt.config, StateValue: tt.state, PlanValue: tt.plan}
+			req.State.Raw = tftypes.NewValue(tftypes.Object{}, map[string]tftypes.Value{}) // The object exists.
 			// Its type is internal to the framework.
 			reflect.ValueOf(&req.Private).Elem().Set(reflect.New(reflect.TypeOf(req.Private).Elem()))
 			if tt.managed != "" {
