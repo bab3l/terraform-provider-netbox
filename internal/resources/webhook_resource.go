@@ -278,7 +278,8 @@ func (r *WebhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data WebhookResourceModel
+	var data, state WebhookResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -312,7 +313,8 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	if !data.Secret.IsNull() {
 		webhookRequest.SetSecret(data.Secret.ValueString())
-	} else {
+	} else if !state.Secret.IsNull() {
+		// Not for a secret that was set outside Terraform, which no plan shows.
 		webhookRequest.SetSecret("")
 	}
 
@@ -530,8 +532,7 @@ func (r *WebhookResource) mapWebhookToState(ctx context.Context, webhook *netbox
 		data.BodyTemplate = types.StringNull()
 	}
 
-	// Secret is write-only - we can't read it back from the API
-	// Keep existing state value if set
+	// The secret isn't read back: the state only has one that was configured.
 	if data.Secret.IsNull() || data.Secret.IsUnknown() {
 		data.Secret = types.StringNull()
 	}

@@ -127,6 +127,18 @@ resource "netbox_interface" "b" {
 			attributes: "  auth_type = \"plaintext\"\n  auth_key = \"a\"\n",
 			cleared:    []string{"auth_type", "auth_key"},
 		},
+		"webhook": {
+			address: "netbox_webhook.test", path: "extras/webhooks/",
+			config:     "resource \"netbox_webhook\" \"test\" {\n  name = %[1]q\n  payload_url = \"https://example.com\"\n%[2]s}\n",
+			attributes: "  secret = \"a\"\n",
+			cleared:    []string{"secret"},
+		},
+		"wireless LAN": {
+			address: "netbox_wireless_lan.test", path: "wireless/wireless-lans/",
+			config:     "resource \"netbox_wireless_lan\" \"test\" {\n  ssid = substr(%[1]q, 0, 32)\n%[2]s}\n",
+			attributes: "  auth_psk = \"a\"\n",
+			cleared:    []string{"auth_psk"},
+		},
 		"rack type": {
 			address: "netbox_rack_type.test", path: "dcim/rack-types/",
 			config:     "resource \"netbox_manufacturer\" \"test\" {\n  name = %[1]q\n  slug = %[1]q\n}\n\nresource \"netbox_rack_type\" \"test\" {\n  manufacturer = netbox_manufacturer.test.id\n  model = %[1]q\n  slug = %[1]q\n  form_factor = \"4-post-cabinet\"\n%[2]s}\n",
@@ -249,6 +261,14 @@ func TestAccUnmanagedSecretsAreKept(t *testing.T) {
 		"FHRP group": {
 			address: "netbox_fhrp_group.test", path: "ipam/fhrp-groups/", field: "auth_key",
 			config: fmt.Sprintf("resource \"netbox_fhrp_group\" \"test\" {\n  name = %%[1]q\n  protocol = \"vrrp2\"\n  group_id = %d\n  description = %%[2]q\n}\n", testutil.RandomFHRPGroupID()),
+		},
+		"webhook": {
+			address: "netbox_webhook.test", path: "extras/webhooks/", field: "secret",
+			config: "resource \"netbox_webhook\" \"test\" {\n  name = %[1]q\n  payload_url = \"https://example.com\"\n  description = %[2]q\n}\n",
+		},
+		"wireless LAN": {
+			address: "netbox_wireless_lan.test", path: "wireless/wireless-lans/", field: "auth_psk",
+			config: "resource \"netbox_wireless_lan\" \"test\" {\n  ssid = substr(%[1]q, 0, 32)\n  description = %[2]q\n}\n",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

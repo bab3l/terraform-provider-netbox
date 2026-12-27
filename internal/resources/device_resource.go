@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -87,7 +88,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"device_type": nbschema.RequiredReferenceAttributeWithDiffSuppress("device type", "ID or slug of the device type for this device. Required."),
 			"role":        nbschema.RequiredReferenceAttributeWithDiffSuppress("device role", "ID or slug of the device role. Required."),
 			"tenant":      nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant that owns this device."),
-			"platform":    nbschema.ReferenceAttributeWithDiffSuppress("platform", "ID or slug of the platform (operating system/software) running on this device."),
+			"platform":    devicePlatformAttribute(),
 			"cluster":     nbschema.ReferenceAttributeWithDiffSuppress("cluster", "ID or name of the cluster this device belongs to."),
 			"serial":      nbschema.SerialAttribute(),
 			"asset_tag":   nbschema.AssetTagAttribute(),
@@ -378,7 +379,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	})
 
 	// Map response to state
-	planAirflow := data.Airflow
+	planAirflow, planPlatform := data.Airflow, data.Platform
 	r.mapDeviceToState(ctx, device, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -402,6 +403,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	recordCreatedPlatform(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -478,6 +480,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordRead(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
+	forgetInheritedPlatform(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -755,6 +758,9 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	var configuredPlatform types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("platform"), &configuredPlatform)...)
+	forgetInheritedPlatform(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -932,6 +938,10 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 	tenant := device.Tenant.Get()
 	data.Tenant = utils.UpdateOptionalReferenceAttribute(data.Tenant, tenant != nil, tenant.GetName(), tenant.GetSlug(), tenant.GetId())
 
+	if data.Platform.IsUnknown() {
+		// Taken from the device type: report the ID, as an import does.
+		data.Platform = types.StringNull()
+	}
 	platform := device.Platform.Get()
 	data.Platform = utils.UpdateOptionalReferenceAttribute(data.Platform, platform != nil, platform.GetName(), platform.GetSlug(), platform.GetId())
 
