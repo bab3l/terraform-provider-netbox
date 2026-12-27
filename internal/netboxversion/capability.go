@@ -42,6 +42,22 @@ var (
 	// primary_mac_address, and their mac_address became read-only.
 	MACAddressObjects = Capability{"MAC address objects", Version{4, 2}}
 
+	// VirtualCircuits: NetBox 4.2 added virtual circuits, their types and their
+	// terminations (/api/circuits/virtual-circuits/ and others).
+	VirtualCircuits = Capability{"virtual circuits", Version{4, 2}}
+
+	// VLANTranslation: NetBox 4.2 added VLAN translation policies and rules, and
+	// vlan_translation_policy on interfaces and VM interfaces.
+	VLANTranslation = Capability{"VLAN translation policies", Version{4, 2}}
+
+	// VLANTranslationComments: NetBox 4.5 added comments to VLAN translation
+	// policies in the API.
+	VLANTranslationComments = Capability{"comments on VLAN translation policies", Version{4, 5}}
+
+	// VLANTranslationMetadata: NetBox 4.7.1 added tags and custom_fields to VLAN
+	// translation policies and rules in the API.
+	VLANTranslationMetadata = Capability{"tags and custom fields on VLAN translation policies and rules", Version{4, 7}}
+
 	// ServiceParentObject: NetBox 4.3 replaced device and virtual_machine on
 	// services with parent_object_type and parent_object_id, which also accept
 	// an FHRP group.

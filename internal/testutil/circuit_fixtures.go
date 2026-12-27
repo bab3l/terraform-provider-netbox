@@ -11,8 +11,7 @@ import (
 )
 
 // CreateVirtualCircuit creates a virtual circuit and what it depends on through
-// the API, since the provider has no resource for it, and deletes them when the
-// test ends. It returns the virtual circuit's ID and skips the test unless
+// the API, for tests of an existing one, and deletes them when the test ends. It returns the virtual circuit's ID and skips the test unless
 // acceptance tests are enabled. Requires NetBox 4.2 or later.
 func CreateVirtualCircuit(t *testing.T) int64 {
 	t.Helper()

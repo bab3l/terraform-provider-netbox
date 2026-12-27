@@ -112,6 +112,7 @@ func TestExtensibleChoicesHaveNoValueList(t *testing.T) {
 		"netbox_rack.status":                       false,
 		"netbox_site.status":                       false,
 		"netbox_tunnel.status":                     false,
+		"netbox_virtual_circuit.status":            false,
 		"netbox_virtual_device_context.status":     false,
 		"netbox_virtual_machine.status":            true,
 		"netbox_vlan.status":                       true,

@@ -94,6 +94,7 @@ output "interface_uplink" {
 - `speed` (Number) Interface speed in Kbps.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `type` (String) Type of interface (e.g., 'virtual', '1000base-t', '10gbase-x-sfpp').
+- `vlan_translation_policy` (String) ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`).
 - `wwn` (String) World Wide Name for Fibre Channel interfaces.
 
 <a id="nestedatt--custom_fields"></a>
