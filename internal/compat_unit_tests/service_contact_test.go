@@ -355,7 +355,9 @@ func TestRecordedServices(t *testing.T) {
 				p := startProvider(t, &scriptedNetBox{version: series + ".0", response: recorded}, "netbox_service")
 
 				imported := p.read(attrs{"id": fmt.Sprint(service.GetId())})
-				base := with(imported, attrs{"parent_object_type": nil, "parent_object_id": nil, "device": nil, "virtual_machine": nil})
+				// protocol and ports say the same as port_mappings, which provider 0.1
+				// doesn't have.
+				base := with(imported, attrs{"parent_object_type": nil, "parent_object_id": nil, "device": nil, "virtual_machine": nil, "port_mappings": nil})
 				newForm := attrs{"parent_object_type": objectType, "parent_object_id": parent.ID}
 				config := with(base, with(newForm, attrs{"id": nil}))
 				wantAttributes(t, "imported", imported, with(attrs{"device": nil, "virtual_machine": nil}, newForm))
