@@ -85,8 +85,8 @@ func TestAccWirelessLinkResource_CustomFieldsAndTagsPreservation(t *testing.T) {
 				// Step 3: Import to verify custom fields and tags still exist in NetBox
 				ResourceName:            "netbox_wireless_link.test",
 				ImportState:             true,
-				ImportStateVerify:       false,                                       // Can't verify - config has no custom_fields/tags
-				ImportStateVerifyIgnore: []string{"custom_fields", "tags", "status"}, // Different because filter-to-owned
+				ImportStateVerify:       false,                               // Can't verify - config has no custom_fields/tags
+				ImportStateVerifyIgnore: []string{"custom_fields", "status"}, // Different because filter-to-owned
 			},
 			{
 				// Step 4: Add custom_fields and tags back to config to verify they were preserved

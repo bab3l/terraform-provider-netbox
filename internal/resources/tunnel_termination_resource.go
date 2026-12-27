@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
@@ -15,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -65,7 +65,7 @@ func (r *TunnelTerminationResource) Schema(ctx context.Context, req resource.Sch
 				Required:            true,
 			},
 			"role": schema.StringAttribute{
-				MarkdownDescription: "Role of this tunnel termination. Valid values: " + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ". Removing the attribute keeps the current value, because NetBox can't clear it.",
+				MarkdownDescription: "Role of this tunnel termination. Valid values: " + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ". NetBox requires it for a new termination. Removing the attribute keeps the current value, because NetBox can't clear it.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
@@ -433,6 +433,7 @@ func (r *TunnelTerminationResource) ImportState(ctx context.Context, req resourc
 			data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 		}
 
+		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, tunnelTermination.HasTags(), tunnelTermination.GetTags(), types.SetNull(types.StringType))
 		r.mapTunnelTerminationToState(ctx, tunnelTermination, &data, &resp.Diagnostics)
 		if resp.Diagnostics.HasError() {
 			return
@@ -463,7 +464,9 @@ func (r *TunnelTerminationResource) ImportState(ctx context.Context, req resourc
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "tunnel termination", func(ctx context.Context, id int64) (*netbox.TunnelTermination, *http.Response, error) {
+		return r.client.VpnAPI.VpnTunnelTerminationsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapTunnelTerminationToState maps a TunnelTermination from the API to the Terraform state model.
@@ -495,13 +498,7 @@ func (r *TunnelTerminationResource) mapTunnelTerminationToState(ctx context.Cont
 
 	// Handle outside_ip reference
 	if tunnelTermination.HasOutsideIp() && tunnelTermination.OutsideIp.IsSet() && tunnelTermination.OutsideIp.Get() != nil {
-		outsideIP := tunnelTermination.OutsideIp.Get()
-		userOutsideIP := data.OutsideIP.ValueString()
-		if userOutsideIP == outsideIP.GetDisplay() || userOutsideIP == fmt.Sprintf("%d", outsideIP.GetId()) {
-			// Keep user's original value
-		} else {
-			data.OutsideIP = types.StringValue(outsideIP.GetDisplay())
-		}
+		data.OutsideIP = types.StringValue(strconv.FormatInt(tunnelTermination.OutsideIp.Get().GetId(), 10))
 	} else {
 		data.OutsideIP = types.StringNull()
 	}

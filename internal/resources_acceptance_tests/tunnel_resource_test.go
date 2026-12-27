@@ -285,10 +285,10 @@ func TestAccTunnelResource_import(t *testing.T) {
 				Config: testAccTunnelResourceConfig_full(name, description, comments, groupName, groupSlug, tenantName, tenantSlug, tagName1, tagSlug1, tagName2, tagSlug2),
 			},
 			{
-				ResourceName:            "netbox_tunnel.test",
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"tags"},
+				ResourceName:      "netbox_tunnel.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+
 				Check: resource.ComposeTestCheckFunc(
 					testutil.ReferenceFieldCheck("netbox_tunnel.test", "group"),
 					testutil.ReferenceFieldCheck("netbox_tunnel.test", "tenant"),

@@ -16,7 +16,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -475,7 +474,9 @@ func (r *ASNRangeResource) ImportState(ctx context.Context, req resource.ImportS
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "asn range", func(ctx context.Context, id int64) (*netbox.ASNRange, *http.Response, error) {
+		return r.client.IpamAPI.IpamAsnRangesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the ASNRange request from the resource model.

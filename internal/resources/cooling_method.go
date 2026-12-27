@@ -69,6 +69,7 @@ func (r *DeviceTypeResource) ModifyPlan(ctx context.Context, req resource.Modify
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *RackTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	requireValue(ctx, "form_factor", req, resp)
 	r.requireOwner(ctx, req, resp)
 	coolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
 	coolingCapacityManaged.requireRelease(ctx, r.client, req, resp)

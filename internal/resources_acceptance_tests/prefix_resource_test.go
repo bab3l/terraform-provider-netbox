@@ -405,12 +405,10 @@ func TestAccPrefixResource_import(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      "netbox_prefix.test",
-				ImportState:       true,
-				ImportStateVerify: true,
-				ImportStateVerifyIgnore: []string{
-					"tags",
-				},
+				ResourceName:            "netbox_prefix.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
 				Check: resource.ComposeTestCheckFunc(
 					testutil.ReferenceFieldCheck("netbox_prefix.test", "site"),
 					testutil.ReferenceFieldCheck("netbox_prefix.test", "tenant"),

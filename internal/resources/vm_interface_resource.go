@@ -835,7 +835,9 @@ func (r *VMInterfaceResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "vm interface", func(ctx context.Context, id int64) (*netbox.VMInterface, *http.Response, error) {
+		return r.client.VirtualizationAPI.VirtualizationInterfacesRetrieve(ctx, id).Execute()
+	}, req, resp)
 
 	// Mark mode as unknown during import so that Read method knows to populate it
 	// This allows import to preserve mode field while regular reads without mode in config don't cause drift

@@ -14,7 +14,7 @@ func TestAccASNDataSource_byID(t *testing.T) {
 
 	rirName := testutil.RandomName("rir")
 	rirSlug := testutil.RandomSlug("rir")
-	asnValue := acctest.RandIntRange(65000, 65999) // Generate ASN between 65000-65999
+	asnValue := 4200000000 + acctest.RandIntRange(0, 9_999_999)
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
@@ -41,7 +41,7 @@ func TestAccASNDataSource_byASN(t *testing.T) {
 
 	rirName := testutil.RandomName("rir")
 	rirSlug := testutil.RandomSlug("rir")
-	asnValue := acctest.RandIntRange(65000, 65999) // Generate ASN between 65000-65999
+	asnValue := 4200000000 + acctest.RandIntRange(0, 9_999_999)
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
@@ -68,7 +68,7 @@ func TestAccASNDataSource_IDPreservation(t *testing.T) {
 
 	rirName := testutil.RandomName("rir-asn-id")
 	rirSlug := testutil.RandomSlug("rir-asn-id")
-	asnValue := acctest.RandIntRange(65000, 65999)
+	asnValue := 4200000000 + acctest.RandIntRange(0, 9_999_999)
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)

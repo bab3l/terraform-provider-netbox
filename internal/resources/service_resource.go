@@ -505,7 +505,9 @@ func (r *ServiceResource) ImportState(ctx context.Context, req resource.ImportSt
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "service", func(ctx context.Context, id int64) (*netbox.Service, *http.Response, error) {
+		return r.client.IpamAPI.IpamServicesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapResponseToModel maps the API response to the Terraform model.

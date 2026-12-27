@@ -961,6 +961,7 @@ func (r *VirtualMachineResource) ImportState(ctx context.Context, req resource.I
 			data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 		}
 
+		data.Site = r.importedSite(ctx, vm)
 		r.mapVirtualMachineToState(vm, &data, &resp.Diagnostics)
 		data.VirtualMachineType = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
@@ -1010,6 +1011,7 @@ func (r *VirtualMachineResource) ImportState(ctx context.Context, req resource.I
 	var data VirtualMachineResourceModel
 	data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 
+	data.Site = r.importedSite(ctx, vm)
 	r.mapVirtualMachineToState(vm, &data, &resp.Diagnostics)
 	data.VirtualMachineType = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 	if resp.Diagnostics.HasError() {

@@ -234,10 +234,9 @@ resource "netbox_mac_address" "test" {
 					),
 				},
 				{
-					ResourceName:            "netbox_mac_address.test",
-					ImportState:             true,
-					ImportStateVerify:       true,
-					ImportStateVerifyIgnore: []string{"tags"},
+					ResourceName:      "netbox_mac_address.test",
+					ImportState:       true,
+					ImportStateVerify: true,
 				},
 				{
 					Config: config(mac2, `tags = []`),

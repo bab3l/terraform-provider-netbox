@@ -16,7 +16,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -483,7 +482,9 @@ func (r *PrefixResource) ImportState(ctx context.Context, req resource.ImportSta
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "prefix", func(ctx context.Context, id int64) (*netbox.Prefix, *http.Response, error) {
+		return r.client.IpamAPI.IpamPrefixesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the prefix request from the resource model.

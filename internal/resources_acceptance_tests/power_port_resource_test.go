@@ -708,7 +708,7 @@ func TestAccPowerPortResource_importWithTags(t *testing.T) {
 				ResourceName:            "netbox_power_port.test",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"device", "tags"}, // Device reference may have lookup inconsistencies
+				ImportStateVerifyIgnore: []string{"device"}, // Device reference may have lookup inconsistencies
 				Check: resource.ComposeTestCheckFunc(
 					testutil.ReferenceFieldCheck("netbox_power_port.test", "device"),
 				),

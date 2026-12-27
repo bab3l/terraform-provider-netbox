@@ -13,7 +13,7 @@ import (
 )
 
 func TestAccASNDataSource_customFields(t *testing.T) {
-	asnNumber := int64(acctest.RandIntRange(64512, 64711))
+	asnNumber := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	rirName := testutil.RandomName("tf-test-rir-ds-cf")
 	rirSlug := testutil.GenerateSlug(rirName)
 	customFieldName := testutil.RandomCustomFieldName("tf_test_asn_ds_cf")

@@ -11,7 +11,6 @@ import (
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -397,7 +396,9 @@ func (r *TenantGroupResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "tenant group", func(ctx context.Context, id int64) (*netbox.TenantGroup, *http.Response, error) {
+		return r.client.TenancyAPI.TenancyTenantGroupsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapTenantGroupToState maps API response to Terraform state.

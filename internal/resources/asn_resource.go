@@ -15,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -425,7 +424,9 @@ func (r *ASNResource) ImportState(ctx context.Context, req resource.ImportStateR
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "asn", func(ctx context.Context, id int64) (*netbox.ASN, *http.Response, error) {
+		return r.client.IpamAPI.IpamAsnsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildASNRequest builds an ASNRequest from the Terraform model.

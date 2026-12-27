@@ -276,7 +276,9 @@ func (r *MACAddressResource) Delete(ctx context.Context, req resource.DeleteRequ
 func (r *MACAddressResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	parsed, ok := utils.ParseImportIdentityCustomFields(ctx, req.Identity, &resp.Diagnostics)
 	if !ok {
-		utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+		importObject(ctx, "mac address", func(ctx context.Context, id int64) (*netbox.MACAddress, *http.Response, error) {
+			return r.client.DcimAPI.DcimMacAddressesRetrieve(ctx, id).Execute()
+		}, req, resp)
 		return
 	}
 	if resp.Diagnostics.HasError() {

@@ -293,7 +293,15 @@ func (r *allocatedResource) Delete(ctx context.Context, req resource.DeleteReque
 func (r *allocatedResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	var parentAttribute string
 	var parentID int64
-	if parts := strings.Split(req.ID, ":"); len(parts) > 1 && len(r.parents) > 0 {
+	importID := req.ID
+	byIdentity := req.Identity != nil && !req.Identity.Raw.IsNull()
+	if byIdentity {
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("id"), &importID)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+	if parts := strings.Split(importID, ":"); len(parts) > 1 && len(r.parents) > 0 {
 		var err error
 		if len(parts) == 3 && slices.Contains(r.parents, parts[0]) {
 			parentAttribute = parts[0]
@@ -306,10 +314,19 @@ func (r *allocatedResource) ImportState(ctx context.Context, req resource.Import
 			for i, parent := range r.parents {
 				forms[i] = fmt.Sprintf(`"%s:<ID of the parent>:<ID>"`, parent)
 			}
-			resp.Diagnostics.AddError("Invalid import ID", fmt.Sprintf(`Expected "<ID>" or %s, got %q.`, strings.Join(forms, " or "), req.ID))
+			resp.Diagnostics.AddError("Invalid import ID", fmt.Sprintf(`Expected "<ID>" or %s, got %q.`, strings.Join(forms, " or "), importID))
 			return
 		}
-		req.ID = parts[2]
+		if byIdentity {
+			// The object's identity is only its own ID.
+			resp.Diagnostics.Append(req.Identity.SetAttribute(ctx, path.Root("id"), parts[2])...)
+			resp.Diagnostics.Append(resp.Identity.SetAttribute(ctx, path.Root("id"), parts[2])...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+		} else {
+			req.ID = parts[2]
+		}
 	}
 
 	base := r.baseSchema(ctx)

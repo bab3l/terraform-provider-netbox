@@ -37,6 +37,9 @@ func importObject[T interface{ GetTags() []netbox.NestedTag }](
 	}
 	object, httpResp, err := retrieve(ctx, id)
 	defer utils.CloseResponseBody(httpResp)
+	if utils.HandleNotFound(httpResp, nil) {
+		return // Read finds that out too, and then Terraform says it.
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Error importing "+objectName, utils.FormatAPIError(fmt.Sprintf("read %s ID %d", objectName, id), err, httpResp))
 		return

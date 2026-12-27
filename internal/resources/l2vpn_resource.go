@@ -17,7 +17,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -568,7 +567,9 @@ func (r *L2VPNResource) ImportState(ctx context.Context, req resource.ImportStat
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "l2vpn", func(ctx context.Context, id int64) (*netbox.L2VPN, *http.Response, error) {
+		return r.client.VpnAPI.VpnL2vpnsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapResponseToState maps an L2VPN API response to the Terraform state model.

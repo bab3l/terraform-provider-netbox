@@ -14,7 +14,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -442,7 +441,9 @@ func (r *IPSecPolicyResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "ipsec policy", func(ctx context.Context, id int64) (*netbox.IPSecPolicy, *http.Response, error) {
+		return r.client.VpnAPI.VpnIpsecPoliciesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the WritableIPSecPolicyRequest.

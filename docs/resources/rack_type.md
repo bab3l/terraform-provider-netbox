@@ -56,7 +56,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending). Default is false. Removing the attribute keeps the current value.
 - `description` (String) Description of the rack type.
-- `form_factor` (String) Form factor of the rack type. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`.
+- `form_factor` (String) Form factor of the rack type. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`. NetBox requires it.
 - `max_weight` (Number) Maximum load capacity for the rack.
 - `mounting_depth` (Number) Maximum depth of a mounted device, in millimeters. For four-post racks, this is the distance between the front and rear rails.
 - `outer_depth` (Number) Outer dimension of rack (depth) in millimeters or inches.

@@ -549,6 +549,22 @@ func (r *ConfigContextResource) Delete(ctx context.Context, req resource.DeleteR
 
 func (r *ConfigContextResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	id, err := utils.ParseID(req.ID)
+	if err != nil {
+		return // reported above
+	}
+	configContext, httpResp, err := r.client.ExtrasAPI.ExtrasConfigContextsRetrieve(ctx, id).Execute()
+	defer utils.CloseResponseBody(httpResp)
+	if err != nil {
+		if !utils.HandleNotFound(httpResp, nil) { // Read reports a missing object.
+			resp.Diagnostics.AddError("Error importing config context", utils.FormatAPIError("read config context", err, httpResp))
+		}
+		return
+	}
+	// Read leaves out tags that aren't in the state.
+	if len(configContext.Tags) > 0 {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("tags"), utils.TagsSlugToSet(ctx, configContext.Tags))...)
+	}
 }
 
 // Helper function to convert types.Set of Int64 to []int64.

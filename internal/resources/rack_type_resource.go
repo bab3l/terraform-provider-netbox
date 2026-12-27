@@ -17,7 +17,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -87,7 +86,7 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 			"slug":         nbschema.SlugAttribute("rack type"),
 			"description":  nbschema.DescriptionAttribute("rack type"),
 			"form_factor": schema.StringAttribute{
-				MarkdownDescription: "Form factor of the rack type. Valid values: " + choices.List(netbox.AllowedRackTypeFormFactorValueEnumValues) + ".",
+				MarkdownDescription: "Form factor of the rack type. Valid values: " + choices.List(netbox.AllowedRackTypeFormFactorValueEnumValues) + ". NetBox requires it.",
 				Optional:            true,
 			},
 			"width": schema.Int64Attribute{
@@ -469,7 +468,9 @@ func (r *RackTypeResource) ImportState(ctx context.Context, req resource.ImportS
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "rack type", func(ctx context.Context, id int64) (*netbox.RackType, *http.Response, error) {
+		return r.client.DcimAPI.DcimRackTypesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds the API request from the Terraform model.

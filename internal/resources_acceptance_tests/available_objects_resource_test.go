@@ -218,7 +218,7 @@ resource "netbox_ip_address" "first" {
 				ImportState:             true,
 				ImportStateIdFunc:       importWithParent(address, "prefix_id"),
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"tenant", "tags"}, // Imported as an ID, and not at all.
+				ImportStateVerifyIgnore: []string{"tenant"}, // Imported as an ID, and not at all.
 			},
 			{
 				// Everything optional is removed again.

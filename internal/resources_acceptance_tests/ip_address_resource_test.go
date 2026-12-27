@@ -163,7 +163,7 @@ func TestAccIPAddressResource_importWithTags(t *testing.T) {
 				ResourceName:            "netbox_ip_address.test",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"tenant", "tags"}, // Tags have import limitations
+				ImportStateVerifyIgnore: []string{"tenant"}, // Tags have import limitations
 			},
 			{
 				Config:             testAccIPAddressResourceImportConfig_full(ip, tenantName, tenantSlug, tag1, tag1Slug, tag2, tag2Slug),

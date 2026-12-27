@@ -571,6 +571,7 @@ func (r *FrontPortResource) ImportState(ctx context.Context, req resource.Import
 	}
 
 	var data FrontPortResourceModel
+	data.Tags = utils.PopulateTagsSlugFromAPI(ctx, response.HasTags(), response.GetTags(), types.SetNull(types.StringType))
 	r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return

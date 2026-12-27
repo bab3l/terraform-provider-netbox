@@ -14,7 +14,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -415,7 +414,9 @@ func (r *ProviderAccountResource) ImportState(ctx context.Context, req resource.
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "provider account", func(ctx context.Context, id int64) (*netbox.ProviderAccount, *http.Response, error) {
+		return r.client.CircuitsAPI.CircuitsProviderAccountsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildCreateRequest builds a ProviderAccountRequest from the model.

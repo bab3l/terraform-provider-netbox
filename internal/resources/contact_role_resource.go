@@ -10,7 +10,6 @@ import (
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -358,7 +357,9 @@ func (r *ContactRoleResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "contact role", func(ctx context.Context, id int64) (*netbox.ContactRole, *http.Response, error) {
+		return r.client.TenancyAPI.TenancyContactRolesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapContactRoleToState maps API response to Terraform state.

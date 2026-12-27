@@ -70,8 +70,8 @@ func TestAccRackReservationResource_CustomFieldsPreservation(t *testing.T) {
 				ResourceName:            "netbox_rack_reservation.test",
 				ImportState:             true,
 				ImportStateKind:         resource.ImportCommandWithID,
-				ImportStateVerify:       false,                             // Can't verify - config has no custom_fields
-				ImportStateVerifyIgnore: []string{"custom_fields", "tags"}, // Different because filter-to-owned
+				ImportStateVerify:       false,                     // Can't verify - config has no custom_fields
+				ImportStateVerifyIgnore: []string{"custom_fields"}, // Different because filter-to-owned
 			},
 			{
 				// Step 4: Add custom_fields back to config to verify they were preserved

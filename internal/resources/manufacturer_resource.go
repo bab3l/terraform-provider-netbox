@@ -11,7 +11,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -351,7 +350,9 @@ func (r *ManufacturerResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "manufacturer", func(ctx context.Context, id int64) (*netbox.Manufacturer, *http.Response, error) {
+		return r.client.DcimAPI.DcimManufacturersRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapManufacturerToState maps API response to Terraform state using state helpers.

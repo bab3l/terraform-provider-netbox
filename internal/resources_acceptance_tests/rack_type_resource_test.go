@@ -553,6 +553,7 @@ resource "netbox_rack_type" "test" {
   manufacturer = "99999"
   model        = "Test Model"
   slug         = "test-model"
+  form_factor  = "4-post-cabinet"
 }
 `
 				},

@@ -7,7 +7,7 @@ This workspace contains a Terraform provider for Netbox using the modern terrafo
 ## Key Technologies and Patterns:
 - **Framework**: Use terraform-plugin-framework (NOT terraform-plugin-sdk)
 - **API Client**: Integration with go-netbox wrapper (available locally at ../go-netbox during development)
-- **Go Version**: Go 1.24.5
+- **Go Version**: Go 1.26 or later
 - **Testing**: Use terraform-plugin-testing framework for acceptance tests
 
 ## Code Organization:

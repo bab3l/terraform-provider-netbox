@@ -486,7 +486,9 @@ func (r *IPSecProfileResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "ipsec profile", func(ctx context.Context, id int64) (*netbox.IPSecProfile, *http.Response, error) {
+		return r.client.VpnAPI.VpnIpsecProfilesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the WritableIPSecProfileRequest.
