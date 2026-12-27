@@ -316,7 +316,7 @@ func TestAccCooling_full(t *testing.T) {
 			if !object.template {
 				steps = append(steps, importBlock(first, resource.ImportBlockWithResourceIdentity))
 
-				// The provider has no attribute for the owner, and must keep it.
+				// It isn't in the configuration, so the update must keep it.
 				owner := createInNetBox(t, "users/owners/", map[string]any{"name": name, "group": nil})
 				second.PreConfig = patchAPI(t, &path, map[string]any{"owner": owner})
 				second.Check = resource.ComposeTestCheckFunc(second.Check, func(*terraform.State) error {

@@ -117,7 +117,9 @@ func TestMACAddressResourcesRequireNetBox42(t *testing.T) {
 
 			objectType := sch.Schema.Type().TerraformType(ctx).(tftypes.Object)
 			resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: sch.Schema, Raw: tftypes.NewValue(objectType, nil)}}
-			r.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: sch.Schema, Raw: objectWith(objectType, tc.plan)}}, resp)
+			testutil.InitPrivate(&resp.Private)
+			plan := tfsdk.Plan{Schema: sch.Schema, Raw: objectWith(objectType, tc.plan)}
+			r.Create(ctx, fwresource.CreateRequest{Config: tfsdk.Config(plan), Plan: plan}, resp)
 
 			if resp.Diagnostics.ErrorsCount() != 1 || resp.Diagnostics.Errors()[0].Summary() != "Requires NetBox 4.2 or later" {
 				t.Errorf("diagnostics = %v, want only \"Requires NetBox 4.2 or later\"", resp.Diagnostics)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion/netboxversiontest"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
+	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -76,8 +77,9 @@ func TestEventRuleMissingActionObject(t *testing.T) {
 			plan := tfsdk.Plan{Schema: schema.Schema, Raw: value(tt.plan)}
 			resp := fwresource.ModifyPlanResponse{Plan: plan}
 			r.ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
-				State: tfsdk.State{Schema: schema.Schema, Raw: value(tt.state)},
-				Plan:  plan,
+				Config: tfsdk.Config(plan),
+				State:  tfsdk.State{Schema: schema.Schema, Raw: value(tt.state)},
+				Plan:   plan,
 			}, &resp)
 			if got := resp.Diagnostics.HasError(); got != tt.wantError {
 				t.Errorf("error = %v, want %v: %v", got, tt.wantError, resp.Diagnostics)
@@ -126,9 +128,11 @@ func TestEventRuleNeverSendsNullActionObject(t *testing.T) {
 	state := tfsdk.State{Schema: schema.Schema, Raw: raw}
 
 	created := fwresource.CreateResponse{State: state}
-	r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &created)
+	testutil.InitPrivate(&created.Private)
+	r.Create(context.Background(), fwresource.CreateRequest{Config: tfsdk.Config(plan), Plan: plan}, &created)
 	updated := fwresource.UpdateResponse{State: state}
-	r.Update(context.Background(), fwresource.UpdateRequest{Plan: plan, State: state}, &updated)
+	testutil.InitPrivate(&updated.Private)
+	r.Update(context.Background(), fwresource.UpdateRequest{Config: tfsdk.Config(plan), Plan: plan, State: state}, &updated)
 	if created.Diagnostics.HasError() || updated.Diagnostics.HasError() {
 		t.Fatalf("create: %v, update: %v", created.Diagnostics, updated.Diagnostics)
 	}
