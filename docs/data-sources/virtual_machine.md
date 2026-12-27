@@ -106,6 +106,7 @@ output "vm_backup_enabled" {
 - `tags` (List of String) Tags assigned to this virtual machine.
 - `tenant` (String) The tenant this virtual machine is assigned to.
 - `vcpus` (Number) The number of virtual CPUs allocated to this virtual machine.
+- `virtual_machine_type` (String) The name of the type of this virtual machine (NetBox 4.6 and later).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

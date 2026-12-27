@@ -176,6 +176,7 @@ resource "netbox_cable" "planned" {
 
 ### Optional
 
+- `bundle` (String) ID or name of the cable bundle this cable belongs to. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.6 or later.
 - `color` (String) Color for the cable in 6-character hexadecimal format (without #). Example: 'aa1409'.
 - `comments` (String) Additional comments or notes about the cable. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
