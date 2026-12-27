@@ -33,6 +33,7 @@ func (r *ContactResource) ConfigValidators(_ context.Context) []resource.ConfigV
 
 // ModifyPlan plans the form that isn't configured from the one that is.
 func (r *ContactResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	if req.Plan.Raw.IsNull() {
 		return // destroy
 	}

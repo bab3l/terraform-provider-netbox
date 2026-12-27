@@ -86,6 +86,8 @@ output "contact_on_call" {
 - `group` (String, Deprecated) Name of the contact group this contact belongs to. Null if it belongs to more than one.
 - `groups` (Set of String) IDs of the contact groups this contact belongs to. NetBox before 4.3 supports only one.
 - `link` (String) URL link associated with the contact.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `phone` (String) Phone number of the contact.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `title` (String) Job title or role of the contact.
