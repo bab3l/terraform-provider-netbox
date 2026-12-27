@@ -39,6 +39,9 @@ type ModuleTypeDataSourceModel struct {
 	Airflow        types.String  `tfsdk:"airflow"`
 	Weight         types.Float64 `tfsdk:"weight"`
 	WeightUnit     types.String  `tfsdk:"weight_unit"`
+	ProfileID      types.Int64   `tfsdk:"profile_id"`
+	Profile        types.String  `tfsdk:"profile"`
+	Attributes     types.String  `tfsdk:"attributes"`
 	Description    types.String  `tfsdk:"description"`
 	Comments       types.String  `tfsdk:"comments"`
 	CustomFields   types.Set     `tfsdk:"custom_fields"`
@@ -93,6 +96,9 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 				MarkdownDescription: "Unit for weight measurement.",
 				Computed:            true,
 			},
+			"profile_id": nbschema.DSComputedInt64Attribute("The ID of the module type profile (NetBox 4.3 and later)."),
+			"profile":    nbschema.DSComputedStringAttribute("The name of the module type profile (NetBox 4.3 and later)."),
+			"attributes": nbschema.DSComputedStringAttribute("The attributes that the profile defines, as a JSON object (NetBox 4.3 and later)."),
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the module type.",
 				Computed:            true,
@@ -195,6 +201,7 @@ func (d *ModuleTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 
 	// Map response to model
 	d.mapResponseToModel(moduleType, &data)
+	data.Attributes = jsonFromAPI("attributes", moduleType.Attributes, &resp.Diagnostics)
 
 	// Handle custom fields - datasources return ALL fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, moduleType.HasCustomFields(), moduleType.GetCustomFields(), &resp.Diagnostics)
@@ -246,6 +253,12 @@ func (d *ModuleTypeDataSource) mapResponseToModel(moduleType *netbox.ModuleType,
 		data.WeightUnit = types.StringValue(string(moduleType.WeightUnit.Get().GetValue()))
 	} else {
 		data.WeightUnit = types.StringNull()
+	}
+
+	data.ProfileID, data.Profile = types.Int64Null(), types.StringNull()
+	if profile := moduleType.Profile.Get(); profile != nil {
+		data.ProfileID = types.Int64Value(profile.GetId())
+		data.Profile = types.StringValue(profile.GetName())
 	}
 
 	// Map description

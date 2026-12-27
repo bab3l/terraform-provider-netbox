@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -26,7 +28,12 @@ import (
 var (
 	_ resource.Resource                = &ConfigContextResource{}
 	_ resource.ResourceWithImportState = &ConfigContextResource{}
+	_ resource.ResourceWithModifyPlan  = &ConfigContextResource{}
 )
+
+var configContextProfile = profileReference{
+	managedAttribute{name: "profile", newlyRead: true}, netboxversion.ConfigContextProfiles, netboxlookup.LookupConfigContextProfile,
+}
 
 func NewConfigContextResource() resource.Resource {
 	return &ConfigContextResource{}
@@ -44,6 +51,7 @@ type ConfigContextResourceModel struct {
 	Description   types.String `tfsdk:"description"`
 	Weight        types.Int64  `tfsdk:"weight"`
 	IsActive      types.Bool   `tfsdk:"is_active"`
+	Profile       types.String `tfsdk:"profile"`
 	Data          types.String `tfsdk:"data"`
 	Regions       types.Set    `tfsdk:"regions"`
 	SiteGroups    types.Set    `tfsdk:"site_groups"`
@@ -103,6 +111,7 @@ func (r *ConfigContextResource) Schema(ctx context.Context, req resource.SchemaR
 				Computed:            true,
 				Default:             booldefault.StaticBool(true),
 			},
+			"profile": configContextProfile.attribute("The config context profile (`netbox_config_context_profile`), by ID or name. NetBox checks `data` against its JSON schema."),
 			"data": schema.StringAttribute{
 				MarkdownDescription: "JSON-formatted configuration data. This data will be merged into the configuration context for matching devices/VMs.",
 				Required:            true,
@@ -192,6 +201,11 @@ func (r *ConfigContextResource) Configure(ctx context.Context, req resource.Conf
 	r.client = client
 }
 
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *ConfigContextResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	configContextProfile.requireRelease(ctx, r.client, req, resp)
+}
+
 func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data ConfigContextResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -222,6 +236,11 @@ func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateR
 	if !data.IsActive.IsNull() && !data.IsActive.IsUnknown() {
 		isActive := data.IsActive.ValueBool()
 		request.IsActive = &isActive
+	}
+
+	configContextProfile.write(ctx, r.client, &request.Profile, data.Profile, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Set assignment criteria
@@ -297,6 +316,7 @@ func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateR
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	configContextProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -341,7 +361,9 @@ func (r *ConfigContextResource) Read(ctx context.Context, req resource.ReadReque
 	}
 
 	// Map response to state
+	priorProfile := data.Profile
 	mapConfigContextResponseToModel(ctx, result, &data)
+	configContextProfile.recordRead(ctx, priorProfile, data.Profile, resp.Private, &resp.Diagnostics)
 
 	// Populate tags filtered to owned fields only (preserves null/empty distinction)
 	// ConfigContext exposes tags as []string (slugs) via go-netbox, not nested tag objects.
@@ -405,6 +427,8 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		request.SetIsActive(isActive)
 	}
 
+	configContextProfile.write(ctx, r.client, &request.Profile, plan.Profile, state.Profile, &resp.Diagnostics)
+
 	// Set assignment criteria - for update, always set them (even if empty)
 	request.Regions = setToInt64Slice(ctx, plan.Regions)
 	request.SiteGroups = setToInt64Slice(ctx, plan.SiteGroups)
@@ -429,7 +453,7 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		"name": plan.Name.ValueString(),
 	})
 
-	// PUT would reset profile; see partialUpdate.
+	// PUT would reset a profile that was assigned outside Terraform; see partialUpdate.
 	patch := netbox.PatchedConfigContextRequest{AdditionalProperties: partialUpdate(request, &resp.Diagnostics)}
 	if resp.Diagnostics.HasError() {
 		return
@@ -465,6 +489,7 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		"id":   plan.ID.ValueString(),
 		"name": plan.Name.ValueString(),
 	})
+	configContextProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -543,6 +568,12 @@ func mapConfigContextResponseToModel(ctx context.Context, result *netbox.ConfigC
 		data.IsActive = types.BoolValue(result.GetIsActive())
 	} else {
 		data.IsActive = types.BoolValue(true) // Default
+	}
+
+	if profile := result.Profile.Get(); profile != nil {
+		data.Profile = utils.UpdateReferenceAttribute(data.Profile, profile.GetName(), "", profile.GetId())
+	} else {
+		data.Profile = types.StringNull()
 	}
 
 	// Data field - serialize JSON back to string

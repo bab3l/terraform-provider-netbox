@@ -75,6 +75,8 @@ output "config_context_note" {
 - `is_active` (Boolean) Whether the config context is active.
 - `locations` (Set of Number) Set of location IDs this config context is assigned to.
 - `platforms` (Set of Number) Set of platform IDs this config context is assigned to.
+- `profile` (String) The name of the config context profile (NetBox 4.4 and later).
+- `profile_id` (Number) The ID of the config context profile (NetBox 4.4 and later).
 - `regions` (Set of Number) Set of region IDs this config context is assigned to.
 - `roles` (Set of Number) Set of device role IDs this config context is assigned to.
 - `site_groups` (Set of Number) Set of site group IDs this config context is assigned to.

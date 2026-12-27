@@ -1,5 +1,5 @@
 ---
-page_title: "netbox_module_type Resource - terraform-provider-netbox"
+page_title: "netbox_module_type Resource - netbox"
 subcategory: ""
 description: |-
   Manages a module type in NetBox. Module types define hardware module specifications (model, manufacturer, etc.) that can be instantiated as modules within devices.
@@ -39,10 +39,12 @@ import {
 ### Optional
 
 - `airflow` (String) Airflow direction. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `passive`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
+- `attributes` (String) The attributes that the profile defines, as a JSON object of names and values: `jsonencode({ cores = 8 })`. NetBox checks them against the JSON schema of the profile. Requires `profile`. Removing the attribute clears the values if Terraform set them, and keeps values that were set outside Terraform or were imported. Requires NetBox 4.3 or later.
 - `comments` (String) Additional comments or notes about the module type. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the module type.
 - `part_number` (String) Discrete part number (optional).
+- `profile` (String) The module type profile (`netbox_module_type_profile`), by ID or name, that defines the `attributes` of this module type. Removing the attribute removes the profile if Terraform assigned it, and keeps one that was assigned outside Terraform or was imported. Requires NetBox 4.3 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `weight` (Number) Weight of the module.
 - `weight_unit` (String) Unit for weight measurement. Valid values: `kg`, `g`, `lb`, `oz`.
