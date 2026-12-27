@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.2.1 (Unreleased)
+
+Bug fixes for 0.2.0. No attributes were removed or renamed, and existing configurations and state keep working.
+
+### ⚠️ Upgrading from 0.2.0
+
+Run `terraform plan` after the upgrade and read it before you apply. It can show changes that 0.2.0 missed or handled differently:
+
+- **`airflow` of `netbox_device`** is now read from NetBox. If a configured airflow was changed outside Terraform, the first plan sets it back. This includes `airflow = ""` on a device that got its device type's airflow. Devices without the attribute get no change.
+- **`disk` of `netbox_virtual_machine`,** if the virtual machine has virtual disks and the attribute isn't configured: the plan can show it going to null one last time. NetBox keeps its total.
+- **`local_context_data` of `netbox_device` and `netbox_virtual_machine`:** removing the attribute now clears the data in NetBox. For an object that 0.2.1 hasn't updated yet, or that was imported, the provider can't tell whether Terraform set the data: it keeps the data and shows a warning. To clear it, apply `local_context_data = jsonencode({})` once and then remove the attribute.
+- **`form_factor`, `desc_units` and `weight_unit` of `netbox_rack`, and `protocol` of `netbox_service_template`:** if you remove one of these before 0.2.1 has updated the object, NetBox keeps the value. To reset it, set the attribute to the value you want.
+- **Disk sizes are in MB.** The documentation of `disk` (`netbox_virtual_machine`) and `size` (`netbox_virtual_disk`) said GB, but NetBox has always read these numbers as MB on the supported releases. The provider sends the same numbers as before. If you entered GB, correct your configuration.
+
+### Fixed
+
+**Values that updates cleared without showing it**
+- **`netbox_device`:** updating a device whose `airflow` isn't configured no longer clears it. NetBox gives new devices the airflow of their device type.
+- **`netbox_virtual_machine`:** an update no longer clears the `disk` total that NetBox calculates from the virtual disks, and there is no permanent diff.
+- **`netbox_virtual_disk`:** virtual disks of the same virtual machine are changed one after the other. NetBox could miss one in its total.
+- **`netbox_rack`:** an update no longer resets `form_factor`, `weight_unit`, `outer_unit` and `desc_units` that were set in NetBox and aren't configured.
+- **`netbox_service_template`:** an update no longer sets a `protocol` that was set in NetBox and isn't configured to `tcp`.
+
+**Attributes that couldn't be removed**
+- **Secrets:** removing `preshared_key` of `netbox_ike_policy` or `auth_key` of `netbox_fhrp_group` removes the secret from NetBox. Before, the apply succeeded and the secret stayed.
+- Removing these clears them instead of failing: `description` and `comments` of `netbox_l2vpn`, `netbox_route_target` and `netbox_vlan`; `description`, `scope_type` and `scope_id` of `netbox_vlan_group`; `parent`, `bridge`, `lag` and `wwn` of `netbox_interface`; `master` of `netbox_virtual_chassis`; `serial` of `netbox_virtual_machine`; `length_unit` of `netbox_cable`; `weight_unit` of `netbox_rack_type`; and `base_choices` of `netbox_custom_field_choice_set` (NetBox 4.7).
+- Removing `local_context_data`, or `form_factor` or `desc_units` of `netbox_rack`, had no effect on its own. Values that were set outside Terraform are kept.
+
+**Values that were rejected or misread**
+- **Values added with NetBox's `FIELD_CHOICES` setting** are accepted for the `status` of `netbox_circuit`, `netbox_device`, `netbox_location`, `netbox_rack`, `netbox_site`, `netbox_tunnel` and `netbox_virtual_device_context`, the `airflow` of `netbox_device`, `netbox_device_type` and `netbox_rack`, `priority` of `netbox_circuit_group_assignment`, and `kind` of `netbox_journal_entry`.
+- **`netbox_rack`:** a `weight` that isn't a number, such as `"12.5kg"`, is an error. It was sent in part. Whole numbers that are too large for NetBox are an error instead of being left out.
+- **`netbox_rack`, `netbox_virtual_disk`, `netbox_asn_range`:** a number written differently from how NetBox returns it, such as `"100.50"`, no longer fails with "Provider produced inconsistent result after apply".
+- **`netbox_front_port`, `netbox_front_port_template`:** mapping to a rear port position that doesn't exist, or to the same one twice, is an error, in the plan where possible. NetBox 4.5 and later accept the first and fail with a server error on the second. An existing mapping of the first kind only gives a warning until you change it.
+- **`netbox_interface_template`:** an import reads `enabled`.
+
+### Changed
+- An invalid value for the attributes that accept `FIELD_CHOICES` values is reported by NetBox during apply. Before, the plan reported it.
+- Negative weights, sizes, speeds and similar quantities, and `local_context_data` that isn't a JSON object, are validation errors. NetBox rejected them during apply, some with a server error.
+
+### Documentation
+- `netbox_device`, `netbox_module` and the component templates explain when `depends_on` is needed: a device that is created at the same time as its device type's templates can miss some of them.
+- Attributes that keep their value when you remove them say so, for example `status` of `netbox_circuit`.
+
+### Development
+- go-netbox v0.7.1.
+- Releases contain a manifest, so that the Terraform Registry shows plugin protocol 6.0 instead of 5.0.
+- The acceptance tests use a v2 API token on NetBox 4.5 and later.
+- A unit test checks every optional attribute of every resource: that it is read from NetBox, and that removing it has the documented effect.
+
 ## v0.2.0 (2026-12-26)
 
 Supports NetBox 4.2 to 4.7. For NetBox 4.1, stay on 0.1.x, which gets security updates, dependency updates and serious bug fixes until 2027-03-26.

@@ -2,12 +2,12 @@
 page_title: "netbox_device Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment.
+  Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment. NetBox copies the component templates of the device type, such as interfaces and front ports, when it creates the device. If the same configuration manages those templates, name them in the device's depends_on. Otherwise NetBox can create the device without them, or fail with a server error.
 ---
 
 # netbox_device (Resource)
 
-Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment.
+Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment. NetBox copies the component templates of the device type, such as interfaces and front ports, when it creates the device. If the same configuration manages those templates, name them in the device's `depends_on`. Otherwise NetBox can create the device without them, or fail with a server error.
 
 ## Example Usage
 

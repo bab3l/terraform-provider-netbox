@@ -2,12 +2,12 @@
 page_title: "netbox_module Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3).
+  Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3). NetBox copies the component templates of the module type, such as interfaces and front ports, when it creates the module. If the same configuration manages those templates, name them in the module's depends_on. Otherwise NetBox can create the module without them, or fail with a server error.
 ---
 
 # netbox_module (Resource)
 
-Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3).
+Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3). NetBox copies the component templates of the module type, such as interfaces and front ports, when it creates the module. If the same configuration manages those templates, name them in the module's `depends_on`. Otherwise NetBox can create the module without them, or fail with a server error.
 
 ## Example Usage
 

@@ -61,7 +61,7 @@ func (r *InventoryItemTemplateResource) Metadata(ctx context.Context, req resour
 // Schema defines the schema for the resource.
 func (r *InventoryItemTemplateResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types.",
+		MarkdownDescription: "Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The unique numeric ID of the inventory item template.",
