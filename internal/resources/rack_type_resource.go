@@ -92,19 +92,19 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 				Computed:            true,
 			},
 			"u_height": schema.Int64Attribute{
-				MarkdownDescription: "Height in rack units (U). Default is 42.",
+				MarkdownDescription: "Height in rack units (U). Default is 42. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"starting_unit": schema.Int64Attribute{
-				MarkdownDescription: "Starting unit number for the rack. Default is 1.",
+				MarkdownDescription: "Starting unit number for the rack. Default is 1. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"desc_units": schema.BoolAttribute{
-				MarkdownDescription: "Whether units are numbered top-to-bottom (descending). Default is false.",
+				MarkdownDescription: "Whether units are numbered top-to-bottom (descending). Default is false. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -564,9 +564,12 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 	if !plan.WeightUnit.IsNull() && !plan.WeightUnit.IsUnknown() {
 		weightUnit := netbox.RackTypeWeightUnitValue(plan.WeightUnit.ValueString())
 		rackTypeRequest.SetWeightUnit(weightUnit)
+	} else if plan.WeightUnit.IsNull() {
+		if rackTypeRequest.AdditionalProperties == nil {
+			rackTypeRequest.AdditionalProperties = make(map[string]interface{})
+		}
+		rackTypeRequest.AdditionalProperties["weight_unit"] = nil
 	}
-	// Note: Don't send explicit null for weight_unit - NetBox has a default value (kg)
-	// and sending null violates the NOT NULL constraint in NetBox 4.1.11+
 
 	if !plan.MountingDepth.IsNull() && !plan.MountingDepth.IsUnknown() {
 		mountingDepth, err := utils.SafeInt32FromValue(plan.MountingDepth)

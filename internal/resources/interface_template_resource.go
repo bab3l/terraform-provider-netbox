@@ -455,15 +455,9 @@ func (r *InterfaceTemplateResource) mapResponseToModel(template *netbox.Interfac
 
 	// Map enabled
 	if enabled, ok := template.GetEnabledOk(); ok && enabled != nil {
-		// Only set enabled if it was already present in state (user specified or import)
-		if !data.Enabled.IsNull() {
-			data.Enabled = types.BoolValue(*enabled)
-		}
+		data.Enabled = types.BoolValue(*enabled)
 	} else {
-		// Only set default if it was already present in state
-		if !data.Enabled.IsNull() {
-			data.Enabled = types.BoolValue(true)
-		}
+		data.Enabled = types.BoolValue(true)
 	}
 
 	// Map mgmt_only

@@ -91,7 +91,7 @@ import {
 - `group` (String) ID or slug of the VLAN group this VLAN belongs to.
 - `role` (String) ID or slug of the role assigned to this VLAN.
 - `site` (String) ID or slug of the site this VLAN belongs to.
-- `status` (String) Operational status of the VLAN. Valid values: `active`, `reserved`, `deprecated`. Defaults to `active`.
+- `status` (String) Operational status of the VLAN. Valid values: `active`, `reserved`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant this VLAN belongs to.
 

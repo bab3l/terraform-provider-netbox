@@ -96,10 +96,10 @@ import {
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `comments` (String) Additional comments or notes about the rack. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
-- `desc_units` (Boolean) If true, rack units are numbered in descending order (top to bottom).
+- `desc_units` (Boolean) If true, rack units are numbered in descending order (top to bottom). Defaults to false. Removing the attribute resets it if Terraform set it, and keeps a value that came from the rack type or was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.
 - `description` (String) Description of the rack.
 - `facility_id` (String) Local facility ID or descriptor for the rack.
-- `form_factor` (String) Physical form factor of the rack. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`.
+- `form_factor` (String) Physical form factor of the rack. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`. Removing the attribute clears the form factor if Terraform set it, and keeps one that came from the rack type or was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.
 - `location` (String) ID or slug of the location within the site (e.g., building, floor, room).
 - `max_weight` (String) Maximum weight capacity of the rack.
 - `mounting_depth` (String) Maximum depth of equipment that can be installed (in mm).
@@ -109,14 +109,14 @@ import {
 - `rack_type` (String) ID or model of the rack type (model/form factor definition).
 - `role` (String) ID or slug of the functional role of the rack.
 - `serial` (String) Serial number, assigned by the manufacturer.
-- `starting_unit` (String) Starting unit number for the rack (bottom). Defaults to 1.
+- `starting_unit` (String) Starting unit number for the rack (bottom). Defaults to 1. Removing the attribute keeps the current value.
 - `status` (String) Operational status of the rack. Valid values: `reserved`, `available`, `planned`, `active`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this rack.
-- `u_height` (String) Height of the rack in rack units. Defaults to 42.
+- `u_height` (String) Height of the rack in rack units. Defaults to 42. Removing the attribute keeps the current value.
 - `weight` (String) Weight of the rack itself (numeric value).
 - `weight_unit` (String) Unit of measurement for weight. Valid values: `kg`, `g`, `lb`, `oz`.
-- `width` (String) Rail-to-rail width of the rack in inches. Valid values: `10`, `19`, `21`, `23`. Defaults to 19.
+- `width` (String) Rail-to-rail width of the rack in inches. Valid values: `10`, `19`, `21`, `23`. Defaults to 19. Removing the attribute keeps the current value.
 
 ### Read-Only
 

@@ -87,7 +87,7 @@ func (r *PrefixResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this prefix is assigned to."),
 			"vlan":   nbschema.ReferenceAttributeWithDiffSuppress("VLAN", "ID or VID of the VLAN this prefix is assigned to."),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the prefix. Valid values are: " + choices.List(netbox.AllowedPrefixStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The status of the prefix. Valid values are: " + choices.ExtensibleList(netbox.AllowedPrefixStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

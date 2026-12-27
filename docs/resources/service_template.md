@@ -73,7 +73,7 @@ import {
 - `comments` (String) Additional comments or notes about the service template. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the service template.
-- `protocol` (String) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Defaults to `tcp` if not specified.
+- `protocol` (String) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Defaults to `tcp` if not specified. Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only

@@ -421,14 +421,7 @@ func (r *RouteTargetResource) setOptionalFields(ctx context.Context, rtRequest *
 	}
 
 	// Apply description and comments
-	if !data.Description.IsNull() && !data.Description.IsUnknown() {
-		desc := data.Description.ValueString()
-		rtRequest.SetDescription(desc)
-	}
-	if !data.Comments.IsNull() && !data.Comments.IsUnknown() {
-		comments := data.Comments.ValueString()
-		rtRequest.SetComments(comments)
-	}
+	utils.ApplyDescriptiveFields(rtRequest, data.Description, data.Comments)
 
 	// Apply tags from slugs
 	utils.ApplyTagsFromSlugs(ctx, r.client, rtRequest, data.Tags, diags)

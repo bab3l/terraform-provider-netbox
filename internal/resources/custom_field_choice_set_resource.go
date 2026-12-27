@@ -95,7 +95,7 @@ func (r *CustomFieldChoiceSetResource) Schema(ctx context.Context, req resource.
 				},
 			},
 			"order_alphabetically": schema.BoolAttribute{
-				MarkdownDescription: "Whether to order choices alphabetically. Defaults to false.",
+				MarkdownDescription: "Whether to order choices alphabetically. Defaults to false. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 			}},
@@ -202,8 +202,9 @@ func (r *CustomFieldChoiceSetResource) Read(ctx context.Context, req resource.Re
 }
 
 func (r *CustomFieldChoiceSetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data CustomFieldChoiceSetResourceModel
+	var data, state CustomFieldChoiceSetResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -230,8 +231,10 @@ func (r *CustomFieldChoiceSetResource) Update(ctx context.Context, req resource.
 	if !data.BaseChoices.IsNull() && !data.BaseChoices.IsUnknown() {
 		baseChoices := netbox.CustomFieldChoiceSetBaseChoicesValue(data.BaseChoices.ValueString())
 		request.BaseChoices = *netbox.NewNullableCustomFieldChoiceSetBaseChoicesValue(&baseChoices)
+	} else if data.BaseChoices.IsNull() && !state.BaseChoices.IsNull() {
+		// NetBox 4.7 clears it; 4.4 and older reject the request.
+		request.SetBaseChoicesNil()
 	}
-	// Note: base_choices cannot be cleared once set - API requires it to be non-empty or omitted
 	if !data.OrderAlphabetically.IsNull() && !data.OrderAlphabetically.IsUnknown() {
 		orderAlpha := data.OrderAlphabetically.ValueBool()
 		request.OrderAlphabetically = &orderAlpha

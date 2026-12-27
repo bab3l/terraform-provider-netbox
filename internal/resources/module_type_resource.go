@@ -86,7 +86,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Airflow direction. Valid values: " + choices.List(netbox.AllowedModuleTypeAirflowValueEnumValues) + ".",
+				MarkdownDescription: "Airflow direction. Valid values: " + choices.ExtensibleList(netbox.AllowedModuleTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 			},
 			"weight": schema.Float64Attribute{

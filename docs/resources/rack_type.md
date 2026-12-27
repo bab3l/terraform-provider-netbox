@@ -52,7 +52,7 @@ import {
 
 - `comments` (String) Additional comments or notes about the rack type. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
-- `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending). Default is false.
+- `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending). Default is false. Removing the attribute keeps the current value.
 - `description` (String) Description of the rack type.
 - `form_factor` (String) Form factor of the rack type. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`.
 - `max_weight` (Number) Maximum load capacity for the rack.
@@ -60,9 +60,9 @@ import {
 - `outer_depth` (Number) Outer dimension of rack (depth) in millimeters or inches.
 - `outer_unit` (String) Unit for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (Number) Outer dimension of rack (width) in millimeters or inches.
-- `starting_unit` (Number) Starting unit number for the rack. Default is 1.
+- `starting_unit` (Number) Starting unit number for the rack. Default is 1. Removing the attribute keeps the current value.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
-- `u_height` (Number) Height in rack units (U). Default is 42.
+- `u_height` (Number) Height in rack units (U). Default is 42. Removing the attribute keeps the current value.
 - `weight` (Number) Weight of the rack.
 - `weight_unit` (String) Unit for weight. Valid values: `kg`, `g`, `lb`, `oz`.
 - `width` (Number) Rail-to-rail width in inches. Valid values: `10`, `19`, `21`, `23`.

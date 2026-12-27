@@ -88,7 +88,7 @@ func (r *ClusterResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Optional:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the cluster. Valid values are: " + choices.List(netbox.AllowedClusterStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The status of the cluster. Valid values are: " + choices.ExtensibleList(netbox.AllowedClusterStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),

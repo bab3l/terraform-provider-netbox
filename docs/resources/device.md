@@ -116,7 +116,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. NetBox gives a new device without this attribute the airflow of its device type. Removing the attribute clears the airflow if Terraform set it, and keeps one that came from the device type, was set outside Terraform or was imported. To clear the airflow in any case, set it to an empty string.
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `cluster` (String) ID or name of the cluster this device belongs to.
 - `comments` (String) Additional comments or notes about the device. Supports Markdown formatting.
