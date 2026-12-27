@@ -18,8 +18,9 @@ resource "netbox_available_ip_address" "workers" {
 }
 
 resource "netbox_ip_range" "dhcp" {
-  start_address = "10.20.1.100"
-  end_address   = "10.20.1.200"
+  # Addresses from the range get the prefix length of the range
+  start_address = "10.20.1.100/24"
+  end_address   = "10.20.1.200/24"
 }
 
 # The next free address of an IP range

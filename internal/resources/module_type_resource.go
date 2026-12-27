@@ -56,6 +56,7 @@ type ModuleTypeResourceModel struct {
 	PartNumber     types.String  `tfsdk:"part_number"`
 	ModuleBayTypes types.Set     `tfsdk:"module_bay_types"`
 	Airflow        types.String  `tfsdk:"airflow"`
+	CoolingMethod  types.String  `tfsdk:"cooling_method"`
 	Profile        types.String  `tfsdk:"profile"`
 	Attributes     types.String  `tfsdk:"attributes"`
 	Weight         types.Float64 `tfsdk:"weight"`
@@ -99,6 +100,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				MarkdownDescription: "Airflow direction. Valid values: " + choices.ExtensibleList(netbox.AllowedModuleTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 			},
+			"cooling_method": coolingMethodAttribute("How modules of this type are cooled."),
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the module.",
 				Optional:            true,
@@ -126,6 +128,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *ModuleTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	moduleTypeBayTypes.requireRelease(ctx, r.client, req, resp)
+	coolingMethodManaged.requireRelease(ctx, r.client, req, resp)
 	planModuleTypeProfile(ctx, r.client, req, resp)
 }
 
@@ -187,6 +190,9 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
 	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &ModuleTypeResourceModel{}, &resp.Diagnostics)
+	if sendCooling(data.CoolingMethod, types.StringNull()) {
+		apiReq.CoolingMethod = *netbox.NewNullableModuleTypeCoolingMethodValue(coolingChoice[netbox.ModuleTypeCoolingMethodValue](data.CoolingMethod))
+	}
 
 	// Apply common fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
@@ -229,6 +235,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		"model": data.Model.ValueString(),
 	})
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -270,9 +277,11 @@ func (r *ModuleTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	// Map response to model
 	prior := data.ModuleBayTypes
+	priorCoolingMethod := data.CoolingMethod
 	priorProfile, priorAttributes := data.Profile, data.Attributes
 	r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
 	moduleTypeBayTypes.recordRead(ctx, prior, data.ModuleBayTypes, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordRead(ctx, priorCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
 	moduleTypeProfile.recordRead(ctx, priorProfile, data.Profile, resp.Private, &resp.Diagnostics)
 	moduleTypeAttributes.recordRead(ctx, priorAttributes, data.Attributes, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
@@ -344,6 +353,9 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
 	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &state, &resp.Diagnostics)
+	if sendCooling(data.CoolingMethod, state.CoolingMethod) {
+		apiReq.CoolingMethod = *netbox.NewNullableModuleTypeCoolingMethodValue(coolingChoice[netbox.ModuleTypeCoolingMethodValue](data.CoolingMethod))
+	}
 
 	// Set common fields with merge-aware custom fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
@@ -385,6 +397,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -471,6 +484,7 @@ func (r *ModuleTypeResource) ImportState(ctx context.Context, req resource.Impor
 		r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
 		data.ModuleBayTypes = types.SetNull(types.Int64Type)                   // Read adds it, and records that Terraform didn't set it.
 		data.Profile, data.Attributes = types.StringNull(), types.StringNull() // Read adds them, and records that Terraform didn't set them.
+		data.CoolingMethod = types.StringNull()
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, response.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -522,6 +536,8 @@ func (r *ModuleTypeResource) mapResponseToModel(ctx context.Context, moduleType 
 	} else {
 		data.Airflow = types.StringNull()
 	}
+
+	data.CoolingMethod = coolingChoiceFromAPI(moduleType.CoolingMethod.Get().GetValue())
 
 	// Map weight
 	if moduleType.Weight.IsSet() && moduleType.Weight.Get() != nil {

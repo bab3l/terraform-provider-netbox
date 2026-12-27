@@ -45,13 +45,13 @@ func TestIPRangeResourceSchema(t *testing.T) {
 		t,
 		schemaResponse.Schema.Attributes["start_address"],
 		"start_address",
-		reflect.TypeOf(validators.IPAddressValidator{}),
+		reflect.TypeOf(validators.IPAddressWithOptionalPrefixValidator{}),
 	)
 	testutil.ValidateStringAttributeHasValidatorType(
 		t,
 		schemaResponse.Schema.Attributes["end_address"],
 		"end_address",
-		reflect.TypeOf(validators.IPAddressValidator{}),
+		reflect.TypeOf(validators.IPAddressWithOptionalPrefixValidator{}),
 	)
 }
 

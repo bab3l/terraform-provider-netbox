@@ -65,8 +65,8 @@ import {
 
 ### Required
 
-- `end_address` (String) The ending IP address of the range (e.g., 192.168.1.20).
-- `start_address` (String) The starting IP address of the range (e.g., 192.168.1.10).
+- `end_address` (String) The last IP address of the range, such as `10.0.0.20`. With a prefix length (`10.0.0.20/24`), addresses that NetBox allocates from the range get it too. Without one, NetBox stores `/32`, or `/128` for IPv6. Both addresses need the same prefix length.
+- `start_address` (String) The first IP address of the range, such as `10.0.0.10`. With a prefix length (`10.0.0.10/24`), addresses that NetBox allocates from the range get it too. Without one, NetBox stores `/32`, or `/128` for IPv6. Both addresses need the same prefix length.
 
 ### Optional
 

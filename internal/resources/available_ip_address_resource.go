@@ -38,7 +38,7 @@ func NewAvailableIPAddressResource() resource.Resource {
 				PlanModifiers:       []planmodifier.Int64{replaceIfReallocated()},
 			},
 			"ip_range_id": schema.Int64Attribute{
-				MarkdownDescription: "ID of the IP range to allocate from. NetBox gives the address the prefix length of the start address of the range, which is /32 or /128 for ranges created with `netbox_ip_range`. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.",
+				MarkdownDescription: "ID of the IP range to allocate from. NetBox gives the address the prefix length of the start address of the range, which is /32 or /128 for a `netbox_ip_range` whose addresses have none. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.",
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Int64{replaceIfReallocated()},
 			},

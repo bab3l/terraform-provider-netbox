@@ -11,6 +11,9 @@ resource "netbox_vlan_group" "test" {
   scope_id    = netbox_site.test.id
   description = "Primary VLAN group for datacenter"
 
+  # VLANs in this group can only have these VLAN IDs
+  vid_ranges = ["100-199", "300"]
+
   # Partial custom fields management
   # Only specified custom fields are managed, others preserved
   custom_fields = [

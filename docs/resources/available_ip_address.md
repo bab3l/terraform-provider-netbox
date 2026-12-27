@@ -32,8 +32,9 @@ resource "netbox_available_ip_address" "workers" {
 }
 
 resource "netbox_ip_range" "dhcp" {
-  start_address = "10.20.1.100"
-  end_address   = "10.20.1.200"
+  # Addresses from the range get the prefix length of the range
+  start_address = "10.20.1.100/24"
+  end_address   = "10.20.1.200/24"
 }
 
 # The next free address of an IP range
@@ -58,7 +59,7 @@ output "web_address" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the IP address.
 - `dns_name` (String) Hostname or FQDN (not case-sensitive).
-- `ip_range_id` (Number) ID of the IP range to allocate from. NetBox gives the address the prefix length of the start address of the range, which is /32 or /128 for ranges created with `netbox_ip_range`. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.
+- `ip_range_id` (Number) ID of the IP range to allocate from. NetBox gives the address the prefix length of the start address of the range, which is /32 or /128 for a `netbox_ip_range` whose addresses have none. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.
 - `nat_inside` (String) ID or address of the inside IP address for NAT (the IP for which this address is the outside IP).
 - `prefix_id` (Number) ID of the prefix to allocate from. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.
 - `role` (String) The role of the IP address. Valid values are: `loopback`, `secondary`, `anycast`, `vip`, `vrrp`, `hsrp`, `glbp`, `carp`.

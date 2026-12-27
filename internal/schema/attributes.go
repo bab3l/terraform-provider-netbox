@@ -193,7 +193,7 @@ func ColorAttribute(resourceName string) schema.StringAttribute {
 	}
 }
 
-// IPAddressAttribute returns a required IP address attribute (no prefix).
+// IPAddressAttribute returns a required IP address attribute, with or without prefix length.
 func IPAddressAttribute(description string) schema.StringAttribute {
 	if description == "" {
 		description = "IP address (IPv4 or IPv6)."
@@ -202,7 +202,7 @@ func IPAddressAttribute(description string) schema.StringAttribute {
 		MarkdownDescription: description,
 		Required:            true,
 		Validators: []validator.String{
-			validators.ValidIPAddress(),
+			validators.ValidIPAddressWithOptionalPrefix(),
 		},
 	}
 }
@@ -406,7 +406,7 @@ func DSIDAttribute(resourceName string) dsschema.StringAttribute {
 	}
 }
 
-// DSIPAddressAttribute returns an optional/computed IP address attribute (no prefix).
+// DSIPAddressAttribute returns an optional/computed IP address attribute, with or without prefix length.
 func DSIPAddressAttribute(description string) dsschema.StringAttribute {
 	if description == "" {
 		description = "IP address (IPv4 or IPv6)."
@@ -416,7 +416,7 @@ func DSIPAddressAttribute(description string) dsschema.StringAttribute {
 		Optional:            true,
 		Computed:            true,
 		Validators: []validator.String{
-			validators.ValidIPAddress(),
+			validators.ValidIPAddressWithOptionalPrefix(),
 		},
 	}
 }

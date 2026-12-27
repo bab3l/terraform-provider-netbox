@@ -737,3 +737,17 @@ func TestNumericStringValidators(t *testing.T) {
 		}
 	}
 }
+
+func TestValidIPAddressWithOptionalPrefix(t *testing.T) {
+	t.Parallel()
+	for value, valid := range map[string]bool{
+		"10.0.0.1": true, "10.0.0.1/24": true, "2001:db8::1": true, "2001:db8::1/64": true,
+		"": false, "10.0.0": false, "10.0.0.1/": false, "10.0.0.1/33": false, "10.0.0.1/024": false, "example/24": false,
+	} {
+		resp := &validator.StringResponse{}
+		ValidIPAddressWithOptionalPrefix().ValidateString(context.Background(), validator.StringRequest{ConfigValue: types.StringValue(value)}, resp)
+		if resp.Diagnostics.HasError() == valid {
+			t.Errorf("%q: diagnostics = %v, want valid = %v", value, resp.Diagnostics, valid)
+		}
+	}
+}

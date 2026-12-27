@@ -105,7 +105,7 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 			},
-			"cooling_method": coolingMethodAttribute("How devices of this type are cooled. New devices get it from their device type.", ""),
+			"cooling_method": coolingMethodAttribute("How devices of this type are cooled. New devices get it from their device type."),
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the device (use with weight_unit).",
 				Optional:            true,
@@ -228,7 +228,7 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&empty)
 	}
 
-	if sendCoolingMethod(data.CoolingMethod, types.StringNull()) {
+	if sendCooling(data.CoolingMethod, types.StringNull()) {
 		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
 	}
 
@@ -454,7 +454,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 	// Note: airflow has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
-	if sendCoolingMethod(data.CoolingMethod, state.CoolingMethod) {
+	if sendCooling(data.CoolingMethod, state.CoolingMethod) {
 		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
 	}
 

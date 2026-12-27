@@ -80,6 +80,8 @@ output "rack_type_seismic_rated" {
 ### Read-Only
 
 - `comments` (String) Additional comments or notes about this rack type.
+- `cooling_capability` (String) How devices in racks of this type can be cooled (NetBox 4.7 and later).
+- `cooling_capacity` (Number) Cooling capacity of racks of this type in kilowatts (NetBox 4.7 and later).
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending).
 - `description` (String) A description of the rack type.

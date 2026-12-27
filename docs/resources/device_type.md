@@ -86,7 +86,7 @@ import {
 
 - `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `comments` (String) Additional comments or notes about the device type. Supports Markdown formatting.
-- `cooling_method` (String) How devices of this type are cooled. New devices get it from their device type. Valid values: `air`, `liquid`, `hybrid`, `immersion`. Removing the attribute clears the cooling method if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
+- `cooling_method` (String) How devices of this type are cooled. New devices get it from their device type. Valid values: `air`, `liquid`, `hybrid`, `immersion`. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `default_platform` (String) ID or slug of the default platform for devices of this type.
 - `description` (String) Description of the device type.

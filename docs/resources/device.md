@@ -121,7 +121,7 @@ import {
 - `cluster` (String) ID or name of the cluster this device belongs to.
 - `comments` (String) Additional comments or notes about the device. Supports Markdown formatting.
 - `config_template` (String) ID or name of the config template assigned to this device.
-- `cooling_method` (String) How the device is cooled. NetBox gives a new device without this attribute the cooling method of its device type. Valid values: `air`, `liquid`, `hybrid`, `immersion`. Removing the attribute clears the cooling method if Terraform set it, and keeps one that came from the device type, was set outside Terraform or was imported. Requires NetBox 4.7 or later.
+- `cooling_method` (String) How the device is cooled. NetBox gives a new device without this attribute the cooling method of its device type, which stays when the device type changes. Valid values: `air`, `liquid`, `hybrid`, `immersion`. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the device.
 - `face` (String) Which face of the rack the device is mounted on. Valid values: `front`, `rear`.

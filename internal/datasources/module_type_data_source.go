@@ -37,6 +37,7 @@ type ModuleTypeDataSourceModel struct {
 	Manufacturer   types.String  `tfsdk:"manufacturer"`
 	PartNumber     types.String  `tfsdk:"part_number"`
 	Airflow        types.String  `tfsdk:"airflow"`
+	CoolingMethod  types.String  `tfsdk:"cooling_method"`
 	Weight         types.Float64 `tfsdk:"weight"`
 	WeightUnit     types.String  `tfsdk:"weight_unit"`
 	ModuleBayTypes types.Set     `tfsdk:"module_bay_types"`
@@ -89,6 +90,7 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 				MarkdownDescription: "Airflow direction.",
 				Computed:            true,
 			},
+			"cooling_method": nbschema.DSComputedStringAttribute("How modules of this type are cooled (NetBox 4.7 and later)."),
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the module.",
 				Computed:            true,
@@ -246,6 +248,8 @@ func (d *ModuleTypeDataSource) mapResponseToModel(moduleType *netbox.ModuleType,
 	} else {
 		data.Airflow = types.StringNull()
 	}
+
+	data.CoolingMethod = coolingChoiceFromAPI(moduleType.CoolingMethod.Get().GetValue())
 
 	// Map weight
 	if moduleType.Weight.IsSet() && moduleType.Weight.Get() != nil {

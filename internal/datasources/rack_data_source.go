@@ -36,39 +36,41 @@ type RackDataSourceModel struct {
 	Name types.String `tfsdk:"name"`
 
 	// Computed fields from the rack
-	Site          types.String `tfsdk:"site"`
-	SiteID        types.String `tfsdk:"site_id"`
-	Location      types.String `tfsdk:"location"`
-	LocationID    types.String `tfsdk:"location_id"`
-	Tenant        types.String `tfsdk:"tenant"`
-	TenantID      types.String `tfsdk:"tenant_id"`
-	Status        types.String `tfsdk:"status"`
-	Role          types.String `tfsdk:"role"`
-	RoleID        types.String `tfsdk:"role_id"`
-	Group         types.String `tfsdk:"group"`
-	GroupID       types.String `tfsdk:"group_id"`
-	Serial        types.String `tfsdk:"serial"`
-	AssetTag      types.String `tfsdk:"asset_tag"`
-	RackType      types.String `tfsdk:"rack_type"`
-	RackTypeID    types.String `tfsdk:"rack_type_id"`
-	FormFactor    types.String `tfsdk:"form_factor"`
-	Width         types.String `tfsdk:"width"`
-	UHeight       types.String `tfsdk:"u_height"`
-	StartingUnit  types.String `tfsdk:"starting_unit"`
-	Weight        types.String `tfsdk:"weight"`
-	MaxWeight     types.String `tfsdk:"max_weight"`
-	WeightUnit    types.String `tfsdk:"weight_unit"`
-	DescUnits     types.Bool   `tfsdk:"desc_units"`
-	OuterWidth    types.String `tfsdk:"outer_width"`
-	OuterDepth    types.String `tfsdk:"outer_depth"`
-	OuterUnit     types.String `tfsdk:"outer_unit"`
-	MountingDepth types.String `tfsdk:"mounting_depth"`
-	Airflow       types.String `tfsdk:"airflow"`
-	Description   types.String `tfsdk:"description"`
-	Comments      types.String `tfsdk:"comments"`
-	Tags          types.Set    `tfsdk:"tags"`
-	CustomFields  types.Set    `tfsdk:"custom_fields"`
-	DisplayName   types.String `tfsdk:"display_name"`
+	Site              types.String  `tfsdk:"site"`
+	SiteID            types.String  `tfsdk:"site_id"`
+	Location          types.String  `tfsdk:"location"`
+	LocationID        types.String  `tfsdk:"location_id"`
+	Tenant            types.String  `tfsdk:"tenant"`
+	TenantID          types.String  `tfsdk:"tenant_id"`
+	Status            types.String  `tfsdk:"status"`
+	Role              types.String  `tfsdk:"role"`
+	RoleID            types.String  `tfsdk:"role_id"`
+	Group             types.String  `tfsdk:"group"`
+	GroupID           types.String  `tfsdk:"group_id"`
+	Serial            types.String  `tfsdk:"serial"`
+	AssetTag          types.String  `tfsdk:"asset_tag"`
+	RackType          types.String  `tfsdk:"rack_type"`
+	RackTypeID        types.String  `tfsdk:"rack_type_id"`
+	FormFactor        types.String  `tfsdk:"form_factor"`
+	Width             types.String  `tfsdk:"width"`
+	UHeight           types.String  `tfsdk:"u_height"`
+	StartingUnit      types.String  `tfsdk:"starting_unit"`
+	Weight            types.String  `tfsdk:"weight"`
+	MaxWeight         types.String  `tfsdk:"max_weight"`
+	WeightUnit        types.String  `tfsdk:"weight_unit"`
+	DescUnits         types.Bool    `tfsdk:"desc_units"`
+	OuterWidth        types.String  `tfsdk:"outer_width"`
+	OuterDepth        types.String  `tfsdk:"outer_depth"`
+	OuterUnit         types.String  `tfsdk:"outer_unit"`
+	MountingDepth     types.String  `tfsdk:"mounting_depth"`
+	Airflow           types.String  `tfsdk:"airflow"`
+	CoolingCapability types.String  `tfsdk:"cooling_capability"`
+	CoolingCapacity   types.Float64 `tfsdk:"cooling_capacity"`
+	Description       types.String  `tfsdk:"description"`
+	Comments          types.String  `tfsdk:"comments"`
+	Tags              types.Set     `tfsdk:"tags"`
+	CustomFields      types.Set     `tfsdk:"custom_fields"`
+	DisplayName       types.String  `tfsdk:"display_name"`
 }
 
 func (d *RackDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -96,22 +98,24 @@ func (d *RackDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"rack_type":    nbschema.DSComputedStringAttribute("Model/name of the rack type."),
 			"rack_type_id": nbschema.DSComputedStringAttribute("ID of the rack type."),
 			// Status and physical attributes
-			"status":         nbschema.DSComputedStringAttribute("Operational status of the rack (" + choices.List(netbox.AllowedRackStatusValueEnumValues) + ")."),
-			"serial":         nbschema.DSComputedStringAttribute("Serial number of the rack."),
-			"asset_tag":      nbschema.DSComputedStringAttribute("Unique asset tag for the rack."),
-			"form_factor":    nbschema.DSComputedStringAttribute("Physical form factor of the rack (" + choices.List(netbox.AllowedRackFormFactorValueEnumValues) + ")."),
-			"width":          nbschema.DSComputedStringAttribute("Rail-to-rail width of the rack in inches (" + choices.List(netbox.AllowedRackWidthValueEnumValues) + ")."),
-			"u_height":       nbschema.DSComputedStringAttribute("Height of the rack in rack units."),
-			"starting_unit":  nbschema.DSComputedStringAttribute("Starting unit number for the rack (bottom)."),
-			"weight":         nbschema.DSComputedStringAttribute("Weight of the rack itself."),
-			"max_weight":     nbschema.DSComputedStringAttribute("Maximum weight capacity of the rack."),
-			"weight_unit":    nbschema.DSComputedStringAttribute("Unit of measurement for weight (" + choices.List(netbox.AllowedRackWeightUnitValueEnumValues) + ")."),
-			"desc_units":     nbschema.DSComputedBoolAttribute("If true, rack units are numbered in descending order (top to bottom)."),
-			"outer_width":    nbschema.DSComputedStringAttribute("Outer width of the rack."),
-			"outer_depth":    nbschema.DSComputedStringAttribute("Outer depth of the rack."),
-			"outer_unit":     nbschema.DSComputedStringAttribute("Unit of measurement for outer dimensions (" + choices.List(netbox.AllowedRackOuterUnitValueEnumValues) + ")."),
-			"mounting_depth": nbschema.DSComputedStringAttribute("Maximum depth of equipment that can be installed (in mm)."),
-			"airflow":        nbschema.DSComputedStringAttribute("Direction of airflow through the rack (" + choices.List(netbox.AllowedRackAirflowValueEnumValues) + ")."),
+			"status":             nbschema.DSComputedStringAttribute("Operational status of the rack (" + choices.List(netbox.AllowedRackStatusValueEnumValues) + ")."),
+			"serial":             nbschema.DSComputedStringAttribute("Serial number of the rack."),
+			"asset_tag":          nbschema.DSComputedStringAttribute("Unique asset tag for the rack."),
+			"form_factor":        nbschema.DSComputedStringAttribute("Physical form factor of the rack (" + choices.List(netbox.AllowedRackFormFactorValueEnumValues) + ")."),
+			"width":              nbschema.DSComputedStringAttribute("Rail-to-rail width of the rack in inches (" + choices.List(netbox.AllowedRackWidthValueEnumValues) + ")."),
+			"u_height":           nbschema.DSComputedStringAttribute("Height of the rack in rack units."),
+			"starting_unit":      nbschema.DSComputedStringAttribute("Starting unit number for the rack (bottom)."),
+			"weight":             nbschema.DSComputedStringAttribute("Weight of the rack itself."),
+			"max_weight":         nbschema.DSComputedStringAttribute("Maximum weight capacity of the rack."),
+			"weight_unit":        nbschema.DSComputedStringAttribute("Unit of measurement for weight (" + choices.List(netbox.AllowedRackWeightUnitValueEnumValues) + ")."),
+			"desc_units":         nbschema.DSComputedBoolAttribute("If true, rack units are numbered in descending order (top to bottom)."),
+			"outer_width":        nbschema.DSComputedStringAttribute("Outer width of the rack."),
+			"outer_depth":        nbschema.DSComputedStringAttribute("Outer depth of the rack."),
+			"outer_unit":         nbschema.DSComputedStringAttribute("Unit of measurement for outer dimensions (" + choices.List(netbox.AllowedRackOuterUnitValueEnumValues) + ")."),
+			"mounting_depth":     nbschema.DSComputedStringAttribute("Maximum depth of equipment that can be installed (in mm)."),
+			"airflow":            nbschema.DSComputedStringAttribute("Direction of airflow through the rack (" + choices.List(netbox.AllowedRackAirflowValueEnumValues) + ")."),
+			"cooling_capability": nbschema.DSComputedStringAttribute("How devices in the rack can be cooled (NetBox 4.7 and later)."),
+			"cooling_capacity":   nbschema.DSComputedFloat64Attribute("Cooling capacity of the rack in kilowatts (NetBox 4.7 and later)."),
 			// Text fields
 			"description": nbschema.DSComputedStringAttribute("Description of the rack."),
 			"comments":    nbschema.DSComputedStringAttribute("Additional comments or notes about the rack."),
@@ -409,6 +413,9 @@ func mapRackDataSourceToState(ctx context.Context, rack *netbox.Rack, data *Rack
 	} else {
 		data.OuterUnit = types.StringNull()
 	}
+
+	data.CoolingCapability = coolingChoiceFromAPI(rack.CoolingCapability.Get().GetValue())
+	data.CoolingCapacity = types.Float64PointerValue(rack.CoolingCapacity.Get())
 
 	// Map mounting_depth
 	if mountingDepth, ok := rack.GetMountingDepthOk(); ok && mountingDepth != nil {

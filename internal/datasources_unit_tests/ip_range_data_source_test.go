@@ -48,13 +48,13 @@ func TestIPRangeDataSourceSchema(t *testing.T) {
 		t,
 		resp.Schema.Attributes["start_address"],
 		"start_address",
-		reflect.TypeOf(validators.IPAddressValidator{}),
+		reflect.TypeOf(validators.IPAddressWithOptionalPrefixValidator{}),
 	)
 	testutil.ValidateDataSourceStringAttributeHasValidatorType(
 		t,
 		resp.Schema.Attributes["end_address"],
 		"end_address",
-		reflect.TypeOf(validators.IPAddressValidator{}),
+		reflect.TypeOf(validators.IPAddressWithOptionalPrefixValidator{}),
 	)
 }
 
