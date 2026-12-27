@@ -98,6 +98,7 @@ func TestCapabilityBoundaries(t *testing.T) {
 		{netboxversion.ServiceParentObject, "4.2.9", "4.3.0"},
 		{netboxversion.ContactGroups, "4.2.9", "4.3.0"},
 		{netboxversion.DecimalCustomFieldLimits, "4.3.7", "4.4.0"},
+		{netboxversion.Cooling, "4.6.10", "4.7.0"},
 		{netboxversion.PortMappings, "4.4.10", "4.5.0"},
 		{netboxversion.V2Tokens, "4.4.10", "4.5.0"},
 	} {

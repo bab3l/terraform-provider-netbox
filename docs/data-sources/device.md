@@ -77,6 +77,7 @@ output "device_warranty_expiry" {
 - `airflow` (String) Direction of airflow through the device.
 - `asset_tag` (String) A unique tag used to identify this device.
 - `comments` (String) Comments about the device (supports Markdown).
+- `cooling_method` (String) How the device is cooled (NetBox 4.7 and later).
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Brief description of the device.
 - `device_type` (String) The device type. Returns the device type slug.

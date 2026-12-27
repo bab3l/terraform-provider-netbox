@@ -26,6 +26,8 @@ func TestNegativeQuantitiesAreInvalid(t *testing.T) {
 		"circuit_termination":   {NewCircuitTerminationResource(), []string{"port_speed", "upstream_speed"}},
 		"console_port":          {NewConsolePortResource(), []string{"speed"}},
 		"console_server_port":   {NewConsoleServerPortResource(), []string{"speed"}},
+		"cooling_feed":          {NewCoolingFeedResource(), []string{"cooling_capacity"}},
+		"cooling_source":        {NewCoolingSourceResource(), []string{"cooling_capacity"}},
 		"custom_field":          {NewCustomFieldResource(), []string{"search_weight", "weight"}},
 		"device_type":           {NewDeviceTypeResource(), []string{"u_height", "weight"}},
 		"fhrp_group_assignment": {NewFHRPGroupAssignmentResource(), []string{"priority"}},
