@@ -32,7 +32,6 @@ func TestAccVirtualMachinePrimaryIPResource_basic(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -76,8 +75,6 @@ func TestAccVirtualMachinePrimaryIPResource_full(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4)
-	cleanup.RegisterIPAddressCleanup(ip6)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -121,9 +118,6 @@ func TestAccVirtualMachinePrimaryIPResource_update(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4a)
-	cleanup.RegisterIPAddressCleanup(ip4b)
-	cleanup.RegisterIPAddressCleanup(ip6)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -170,7 +164,6 @@ func TestAccVirtualMachinePrimaryIPResource_import(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -216,7 +209,6 @@ func TestAccVirtualMachinePrimaryIPResource_externalDeletion(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4)
 
 	testutil.RunExternalDeletionTest(t, testutil.ExternalDeletionTestConfig{
 		ResourceName: "netbox_virtual_machine_primary_ip",
@@ -269,8 +261,6 @@ func TestAccVirtualMachinePrimaryIPResource_removeOptionalFields(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterVMInterfaceCleanup(interfaceName, vmName)
-	cleanup.RegisterIPAddressCleanup(ip4)
-	cleanup.RegisterIPAddressCleanup(ip6)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

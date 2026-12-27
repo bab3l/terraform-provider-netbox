@@ -17,10 +17,6 @@ func TestAccIPAddressResource_ipv6_simple(t *testing.T) {
 
 	ip6 := fmt.Sprintf("2001:db8:%x::1/64", acctest.RandIntRange(1, 65535))
 
-	cleanup := testutil.NewCleanupResource(t)
-
-	cleanup.RegisterIPAddressCleanup(ip6)
-
 	resource.Test(t, resource.TestCase{
 
 		PreCheck: func() { testutil.TestAccPreCheck(t) },

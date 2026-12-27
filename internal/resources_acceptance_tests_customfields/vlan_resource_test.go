@@ -34,7 +34,7 @@ func TestAccVLANResource_importWithCustomFieldsAndTags(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterCustomFieldCleanup(cfText)
 	cleanup.RegisterCustomFieldCleanup(cfLongtext)

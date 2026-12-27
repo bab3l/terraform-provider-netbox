@@ -13,9 +13,6 @@ func TestAccIPAddressesDataSource_byAddressFilter(t *testing.T) {
 
 	ipAddress := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -45,7 +42,6 @@ func TestAccIPAddressesDataSource_byTagFilter(t *testing.T) {
 	tagSlug := testutil.RandomSlug("tf-test-tag-ip-q")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
 	cleanup.RegisterTagCleanup(tagSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -76,9 +72,6 @@ func TestAccIPAddressesDataSource_byAddressAndStatusFilters(t *testing.T) {
 	t.Parallel()
 
 	ipAddress := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

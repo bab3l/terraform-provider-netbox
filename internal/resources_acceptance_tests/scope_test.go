@@ -33,7 +33,6 @@ func newScopeFixture(t *testing.T) scopeFixture {
 	prefix := testutil.RandomIPv4Prefix()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterClusterCleanup(name)
 	cleanup.RegisterClusterTypeCleanup(slug)
 	cleanup.RegisterLocationCleanup(slug)

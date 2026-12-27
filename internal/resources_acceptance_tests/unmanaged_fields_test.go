@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -30,7 +31,7 @@ func netboxAPI(method, path string, body any) (int, map[string]any, error) {
 	if err != nil {
 		return 0, nil, err
 	}
-	req.Header.Set("Authorization", "Token "+os.Getenv("NETBOX_API_TOKEN"))
+	req.Header.Set("Authorization", utils.AuthorizationHeader(os.Getenv("NETBOX_API_TOKEN")))
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req) //nolint:gosec // The URL of the test server.
 	if err != nil {

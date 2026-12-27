@@ -22,7 +22,6 @@ func TestAccFHRPGroupAssignmentResource_basic(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(name + "-dt")
 	cleanup.RegisterDeviceRoleCleanup(name + "-role")
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -173,7 +172,6 @@ func TestAccConsistency_FHRPGroupAssignment_LiteralNames(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(name + "-dt")
 	cleanup.RegisterDeviceRoleCleanup(name + "-role")
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -262,7 +260,6 @@ func TestAccFHRPGroupAssignmentResource_full(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(name + "-dt")
 	cleanup.RegisterDeviceRoleCleanup(name + "-role")
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -304,7 +301,6 @@ func TestAccFHRPGroupAssignmentResource_update(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(name + "-dt")
 	cleanup.RegisterDeviceRoleCleanup(name + "-role")
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -339,8 +335,8 @@ func TestAccFHRPGroupAssignmentResource_externalDeletion(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(name + "-dt")
 	cleanup.RegisterDeviceRoleCleanup(name + "-role")
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -348,7 +344,7 @@ func TestAccFHRPGroupAssignmentResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccFHRPGroupAssignmentResourceConfig_basic(name, interfaceName, groupID),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_fhrp_group_assignment.test", "id"),
+					testutil.CheckStoreID("netbox_fhrp_group_assignment.test", &createdID),
 				),
 			},
 			{
@@ -358,32 +354,11 @@ func TestAccFHRPGroupAssignmentResource_externalDeletion(t *testing.T) {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
 
-					// List FHRP group assignments to find the one we created
-					items, _, err := client.IpamAPI.IpamFhrpGroupAssignmentsList(context.Background()).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find FHRP group assignment for external deletion: %v", err)
-					}
-
-					// Find the assignment for this test's group ID to avoid cross-test deletion
-					var assignmentID int64
-					found := false
-					for _, assignment := range items.Results {
-						if assignment.Priority == 100 && assignment.Group.GetGroupId() == groupID {
-							assignmentID = assignment.Id
-							found = true
-							break
-						}
-					}
-
-					if !found {
-						t.Fatal("FHRP group assignment not found")
-					}
-
-					_, err = client.IpamAPI.IpamFhrpGroupAssignmentsDestroy(context.Background(), assignmentID).Execute()
+					_, err = client.IpamAPI.IpamFhrpGroupAssignmentsDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete FHRP group assignment: %v", err)
 					}
-					t.Logf("Successfully externally deleted FHRP group assignment with ID: %d", assignmentID)
+					t.Logf("Successfully externally deleted FHRP group assignment with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,

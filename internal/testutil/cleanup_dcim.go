@@ -1157,7 +1157,7 @@ func (c *CleanupResource) RegisterInventoryItemRoleCleanup(name string) {
 
 		defer cancel()
 
-		list, resp, err := c.client.DcimAPI.DcimInventoryItemRolesList(ctx).NameIc([]string{name}).Execute()
+		list, resp, err := c.client.DcimAPI.DcimInventoryItemRolesList(ctx).Name([]string{name}).Execute()
 
 		if err != nil {
 

@@ -6,7 +6,6 @@ import (
 	"context"
 	"net/http"
 	"os"
-	"slices"
 	"testing"
 	"time"
 
@@ -54,21 +53,15 @@ func NewCleanupResource(t *testing.T) *CleanupResource {
 
 }
 
-// registerNewObjectsCleanup deletes the objects that list returns after the
-// test but did not return before it. Use it for objects found by a key that
-// several objects can share, such as a VLAN's VID: the ones that existed before
-// the test belong to someone else. Register it before the test creates anything.
-func (c *CleanupResource) registerNewObjectsCleanup(what string, list func(context.Context) ([]int64, error), destroy func(context.Context, int64) error) {
+// registerCleanup deletes the objects that list returns after the test. list
+// must find them by something only this test uses, such as a random name: other
+// tests run at the same time on the same NetBox, in this and in other packages.
+//
+// That is why prefixes, IP addresses, IP ranges and FHRP groups have no cleanup
+// function. They have only values that two tests can draw, so a cleanup could
+// delete another test's object. Terraform's own destroy removes them.
+func (c *CleanupResource) registerCleanup(what string, list func(context.Context) ([]int64, error), destroy func(context.Context, int64) error) {
 	c.t.Helper()
-
-	listCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	existing, err := list(listCtx)
-	if err != nil {
-		c.t.Logf("Cleanup: skipped for %s, failed to list what exists: %v", what, err)
-		return
-	}
-
 	c.t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -78,9 +71,6 @@ func (c *CleanupResource) registerNewObjectsCleanup(what string, list func(conte
 			return
 		}
 		for _, id := range ids {
-			if slices.Contains(existing, id) {
-				continue
-			}
 			if err := destroy(ctx, id); err != nil {
 				c.t.Logf("Cleanup: failed to delete %s (ID %d): %v", what, id, err)
 			} else {

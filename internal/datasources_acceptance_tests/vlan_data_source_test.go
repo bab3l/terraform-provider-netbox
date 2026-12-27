@@ -16,7 +16,7 @@ func TestAccVLANDataSource_byID(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(vlanName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -43,7 +43,7 @@ func TestAccVLANDataSource_byVID(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(vlanName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -70,7 +70,7 @@ func TestAccVLANDataSource_byName(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(vlanName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -96,7 +96,7 @@ func TestAccVLANDataSource_IDPreservation(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(vlanName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

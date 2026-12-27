@@ -28,7 +28,6 @@ func newServiceParentFixture(t *testing.T) serviceParentFixture {
 	f := serviceParentFixture{prefix: testutil.RandomSlug("tf-svc-parent"), groupID: testutil.RandomFHRPGroupID()}
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelTerminationTargetCleanup(f.prefix)
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", f.groupID)
 	cleanup.RegisterClusterTypeCleanup(f.prefix)
 	cleanup.RegisterClusterCleanup(f.prefix)
 	cleanup.RegisterVirtualMachineCleanup(f.prefix)

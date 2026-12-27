@@ -135,8 +135,10 @@ $global:ResourceApiMap = @{
 }
 
 function Get-NetboxHeaders {
+    # Bearer for v2 tokens (NetBox 4.5+), Token for v1 tokens, as the provider does.
+    $scheme = if ($env:NETBOX_API_TOKEN -clike "nbt_*") { "Bearer" } else { "Token" }
     return @{
-        "Authorization" = "Token $($env:NETBOX_API_TOKEN)"
+        "Authorization" = "$scheme $($env:NETBOX_API_TOKEN)"
         "Content-Type" = "application/json"
     }
 }
@@ -622,7 +624,7 @@ function Test-Environment {
     }
 
     try {
-        $headers = @{ "Authorization" = "Token $($env:NETBOX_API_TOKEN)" }
+        $headers = Get-NetboxHeaders
         Invoke-RestMethod -Uri "$($env:NETBOX_SERVER_URL)/api/" -Headers $headers -TimeoutSec 5 | Out-Null
         Write-Success "Connected to Netbox API"
     }

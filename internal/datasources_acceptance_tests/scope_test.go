@@ -18,8 +18,6 @@ func TestAccScopeDataSources(t *testing.T) {
 	sitePrefix, regionPrefix := testutil.RandomIPv4Prefix(), testutil.RandomIPv4Prefix()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(sitePrefix)
-	cleanup.RegisterPrefixCleanup(regionPrefix)
 	cleanup.RegisterClusterCleanup(name + "-site")
 	cleanup.RegisterClusterCleanup(name + "-region")
 	cleanup.RegisterClusterTypeCleanup(slug)

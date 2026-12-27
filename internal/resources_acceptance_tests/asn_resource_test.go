@@ -19,7 +19,7 @@ func TestAccASNResource_basic(t *testing.T) {
 	asn := int64(acctest.RandIntRange(64512, 64711))
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -66,7 +66,7 @@ func TestAccASNResource_full(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -103,7 +103,7 @@ func TestAccASNResource_update(t *testing.T) {
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -139,7 +139,7 @@ func TestAccASNResource_removeOptionalFields(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -204,6 +204,7 @@ func TestAccASNResource_externalDeletion(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
 
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -211,7 +212,7 @@ func TestAccASNResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccASNResourceConfig_basic(rirName, rirSlug, asn),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_asn.test", "id"),
+					testutil.CheckStoreID("netbox_asn.test", &createdID),
 					resource.TestCheckResourceAttr("netbox_asn.test", "asn", fmt.Sprintf("%d", asn)),
 				),
 			},
@@ -221,21 +222,11 @@ func TestAccASNResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					// Safe conversion with bounds check
-					if asn < 0 || asn > 4294967295 { // Max ASN value (32-bit)
-						t.Fatalf("ASN value %d out of valid range", asn)
-					}
-					//nolint:gosec // Safe conversion - bounds checked above
-					items, _, err := client.IpamAPI.IpamAsnsList(context.Background()).Asn([]int64{asn}).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find asn for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamAsnsDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamAsnsDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete asn: %v", err)
 					}
-					t.Logf("Successfully externally deleted asn with ID: %d", itemID)
+					t.Logf("Successfully externally deleted asn with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
@@ -345,7 +336,7 @@ func TestAccConsistency_ASN_LiteralNames(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
