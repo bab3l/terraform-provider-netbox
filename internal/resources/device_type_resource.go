@@ -53,6 +53,7 @@ type DeviceTypeResourceModel struct {
 	IsFullDepth            types.Bool    `tfsdk:"is_full_depth"`
 	SubdeviceRole          types.String  `tfsdk:"subdevice_role"`
 	Airflow                types.String  `tfsdk:"airflow"`
+	CoolingMethod          types.String  `tfsdk:"cooling_method"`
 	Weight                 types.Float64 `tfsdk:"weight"`
 	WeightUnit             types.String  `tfsdk:"weight_unit"`
 	Description            types.String  `tfsdk:"description"`
@@ -104,6 +105,7 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
 			},
+			"cooling_method": coolingMethodAttribute("How devices of this type are cooled. New devices get it from their device type.", ""),
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the device (use with weight_unit).",
 				Optional:            true,
@@ -226,6 +228,10 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		deviceTypeRequest.Airflow = *netbox.NewNullableDeviceTypeAirflowValue(&empty)
 	}
 
+	if sendCoolingMethod(data.CoolingMethod, types.StringNull()) {
+		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
+	}
+
 	if !data.Weight.IsNull() && !data.Weight.IsUnknown() {
 		weight := data.Weight.ValueFloat64()
 		deviceTypeRequest.Weight = *netbox.NewNullableFloat64(&weight)
@@ -287,6 +293,7 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, deviceType.HasTags(), deviceType.GetTags(), planTags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -337,6 +344,7 @@ func (r *DeviceTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 	// Store state values for filter-to-owned pattern
 	stateTags := data.Tags
 	stateCustomFields := data.CustomFields
+	stateCoolingMethod := data.CoolingMethod
 
 	// Map response to state
 	r.mapDeviceTypeToState(deviceType, &data)
@@ -348,6 +356,7 @@ func (r *DeviceTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, deviceType.HasTags(), deviceType.GetTags(), stateTags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	coolingMethodManaged.recordRead(ctx, stateCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -445,6 +454,10 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 	// Note: airflow has a NOT NULL constraint in Netbox DB and cannot be explicitly cleared
 
+	if sendCoolingMethod(data.CoolingMethod, state.CoolingMethod) {
+		deviceTypeRequest.CoolingMethod = *netbox.NewNullableDeviceTypeCoolingMethodValue(coolingChoice[netbox.DeviceTypeCoolingMethodValue](data.CoolingMethod))
+	}
+
 	if !data.Weight.IsNull() && !data.Weight.IsUnknown() {
 		weight := data.Weight.ValueFloat64()
 		deviceTypeRequest.Weight = *netbox.NewNullableFloat64(&weight)
@@ -508,6 +521,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, deviceType.HasTags(), deviceType.GetTags(), data.Tags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -614,6 +628,7 @@ func (r *DeviceTypeResource) ImportState(ctx context.Context, req resource.Impor
 		}
 
 		r.mapDeviceTypeToState(deviceType, &data)
+		data.CoolingMethod = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -694,6 +709,8 @@ func (r *DeviceTypeResource) mapDeviceTypeToState(deviceType *netbox.DeviceType,
 	} else if !data.Airflow.IsNull() {
 		data.Airflow = types.StringNull()
 	}
+
+	data.CoolingMethod = coolingChoiceFromAPI(deviceType.CoolingMethod.Get().GetValue())
 
 	// Handle weight
 	if deviceType.HasWeight() && deviceType.Weight.Get() != nil {

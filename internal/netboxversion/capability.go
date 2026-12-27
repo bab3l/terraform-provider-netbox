@@ -88,6 +88,11 @@ var (
 	// mappings.
 	PortMappings = Capability{"front port position mappings", Version{4, 5}}
 
+	// Cooling: NetBox 4.7 added cooling sources, feeds, intakes and outflows, the
+	// templates of the last two, and cooling attributes on devices, racks and
+	// their types.
+	Cooling = Capability{"cooling objects and attributes", Version{4, 7}}
+
 	// RequiredEventRuleAction: NetBox 4.5 rejects an event rule without
 	// action_object_id ("This field cannot be null."). Earlier releases accept
 	// one, although such a rule has nothing to run.

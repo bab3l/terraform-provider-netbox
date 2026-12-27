@@ -101,6 +101,7 @@ func TestCapabilityBoundaries(t *testing.T) {
 		{netboxversion.ConfigContextProfiles, "4.3.7", "4.4.0"},
 		{netboxversion.ConfigContextProfileTags, "4.4.10", "4.5.0"},
 		{netboxversion.DecimalCustomFieldLimits, "4.3.7", "4.4.0"},
+		{netboxversion.Cooling, "4.6.10", "4.7.0"},
 		{netboxversion.PortMappings, "4.4.10", "4.5.0"},
 		{netboxversion.Owners, "4.4.10", "4.5.0"},
 		{netboxversion.V2Tokens, "4.4.10", "4.5.0"},
