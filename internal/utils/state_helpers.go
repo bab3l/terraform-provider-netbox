@@ -135,6 +135,9 @@ func UpdateReferenceAttribute(current types.String, apiName string, apiSlug stri
 	if val == apiIDStr {
 		return current
 	}
+	if id, ok := ParseReferenceID(val); ok && id == apiID {
+		return current // an ID with leading zeros
+	}
 
 	// Case-insensitive name match - preserve the user's casing
 	if apiName != "" && strings.EqualFold(val, apiName) {

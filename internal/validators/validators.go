@@ -188,13 +188,14 @@ func WholeNumber(minimum, maximum int64) validator.String {
 	}
 }
 
-// Decimal returns a validator for a string attribute that holds a decimal
-// number. Read the value with utils.ParseDecimal.
-func Decimal() validator.String {
+// NonNegativeDecimal returns a validator for a string attribute that holds a
+// decimal number of at least 0. Read the value with
+// utils.ParseNonNegativeDecimal.
+func NonNegativeDecimal() validator.String {
 	return numericStringValidator{
-		description: "value must be a decimal number",
+		description: "value must be a decimal number of at least 0",
 		parse: func(s string) error {
-			_, err := utils.ParseDecimal(s)
+			_, err := utils.ParseNonNegativeDecimal(s)
 			return err
 		},
 	}

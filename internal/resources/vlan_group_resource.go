@@ -479,7 +479,7 @@ func (r *VLANGroupResource) mapVLANGroupToState(ctx context.Context, vlanGroup *
 
 	// Scope ID
 	if vlanGroup.HasScopeId() && vlanGroup.ScopeId.Get() != nil {
-		data.ScopeID = types.StringValue(fmt.Sprintf("%d", *vlanGroup.ScopeId.Get()))
+		data.ScopeID = utils.WholeNumberFromAPI(*vlanGroup.ScopeId.Get(), data.ScopeID)
 	} else {
 		data.ScopeID = types.StringNull()
 	}

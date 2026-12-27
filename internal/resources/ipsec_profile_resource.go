@@ -523,10 +523,10 @@ func (r *IPSecProfileResource) mapIPSecProfileToState(ctx context.Context, ipsec
 	}
 
 	// IKE Policy (store ID as string)
-	data.IKEPolicy = types.StringValue(fmt.Sprintf("%d", ipsec.IkePolicy.Id))
+	data.IKEPolicy = utils.WholeNumberFromAPI(ipsec.IkePolicy.Id, data.IKEPolicy)
 
 	// IPSec Policy (store ID as string)
-	data.IPSecPolicy = types.StringValue(fmt.Sprintf("%d", ipsec.IpsecPolicy.Id))
+	data.IPSecPolicy = utils.WholeNumberFromAPI(ipsec.IpsecPolicy.Id, data.IPSecPolicy)
 
 	// Comments
 	if ipsec.Comments != nil && *ipsec.Comments != "" {
