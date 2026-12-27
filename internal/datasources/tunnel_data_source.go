@@ -50,6 +50,7 @@ type TunnelDataSourceModel struct {
 	DisplayName    types.String `tfsdk:"display_name"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *TunnelDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -78,6 +79,7 @@ func (d *TunnelDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"custom_fields":    nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *TunnelDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -276,6 +278,7 @@ func (d *TunnelDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	// Handle custom fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, tunnel.HasCustomFields(), tunnel.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(tunnel.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

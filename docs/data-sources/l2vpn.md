@@ -89,6 +89,8 @@ output "l2vpn_encryption_type" {
 - `export_targets` (Set of String) Set of route target IDs to export.
 - `identifier` (Number) Numeric identifier unique to the parent L2VPN.
 - `import_targets` (Set of String) Set of route target IDs to import.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant.
 - `tenant_id` (String) ID of the tenant.

@@ -43,6 +43,7 @@ type L2VPNDataSourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *L2VPNDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -81,6 +82,7 @@ func (d *L2VPNDataSource) Schema(ctx context.Context, req datasource.SchemaReque
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *L2VPNDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -199,6 +201,7 @@ func (d *L2VPNDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 
 	// Map response to state
 	d.mapResponseToState(ctx, l2vpn, &data, resp)
+	data.OwnerModel = ownerFromAPI(l2vpn.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

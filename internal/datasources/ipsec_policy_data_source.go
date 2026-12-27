@@ -42,6 +42,7 @@ type IPSecPolicyDataSourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -93,6 +94,7 @@ func (d *IPSecPolicyDataSource) Schema(ctx context.Context, req datasource.Schem
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -190,6 +192,7 @@ func (d *IPSecPolicyDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Map the result to state
 	d.mapIPSecPolicyToState(ipsec, &data)
 
+	data.OwnerModel = ownerFromAPI(ipsec.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

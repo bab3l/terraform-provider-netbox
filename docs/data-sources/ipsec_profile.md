@@ -80,6 +80,8 @@ output "profile_priority" {
 - `ike_policy` (String) The name of the IKE policy used by this profile.
 - `ipsec_policy` (String) The name of the IPSec policy used by this profile.
 - `mode` (String) The IPSec mode: Encapsulating Security Payload (ESP) or Authentication Header (AH). Values: `esp`, `ah`.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The tags assigned to this IPSec profile.
 
 <a id="nestedatt--custom_fields"></a>
