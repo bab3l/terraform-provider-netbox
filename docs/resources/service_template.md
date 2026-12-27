@@ -13,10 +13,9 @@ Manages a service template in NetBox. Service templates define reusable service 
 
 ```terraform
 resource "netbox_service_template" "test" {
-  name        = "SSH"
-  protocol    = "tcp"
-  ports       = [22]
-  description = "Standard SSH service template"
+  name          = "SSH"
+  port_mappings = ["tcp/22"]
+  description   = "Standard SSH service template"
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -45,6 +44,12 @@ resource "netbox_service_template" "test" {
   ]
 }
 
+# Several protocols require NetBox 4.7 or later
+resource "netbox_service_template" "dns" {
+  name          = "DNS"
+  port_mappings = ["tcp/53", "udp/53"]
+}
+
 # Optional: seed owned custom fields during import
 import {
   to = netbox_service_template.test
@@ -66,14 +71,15 @@ import {
 ### Required
 
 - `name` (String) The name of the service template (e.g., 'ssh', 'http', 'https').
-- `ports` (List of Number) List of port numbers the service listens on.
 
 ### Optional
 
 - `comments` (String) Additional comments or notes about the service template. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the service template.
-- `protocol` (String) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Defaults to `tcp` if not specified. Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.
+- `port_mappings` (Set of String) The ports the service listens on, each with its protocol (`tcp`, `udp`, `sctp`), for example `["tcp/53", "udp/53"]`. Exactly one of `ports` and `port_mappings` is required. Several protocols require NetBox 4.7 or later.
+- `ports` (List of Number, Deprecated) List of port numbers the service listens on, all with the same `protocol`. Null if `port_mappings` has several protocols. Exactly one of `ports` and `port_mappings` is required.
+- `protocol` (String, Deprecated) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Defaults to `tcp` if not specified with `ports`. Null if `port_mappings` has several protocols. Conflicts with `port_mappings`. Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only

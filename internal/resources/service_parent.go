@@ -33,7 +33,8 @@ func (r *ServiceResource) ConfigValidators(_ context.Context) []resource.ConfigV
 	}
 }
 
-// ModifyPlan plans the parent form that isn't configured from the one that is.
+// ModifyPlan plans the forms of the parent and the ports that aren't configured
+// from those that are.
 func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return // destroy
@@ -58,6 +59,7 @@ func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("parent_object_id"), plan.ParentObjectID)...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("device"), plan.Device)...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("virtual_machine"), plan.VirtualMachine)...)
+	planPortMappings(ctx, r.client, req, resp)
 }
 
 // planServiceParent fills in the parent attributes that aren't configured. The

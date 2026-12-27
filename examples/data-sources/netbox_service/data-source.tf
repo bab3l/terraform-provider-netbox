@@ -22,12 +22,9 @@ output "service_name" {
   value = data.netbox_service.by_id.name
 }
 
-output "service_protocol" {
-  value = data.netbox_service.by_name_and_device.protocol
-}
-
-output "service_ports" {
-  value = data.netbox_service.by_name_and_device.ports
+# The ports with their protocol, for example ["tcp/80", "tcp/443"]
+output "service_port_mappings" {
+  value = data.netbox_service.by_name_and_device.port_mappings
 }
 
 output "service_description" {
