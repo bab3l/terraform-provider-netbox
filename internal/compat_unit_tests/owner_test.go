@@ -16,11 +16,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
+const siteASNAssignment = "netbox_site_asn_assignment"
+
 // partOfAnother are resources that manage one relation of an object that
 // another resource manages.
 var partOfAnother = []string{
 	"netbox_device_primary_ip", "netbox_interface_primary_mac_address", "netbox_vm_interface_primary_mac_address",
-	"netbox_site_asn_assignment", "netbox_virtual_machine_primary_ip",
+	siteASNAssignment, "netbox_virtual_machine_primary_ip",
 }
 
 func providerSchemas(t *testing.T) *tfprotov6.GetProviderSchemaResponse {

@@ -56,7 +56,7 @@ func TestMissingObject(t *testing.T) {
 			}
 
 			id := "1"
-			if typeName == "netbox_site_asn_assignment" {
+			if typeName == siteASNAssignment {
 				id = "1:1"
 			}
 			state := tf.value(tf.schema, nil)
@@ -67,7 +67,7 @@ func TestMissingObject(t *testing.T) {
 				}
 			}
 			read("refresh", tf.encode(tf.schema, state), nil)
-			if typeName == "netbox_site_asn_assignment" {
+			if typeName == siteASNAssignment {
 				return // Its import looks for the site, and reports a missing one.
 			}
 
