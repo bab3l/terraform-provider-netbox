@@ -287,6 +287,7 @@ type optionalAttributesOf struct {
 var tagged = map[string]any{"value": "tagged", "label": "Tagged"}
 
 var optionalAttributes = map[string]optionalAttributesOf{
+	"netbox_available_prefix":         {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_circuit_group_assignment": {omit: []string{"circuit_id"}},
 	"netbox_circuit_termination":      {object: map[string]any{"term_side": "A"}, omit: []string{"site", "provider_network"}},
 	"netbox_cluster":                  {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
@@ -451,18 +452,22 @@ func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttrib
 var (
 	// notImported aren't in the state after an import.
 	notImported = map[string]string{
-		"netbox_fhrp_group.auth_key":      secret,
-		"netbox_ike_policy.preshared_key": secret,
-		"netbox_virtual_machine.site":     "NetBox takes it from the cluster if it isn't set",
-		"netbox_webhook.secret":           secret,
-		"netbox_wireless_lan.auth_psk":    secret,
+		"netbox_available_ip_address.ip_range_id": notStored,
+		"netbox_available_ip_address.prefix_id":   notStored,
+		"netbox_fhrp_group.auth_key":              secret,
+		"netbox_ike_policy.preshared_key":         secret,
+		"netbox_virtual_machine.site":             "NetBox takes it from the cluster if it isn't set",
+		"netbox_webhook.secret":                   secret,
+		"netbox_wireless_lan.auth_psk":            secret,
 	}
 	// changesNotShown don't show in a plan when they change outside Terraform.
 	changesNotShown = map[string]string{
-		"netbox_fhrp_group.auth_key":      secret,
-		"netbox_ike_policy.preshared_key": secret,
-		"netbox_webhook.secret":           secret,
-		"netbox_wireless_lan.auth_psk":    secret,
+		"netbox_available_ip_address.ip_range_id": notStored,
+		"netbox_available_ip_address.prefix_id":   notStored,
+		"netbox_fhrp_group.auth_key":              secret,
+		"netbox_ike_policy.preshared_key":         secret,
+		"netbox_webhook.secret":                   secret,
+		"netbox_wireless_lan.auth_psk":            secret,
 	}
 	// notKept change, or can't be tested, when another attribute is updated and
 	// they aren't configured.
@@ -529,7 +534,8 @@ var (
 )
 
 const (
-	secret = "a secret, which the provider doesn't read back"
+	secret    = "a secret, which the provider doesn't read back"
+	notStored = "NetBox doesn't store where an address was allocated from; an import ID can include it"
 	// The attributes are computed without a default, so Terraform fills in the
 	// value from the state. A default would change objects whose value was set
 	// outside Terraform.
