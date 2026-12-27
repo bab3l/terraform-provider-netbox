@@ -55,7 +55,7 @@ func (r *ConsolePortTemplateResource) Metadata(ctx context.Context, req resource
 // Schema defines the schema for the resource.
 func (r *ConsolePortTemplateResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a console port template in NetBox. Console port templates define the default console ports that will be created on new devices of a specific device type or modules of a module type.",
+		MarkdownDescription: "Manages a console port template in NetBox. Console port templates define the default console ports that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the console port template.",

@@ -164,6 +164,8 @@ Measured on the result:
 
 ### Phase 4: 0.2.x patch releases
 
+**Status (2026-12-27):** 0.2.1 has bug fixes only; see the CHANGELOG. The new resources below follow in later 0.2.x releases.
+
 - **Resources for object types NetBox added in 4.2–4.7:**
   - virtual circuits, VLAN translation, owners, cable bundles, rack groups, VM types
   - cooling objects, module bay types, config context profiles, module type profiles

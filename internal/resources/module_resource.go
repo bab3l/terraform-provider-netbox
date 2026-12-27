@@ -64,7 +64,7 @@ func (r *ModuleResource) Metadata(ctx context.Context, req resource.MetadataRequ
 // Schema defines the schema for the resource.
 func (r *ModuleResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3).",
+		MarkdownDescription: "Manages a module in NetBox. Modules are hardware components installed in module bays within devices. This is the recommended replacement for inventory items (deprecated in NetBox v4.3). NetBox copies the component templates of the module type, such as interfaces and front ports, when it creates the module. If the same configuration manages those templates, name them in the module's `depends_on`. Otherwise NetBox can create the module without them, or fail with a server error.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The unique numeric ID of the module.",

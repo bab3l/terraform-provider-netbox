@@ -2,12 +2,12 @@
 page_title: "netbox_device_bay_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type.
+  Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_device_bay_template (Resource)
 
-Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type.
+Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 ## Example Usage
 
