@@ -13,6 +13,7 @@ import (
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -22,6 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -123,12 +125,14 @@ func (r *PowerFeedResource) Schema(ctx context.Context, req resource.SchemaReque
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(20),
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"max_utilization": schema.Int64Attribute{
 				MarkdownDescription: "Maximum utilization percentage (1-100). Default: 80.",
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(80),
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"mark_connected": schema.BoolAttribute{
 				MarkdownDescription: "Treat as if a cable is connected. Default: false. Removing the attribute keeps the current value.",

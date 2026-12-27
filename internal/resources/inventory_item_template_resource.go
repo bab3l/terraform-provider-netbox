@@ -480,7 +480,7 @@ func (r *InventoryItemTemplateResource) mapToState(result *netbox.InventoryItemT
 	// Map parent (NullableInt64 - just the ID)
 	// Check if the value is set and non-nil (parent: null in JSON means no parent)
 	if parentID, ok := result.GetParentOk(); ok && parentID != nil {
-		data.Parent = types.StringValue(fmt.Sprintf("%d", *parentID))
+		data.Parent = utils.WholeNumberFromAPI(*parentID, data.Parent)
 	} else {
 		data.Parent = types.StringNull()
 	}
@@ -540,7 +540,7 @@ func (r *InventoryItemTemplateResource) mapToState(result *netbox.InventoryItemT
 		componentIDPtr, ok := result.GetComponentIdOk()
 
 		if ok && componentIDPtr != nil {
-			data.ComponentID = types.StringValue(fmt.Sprintf("%d", *componentIDPtr))
+			data.ComponentID = utils.WholeNumberFromAPI(*componentIDPtr, data.ComponentID)
 		} else {
 			data.ComponentID = types.StringNull()
 		}

@@ -15,6 +15,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -131,6 +132,7 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(1000),
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"filter_logic": schema.StringAttribute{
 				MarkdownDescription: "Filter logic for the custom field. Valid values: " + choices.List(netbox.AllowedCustomFieldFilterLogicValueEnumValues) + ".",
@@ -174,6 +176,7 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(100),
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"validation_minimum": schema.NumberAttribute{
 				MarkdownDescription: "Minimum allowed value (for numeric fields). A fractional value requires NetBox 4.4 or later, which accepts up to 4 decimal places.",

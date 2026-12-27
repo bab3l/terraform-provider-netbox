@@ -137,7 +137,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"weight": schema.StringAttribute{
 				MarkdownDescription: "Weight of the rack itself (numeric value).",
 				Optional:            true,
-				Validators:          []validator.String{validators.Decimal()},
+				Validators:          []validator.String{validators.NonNegativeDecimal()},
 			},
 			"max_weight": schema.StringAttribute{
 				MarkdownDescription: "Maximum weight capacity of the rack.",
@@ -972,28 +972,28 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 
 	// Map u_height
 	if uHeight, ok := rack.GetUHeightOk(); ok && uHeight != nil {
-		data.UHeight = types.StringValue(fmt.Sprintf("%d", *uHeight))
+		data.UHeight = utils.WholeNumberFromAPI(*uHeight, data.UHeight)
 	} else {
 		data.UHeight = types.StringNull()
 	}
 
 	// Map starting_unit
 	if startingUnit, ok := rack.GetStartingUnitOk(); ok && startingUnit != nil {
-		data.StartingUnit = types.StringValue(fmt.Sprintf("%d", *startingUnit))
+		data.StartingUnit = utils.WholeNumberFromAPI(*startingUnit, data.StartingUnit)
 	} else {
 		data.StartingUnit = types.StringNull()
 	}
 
 	// Map weight
 	if weight, ok := rack.GetWeightOk(); ok && weight != nil {
-		data.Weight = types.StringValue(fmt.Sprintf("%g", *weight))
+		data.Weight = utils.DecimalFromAPI(*weight, data.Weight)
 	} else {
 		data.Weight = types.StringNull()
 	}
 
 	// Map max_weight
 	if maxWeight, ok := rack.GetMaxWeightOk(); ok && maxWeight != nil {
-		data.MaxWeight = types.StringValue(fmt.Sprintf("%d", *maxWeight))
+		data.MaxWeight = utils.WholeNumberFromAPI(*maxWeight, data.MaxWeight)
 	} else {
 		data.MaxWeight = types.StringNull()
 	}
@@ -1018,14 +1018,14 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 
 	// Map outer_width
 	if outerWidth, ok := rack.GetOuterWidthOk(); ok && outerWidth != nil {
-		data.OuterWidth = types.StringValue(fmt.Sprintf("%d", *outerWidth))
+		data.OuterWidth = utils.WholeNumberFromAPI(*outerWidth, data.OuterWidth)
 	} else {
 		data.OuterWidth = types.StringNull()
 	}
 
 	// Map outer_depth
 	if outerDepth, ok := rack.GetOuterDepthOk(); ok && outerDepth != nil {
-		data.OuterDepth = types.StringValue(fmt.Sprintf("%d", *outerDepth))
+		data.OuterDepth = utils.WholeNumberFromAPI(*outerDepth, data.OuterDepth)
 	} else {
 		data.OuterDepth = types.StringNull()
 	}
@@ -1043,7 +1043,7 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 
 	// Map mounting_depth
 	if mountingDepth, ok := rack.GetMountingDepthOk(); ok && mountingDepth != nil {
-		data.MountingDepth = types.StringValue(fmt.Sprintf("%d", *mountingDepth))
+		data.MountingDepth = utils.WholeNumberFromAPI(*mountingDepth, data.MountingDepth)
 	} else {
 		data.MountingDepth = types.StringNull()
 	}

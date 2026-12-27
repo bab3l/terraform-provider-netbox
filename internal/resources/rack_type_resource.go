@@ -13,11 +13,14 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -92,11 +95,13 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 				MarkdownDescription: "Height in rack units (U). Default is 42. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"starting_unit": schema.Int64Attribute{
 				MarkdownDescription: "Starting unit number for the rack. Default is 1. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"desc_units": schema.BoolAttribute{
 				MarkdownDescription: "Whether units are numbered top-to-bottom (descending). Default is false. Removing the attribute keeps the current value.",
@@ -106,10 +111,12 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 			"outer_width": schema.Int64Attribute{
 				MarkdownDescription: "Outer dimension of rack (width) in millimeters or inches.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"outer_depth": schema.Int64Attribute{
 				MarkdownDescription: "Outer dimension of rack (depth) in millimeters or inches.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"outer_unit": schema.StringAttribute{
 				MarkdownDescription: "Unit for outer dimensions. Valid values: " + choices.List(netbox.AllowedRackTypeOuterUnitValueEnumValues) + ".",
@@ -118,10 +125,12 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the rack.",
 				Optional:            true,
+				Validators:          []validator.Float64{float64validator.AtLeast(0)},
 			},
 			"max_weight": schema.Int64Attribute{
 				MarkdownDescription: "Maximum load capacity for the rack.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"weight_unit": schema.StringAttribute{
 				MarkdownDescription: "Unit for weight. Valid values: " + choices.List(netbox.AllowedRackTypeWeightUnitValueEnumValues) + ".",
@@ -130,6 +139,7 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 			"mounting_depth": schema.Int64Attribute{
 				MarkdownDescription: "Maximum depth of a mounted device, in millimeters. For four-post racks, this is the distance between the front and rear rails.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 		},
 	}

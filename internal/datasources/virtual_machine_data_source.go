@@ -76,7 +76,7 @@ func (d *VirtualMachineDataSource) Schema(ctx context.Context, req datasource.Sc
 			"serial":             nbschema.DSComputedStringAttribute("The serial number assigned to this virtual machine."),
 			"vcpus":              nbschema.DSComputedFloat64Attribute("The number of virtual CPUs allocated to this virtual machine."),
 			"memory":             nbschema.DSComputedInt64Attribute("The amount of memory (in MB) allocated to this virtual machine."),
-			"disk":               nbschema.DSComputedInt64Attribute("The total disk space (in GB) allocated to this virtual machine."),
+			"disk":               nbschema.DSComputedInt64Attribute("The total disk space (in MB) allocated to this virtual machine."),
 			"description":        nbschema.DSComputedStringAttribute("Detailed description of the virtual machine."),
 			"comments":           nbschema.DSComputedStringAttribute("Additional comments or notes about the virtual machine."),
 			"config_template":    nbschema.DSComputedStringAttribute("The config template assigned to this virtual machine."),

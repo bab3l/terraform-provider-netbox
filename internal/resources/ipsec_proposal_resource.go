@@ -12,6 +12,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -100,6 +101,7 @@ func (r *IPSecProposalResource) Schema(ctx context.Context, req resource.SchemaR
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
+				Validators: []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"sa_lifetime_data": schema.Int64Attribute{
 				MarkdownDescription: "Security association lifetime in kilobytes. Optional.",
@@ -107,6 +109,7 @@ func (r *IPSecProposalResource) Schema(ctx context.Context, req resource.SchemaR
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
+				Validators: []validator.Int64{int64validator.AtLeast(0)},
 			},
 		},
 	}
