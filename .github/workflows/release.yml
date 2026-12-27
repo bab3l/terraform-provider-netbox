@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - 'v*'
+  # Build the release of an existing tag again with this branch's workflow, for
+  # example when the build failed. The tag stays where it is.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag without a release, e.g. v0.2.0
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -16,6 +24,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -39,7 +48,7 @@ jobs:
         # maintenance releases tagged on release/* branches must not. Read by
         # release.make_latest in .goreleaser.yml.
         run: |
-          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          if git merge-base --is-ancestor HEAD origin/main; then
             echo "MAKE_LATEST=true" >> "$GITHUB_ENV"
           else
             echo "MAKE_LATEST=false" >> "$GITHUB_ENV"
@@ -50,7 +59,10 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean
+          # Compiling go-netbox takes about 6 GB for each platform. The default,
+          # one build per CPU (4), can run the 16 GB runner out of memory.
+          args: release --clean --parallelism 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+          GORELEASER_CURRENT_TAG: ${{ inputs.tag || github.ref_name }}
