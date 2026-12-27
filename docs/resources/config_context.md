@@ -146,6 +146,7 @@ import {
 - `is_active` (Boolean) Whether this config context is active. Defaults to `true`.
 - `locations` (Set of Number) Set of location IDs to assign this config context to.
 - `platforms` (Set of Number) Set of platform IDs to assign this config context to.
+- `profile` (String) The config context profile (`netbox_config_context_profile`), by ID or name. NetBox checks `data` against its JSON schema. Removing the attribute removes the profile if Terraform assigned it, and keeps one that was assigned outside Terraform or was imported. Requires NetBox 4.4 or later.
 - `regions` (Set of Number) Set of region IDs to assign this config context to.
 - `roles` (Set of Number) Set of device role IDs to assign this config context to.
 - `site_groups` (Set of Number) Set of site group IDs to assign this config context to.

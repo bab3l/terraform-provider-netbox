@@ -56,6 +56,8 @@ type ModuleTypeResourceModel struct {
 	PartNumber     types.String  `tfsdk:"part_number"`
 	ModuleBayTypes types.Set     `tfsdk:"module_bay_types"`
 	Airflow        types.String  `tfsdk:"airflow"`
+	Profile        types.String  `tfsdk:"profile"`
+	Attributes     types.String  `tfsdk:"attributes"`
 	Weight         types.Float64 `tfsdk:"weight"`
 	WeightUnit     types.String  `tfsdk:"weight_unit"`
 	Description    types.String  `tfsdk:"description"`
@@ -91,6 +93,8 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				MarkdownDescription: "Discrete part number (optional).",
 				Optional:            true,
 			},
+			"profile":    moduleTypeProfile.attribute("The module type profile (`netbox_module_type_profile`), by ID or name, that defines the `attributes` of this module type."),
+			"attributes": moduleTypeAttributesAttribute(),
 			"airflow": schema.StringAttribute{
 				MarkdownDescription: "Airflow direction. Valid values: " + choices.ExtensibleList(netbox.AllowedModuleTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
@@ -122,6 +126,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *ModuleTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	moduleTypeBayTypes.requireRelease(ctx, r.client, req, resp)
+	planModuleTypeProfile(ctx, r.client, req, resp)
 }
 
 func (r *ModuleTypeResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -181,6 +186,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
+	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &ModuleTypeResourceModel{}, &resp.Diagnostics)
 
 	// Apply common fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
@@ -223,6 +229,8 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		"model": data.Model.ValueString(),
 	})
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -262,8 +270,11 @@ func (r *ModuleTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	// Map response to model
 	prior := data.ModuleBayTypes
+	priorProfile, priorAttributes := data.Profile, data.Attributes
 	r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
 	moduleTypeBayTypes.recordRead(ctx, prior, data.ModuleBayTypes, resp.Private, &resp.Diagnostics)
+	moduleTypeProfile.recordRead(ctx, priorProfile, data.Profile, resp.Private, &resp.Diagnostics)
+	moduleTypeAttributes.recordRead(ctx, priorAttributes, data.Attributes, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -332,6 +343,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
+	writeModuleTypeProfile(ctx, r.client, apiReq, &data, &state, &resp.Diagnostics)
 
 	// Set common fields with merge-aware custom fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
@@ -345,6 +357,10 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	tflog.Debug(ctx, "Updating module type", map[string]interface{}{
 		"id": typeID,
 	})
+	undoReset := resetModuleTypeAttributes(ctx, r.client, typeID, &data, &state, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	response, httpResp, err := r.client.DcimAPI.DcimModuleTypesUpdate(ctx, typeID).WritableModuleTypeRequest(*apiReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -352,6 +368,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 			"Error updating module type",
 			utils.FormatAPIError(fmt.Sprintf("update module type ID %d", typeID), err, httpResp),
 		)
+		undoReset()
 		return
 	}
 	if !utils.ValidateStatusCode(&resp.Diagnostics, "update module type", httpResp, http.StatusOK) {
@@ -368,6 +385,8 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	moduleTypeProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	moduleTypeAttributes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -450,7 +469,8 @@ func (r *ModuleTypeResource) ImportState(ctx context.Context, req resource.Impor
 		}
 
 		r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
-		data.ModuleBayTypes = types.SetNull(types.Int64Type) // Read adds it, and records that Terraform didn't set it.
+		data.ModuleBayTypes = types.SetNull(types.Int64Type)                   // Read adds it, and records that Terraform didn't set it.
+		data.Profile, data.Attributes = types.StringNull(), types.StringNull() // Read adds them, and records that Terraform didn't set them.
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, response.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -532,6 +552,7 @@ func (r *ModuleTypeResource) mapResponseToModel(ctx context.Context, moduleType 
 	}
 
 	data.ModuleBayTypes = idsFromAPI(moduleType.GetModuleBayTypes(), data.ModuleBayTypes)
+	readModuleTypeProfile(moduleType, data, diags)
 
 	// Populate tags - filter to only those managed in config
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, moduleType.HasTags(), moduleType.GetTags(), data.Tags)
