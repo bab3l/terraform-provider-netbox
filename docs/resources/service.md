@@ -45,8 +45,7 @@ resource "netbox_device" "test" {
 
 resource "netbox_service" "test" {
   name               = "SSH"
-  protocol           = "tcp"
-  ports              = [22]
+  port_mappings      = ["tcp/22"]
   parent_object_type = "dcim.device"
   parent_object_id   = netbox_device.test.id
   description        = "SSH service for remote administration"
@@ -91,10 +90,17 @@ resource "netbox_fhrp_group" "test" {
 
 resource "netbox_service" "fhrp" {
   name               = "HTTPS"
-  protocol           = "tcp"
-  ports              = [443]
+  port_mappings      = ["tcp/443"]
   parent_object_type = "ipam.fhrpgroup"
   parent_object_id   = netbox_fhrp_group.test.id
+}
+
+# A service with several protocols (requires NetBox 4.7 or later)
+resource "netbox_service" "dns" {
+  name               = "DNS"
+  port_mappings      = ["tcp/53", "udp/53"]
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
 }
 
 # Optional: seed owned custom fields during import
@@ -118,8 +124,6 @@ import {
 ### Required
 
 - `name` (String) The name of the service (e.g., 'ssh', 'http', 'https').
-- `ports` (List of Number) List of port numbers the service listens on.
-- `protocol` (String) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`.
 
 ### Optional
 
@@ -130,6 +134,9 @@ import {
 - `ipaddresses` (List of Number) List of IP address IDs associated with this service.
 - `parent_object_id` (Number) The ID of the object this service belongs to. Must be set together with `parent_object_type`.
 - `parent_object_type` (String) The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Must be set together with `parent_object_id`. Mutually exclusive with `device` and `virtual_machine`.
+- `port_mappings` (Set of String) The ports the service listens on, each with its protocol (`tcp`, `udp`, `sctp`), for example `["tcp/53", "udp/53"]`. Exactly one of `ports` and `port_mappings` is required. Several protocols require NetBox 4.7 or later.
+- `ports` (List of Number, Deprecated) List of port numbers the service listens on, all with the same `protocol`. Null if `port_mappings` has several protocols. Exactly one of `ports` and `port_mappings` is required.
+- `protocol` (String, Deprecated) The protocol used by the service. Valid values: `tcp`, `udp`, `sctp`. Required with `ports`. Null if `port_mappings` has several protocols. Conflicts with `port_mappings`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `virtual_machine` (String, Deprecated) The virtual machine this service runs on (ID or name). Null if the parent isn't a virtual machine. Mutually exclusive with `device` and `parent_object_type`.
 

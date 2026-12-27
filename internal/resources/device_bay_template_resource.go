@@ -56,7 +56,7 @@ func (r *DeviceBayTemplateResource) Metadata(ctx context.Context, req resource.M
 // Schema defines the schema for the resource.
 func (r *DeviceBayTemplateResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type.",
+		MarkdownDescription: "Manages a Device Bay Template in Netbox. Device bay templates define device bays that will be created on devices of the associated device type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The unique identifier of the device bay template.",

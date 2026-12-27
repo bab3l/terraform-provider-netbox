@@ -2,12 +2,12 @@
 page_title: "netbox_interface_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages an interface template in NetBox. Interface templates define the default interfaces that will be created on new devices of a specific device type or modules of a module type.
+  Manages an interface template in NetBox. Interface templates define the default interfaces that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_interface_template (Resource)
 
-Manages an interface template in NetBox. Interface templates define the default interfaces that will be created on new devices of a specific device type or modules of a module type.
+Manages an interface template in NetBox. Interface templates define the default interfaces that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 ## Example Usage
 

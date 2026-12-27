@@ -2,12 +2,12 @@
 page_title: "netbox_module_bay_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a module bay template in NetBox. Module bay templates define module bay configurations for device types or module types.
+  Manages a module bay template in NetBox. Module bay templates define module bay configurations for device types or module types. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_module_bay_template (Resource)
 
-Manages a module bay template in NetBox. Module bay templates define module bay configurations for device types or module types.
+Manages a module bay template in NetBox. Module bay templates define module bay configurations for device types or module types. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 ## Example Usage
 

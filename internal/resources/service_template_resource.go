@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -30,6 +31,7 @@ var (
 	_ resource.ResourceWithConfigure   = &ServiceTemplateResource{}
 	_ resource.ResourceWithImportState = &ServiceTemplateResource{}
 	_ resource.ResourceWithIdentity    = &ServiceTemplateResource{}
+	_ resource.ResourceWithModifyPlan  = &ServiceTemplateResource{}
 )
 
 // NewServiceTemplateResource returns a new resource implementing the service template resource.
@@ -44,12 +46,22 @@ type ServiceTemplateResource struct {
 
 var serviceTemplateProtocolManaged = managedAttribute{name: "protocol", reset: types.StringValue("tcp")}
 
+// recordProtocolApplied records whether Terraform set the protocol, which it
+// also does with port_mappings.
+func recordProtocolApplied(ctx context.Context, config tfsdk.Config, private privateState, diags *diag.Diagnostics) {
+	var configured PortMappingsModel
+	configured.get(ctx, config.GetAttribute, diags)
+	if !diags.HasError() {
+		serviceTemplateProtocolManaged.set(ctx, private, !configured.Protocol.IsNull() || !configured.PortMappings.IsNull(), diags)
+	}
+}
+
 // ServiceTemplateResourceModel describes the resource data model.
 type ServiceTemplateResourceModel struct {
+	PortMappingsModel // protocol, ports, port_mappings
+
 	ID           types.String `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
-	Protocol     types.String `tfsdk:"protocol"`
-	Ports        types.List   `tfsdk:"ports"`
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
@@ -77,24 +89,18 @@ func (r *ServiceTemplateResource) Schema(ctx context.Context, req resource.Schem
 				MarkdownDescription: "The name of the service template (e.g., 'ssh', 'http', 'https').",
 				Required:            true,
 			},
-			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified. " +
-					"Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. " +
-					"One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.",
-				Optional:      true,
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{serviceTemplateProtocolManaged.planModifier()},
-				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedServiceTemplateProtocolValueEnumValues),
-				},
-			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: "List of port numbers the service listens on.",
-				Required:            true,
-				ElementType:         types.Int64Type,
-			},
 		},
 	}
+
+	maps.Copy(resp.Schema.Attributes, portMappingAttributes(schema.StringAttribute{
+		MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified with `ports`. Null if `port_mappings` has several protocols. Conflicts with `port_mappings`. " +
+			"Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. " +
+			"One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.",
+		PlanModifiers: []planmodifier.String{serviceTemplateProtocolManaged.planModifier()},
+		Validators: []validator.String{
+			choices.OneOf(netbox.AllowedServiceTemplateProtocolValueEnumValues),
+		},
+	}))
 
 	// Add description and comments attributes
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("service template"))
@@ -124,6 +130,11 @@ func (r *ServiceTemplateResource) Configure(ctx context.Context, req resource.Co
 	r.client = client
 }
 
+// ModifyPlan plans the form of the ports that isn't configured.
+func (r *ServiceTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	planPortMappings(ctx, r.client, req, resp)
+}
+
 // Create creates a new service template.
 func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data ServiceTemplateResourceModel
@@ -132,33 +143,13 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	// Convert ports to int32 slice
-	var ports []int32
-	if !data.Ports.IsNull() && !data.Ports.IsUnknown() {
-		var portValues []int64
-		diags := data.Ports.ElementsAs(ctx, &portValues, false)
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		for _, p := range portValues {
-			p32, err := utils.SafeInt32(p)
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid port number", fmt.Sprintf("Port number overflow: %s", err))
-				return
-			}
-			ports = append(ports, p32)
-		}
-	}
-
-	// Build the API request - NetBox before 4.7 requires protocol and ports
-	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
-	if !data.Protocol.IsNull() && !data.Protocol.IsUnknown() {
-		protocol = netbox.ServiceTemplateProtocolValue(data.Protocol.ValueString())
-	}
 	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(data.Name.ValueString())
-	serviceTemplateRequest.SetProtocol(protocol)
-	serviceTemplateRequest.SetPorts(ports)
+	data.apply(r.client, serviceTemplateRequest, func(protocol string) {
+		serviceTemplateRequest.SetProtocol(netbox.ServiceTemplateProtocolValue(protocol))
+	}, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	// Store plan values before mapping for filter-to-owned pattern
 	planTags := data.Tags
@@ -179,8 +170,7 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 	tflog.Debug(ctx, "Creating service template", map[string]interface{}{
-		"name":  data.Name.ValueString(),
-		"ports": ports,
+		"name": data.Name.ValueString(),
 	})
 
 	// Call the API
@@ -211,7 +201,7 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 	tflog.Debug(ctx, "Created service template", map[string]interface{}{
 		"id": serviceTemplate.GetId(),
 	})
-	serviceTemplateProtocolManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	recordProtocolApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -300,33 +290,13 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	// Convert ports to int32 slice
-	var ports []int32
-	if !plan.Ports.IsNull() && !plan.Ports.IsUnknown() {
-		var portValues []int64
-		diags := plan.Ports.ElementsAs(ctx, &portValues, false)
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		for _, p := range portValues {
-			p32, err := utils.SafeInt32(p)
-			if err != nil {
-				resp.Diagnostics.AddError("Invalid port number", fmt.Sprintf("Port number overflow: %s", err))
-				return
-			}
-			ports = append(ports, p32)
-		}
-	}
-
-	// Build the API request - NetBox before 4.7 requires protocol and ports
-	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
-	if utils.IsSet(plan.Protocol) {
-		protocol = netbox.ServiceTemplateProtocolValue(plan.Protocol.ValueString())
-	}
 	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(plan.Name.ValueString())
-	serviceTemplateRequest.SetProtocol(protocol)
-	serviceTemplateRequest.SetPorts(ports)
+	plan.apply(r.client, serviceTemplateRequest, func(protocol string) {
+		serviceTemplateRequest.SetProtocol(netbox.ServiceTemplateProtocolValue(protocol))
+	}, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	// Apply description and comments
 	utils.ApplyDescriptiveFields(serviceTemplateRequest, plan.Description, plan.Comments)
@@ -384,7 +354,7 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 	tflog.Debug(ctx, "Updated service template", map[string]interface{}{
 		"id": serviceTemplate.GetId(),
 	})
-	serviceTemplateProtocolManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	recordProtocolApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -509,25 +479,7 @@ func (r *ServiceTemplateResource) mapResponseToState(ctx context.Context, servic
 	data.ID = types.StringValue(fmt.Sprintf("%d", serviceTemplate.GetId()))
 	data.Name = types.StringValue(serviceTemplate.GetName())
 
-	// Handle protocol
-	if protocol := serviceTemplate.Protocol.Get(); protocol != nil {
-		data.Protocol = types.StringValue(string(protocol.GetValue()))
-	} else {
-		data.Protocol = types.StringNull()
-	}
-
-	// Handle ports
-	if serviceTemplate.Ports != nil {
-		var ports []int64
-		for _, p := range serviceTemplate.Ports {
-			ports = append(ports, int64(p))
-		}
-		portsList, d := types.ListValueFrom(ctx, types.Int64Type, ports)
-		diags.Append(d...)
-		data.Ports = portsList
-	} else {
-		data.Ports = types.ListNull(types.Int64Type)
-	}
+	data.refresh(utils.ServicePortsFromAPI(serviceTemplate.PortMappings, string(serviceTemplate.Protocol.Get().GetValue()), serviceTemplate.Ports))
 
 	// Handle description
 	if serviceTemplate.HasDescription() && serviceTemplate.GetDescription() != "" {
