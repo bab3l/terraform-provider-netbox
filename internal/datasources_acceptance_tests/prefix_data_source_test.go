@@ -13,9 +13,6 @@ func TestAccPrefixDataSource_basic(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -37,9 +34,6 @@ func TestAccPrefixDataSource_byID(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -60,9 +54,6 @@ func TestAccPrefixDataSource_IDPreservation(t *testing.T) {
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

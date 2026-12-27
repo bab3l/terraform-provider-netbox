@@ -154,7 +154,7 @@ func TestAccSiteDataSource_asns(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(slug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

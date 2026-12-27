@@ -13,9 +13,6 @@ func TestAccIPAddressDataSource_basic(t *testing.T) {
 
 	ipAddress := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -36,9 +33,6 @@ func TestAccIPAddressDataSource_IDPreservation(t *testing.T) {
 	t.Parallel()
 
 	ipAddress := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -74,9 +68,6 @@ func TestAccIPAddressDataSource_byID(t *testing.T) {
 	t.Parallel()
 
 	ipAddress := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ipAddress)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

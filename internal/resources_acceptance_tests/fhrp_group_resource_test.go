@@ -18,9 +18,6 @@ func TestAccFHRPGroupResource_basic(t *testing.T) {
 	protocol := fhrpGroupProtocolVRRP2
 	groupID := testutil.RandomFHRPGroupID()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -50,9 +47,6 @@ func TestAccFHRPGroupResource_full(t *testing.T) {
 	description := testutil.RandomName("description")
 	authType := "plaintext"
 	authKey := "secretkey123"
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -84,9 +78,6 @@ func TestAccFHRPGroupResource_update(t *testing.T) {
 	protocol := fhrpGroupProtocol
 	groupID := testutil.RandomFHRPGroupID()
 	updatedName := testutil.RandomName("tf-test-fhrp-updated")
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -128,9 +119,7 @@ func TestAccFHRPGroupResource_externalDeletion(t *testing.T) {
 	protocol := fhrpGroupProtocol
 	groupID := testutil.RandomFHRPGroupID()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
-
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -138,7 +127,7 @@ func TestAccFHRPGroupResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccFHRPGroupResourceConfig_basic(protocol, groupID),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_fhrp_group.test", "id"),
+					testutil.CheckStoreID("netbox_fhrp_group.test", &createdID),
 					resource.TestCheckResourceAttr("netbox_fhrp_group.test", "protocol", protocol),
 					resource.TestCheckResourceAttr("netbox_fhrp_group.test", "group_id", fmt.Sprintf("%d", groupID)),
 				),
@@ -149,16 +138,11 @@ func TestAccFHRPGroupResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					items, _, err := client.IpamAPI.IpamFhrpGroupsList(context.Background()).Protocol([]string{protocol}).GroupId([]int32{groupID}).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find fhrp_group for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamFhrpGroupsDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamFhrpGroupsDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete fhrp_group: %v", err)
 					}
-					t.Logf("Successfully externally deleted fhrp_group with ID: %d", itemID)
+					t.Logf("Successfully externally deleted fhrp_group with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
@@ -172,9 +156,6 @@ func TestAccFHRPGroupResource_import(t *testing.T) {
 
 	protocol := "vrrp2"
 	groupID := testutil.RandomFHRPGroupID()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -214,7 +195,6 @@ func TestAccFHRPGroupResource_tagLifecycle(t *testing.T) {
 	tag3Slug := testutil.RandomSlug("tag3")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 	cleanup.RegisterTagCleanup(tag3Slug)
@@ -247,7 +227,6 @@ func TestAccFHRPGroupResource_tagOrderInvariance(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 
@@ -357,9 +336,6 @@ func TestAccConsistency_FHRPGroup_LiteralNames(t *testing.T) {
 	name := testutil.RandomName("tf-test-fhrp-group-lit")
 	description := testutil.RandomName("description")
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -405,9 +381,6 @@ func TestAccFHRPGroupResource_removeOptionalFields(t *testing.T) {
 	name := testutil.RandomName("tf-test-fhrp-opt")
 	authType := "md5"
 	authKey := "secret123"
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

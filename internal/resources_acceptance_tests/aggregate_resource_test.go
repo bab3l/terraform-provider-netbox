@@ -352,8 +352,9 @@ func TestAccAggregateResource_externalDeletion(t *testing.T) {
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterAggregateCleanup(prefix)
+	cleanup.RegisterAggregateCleanup(prefix, rirSlug)
 
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -362,7 +363,7 @@ func TestAccAggregateResource_externalDeletion(t *testing.T) {
 				Config: testAccAggregateResourceConfig_basic(rirName, rirSlug, prefix),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netbox_aggregate.test", "prefix", prefix),
-					resource.TestCheckResourceAttrSet("netbox_aggregate.test", "id"),
+					testutil.CheckStoreID("netbox_aggregate.test", &createdID),
 				),
 			},
 			{
@@ -371,16 +372,11 @@ func TestAccAggregateResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					items, _, err := client.IpamAPI.IpamAggregatesList(context.Background()).Prefix(prefix).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find aggregate for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamAggregatesDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamAggregatesDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete aggregate: %v", err)
 					}
-					t.Logf("Successfully externally deleted aggregate with ID: %d", itemID)
+					t.Logf("Successfully externally deleted aggregate with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,

@@ -16,7 +16,7 @@ func TestAccVLANResource_basic(t *testing.T) {
 	vid := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -43,7 +43,7 @@ func TestAccVLANResource_full(t *testing.T) {
 	description := "Test VLAN with all fields"
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -73,7 +73,7 @@ func TestAccVLANResource_withGroup(t *testing.T) {
 	groupSlug := testutil.GenerateSlug("tf-test-vlangrp")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 	cleanup.RegisterVLANGroupCleanup(groupSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -105,7 +105,7 @@ func TestAccVLANResource_update(t *testing.T) {
 	vid := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -147,7 +147,7 @@ func TestAccVLANResource_import(t *testing.T) {
 	roleSlug := testutil.RandomSlug("role")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterVLANGroupCleanup(groupSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
@@ -192,7 +192,7 @@ func TestAccVLANResource_IDPreservation(t *testing.T) {
 	vid := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -338,7 +338,7 @@ func TestAccVLANResource_optionalRoleNoUpdate(t *testing.T) {
 	description2 := "Updated description"
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -397,7 +397,7 @@ func TestAccConsistency_VLAN_LiteralNames(t *testing.T) {
 	description := testutil.RandomName("description")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -440,7 +440,7 @@ func TestAccVLANResource_externalDeletion(t *testing.T) {
 	vid := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(name)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -490,7 +490,7 @@ func TestAccVlanResource_StatusOptionalField(t *testing.T) {
 	vid := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(vlanName)
 
 	testutil.RunOptionalComputedFieldTestSuite(t, testutil.OptionalComputedFieldTestConfig{
 		ResourceName:   "netbox_vlan",
@@ -549,7 +549,7 @@ func TestAccVLANResource_removeOptionalFields(t *testing.T) {
 	roleSlug := testutil.RandomSlug("test-role-vlan")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterVLANGroupCleanup(groupSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)

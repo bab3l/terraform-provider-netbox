@@ -586,6 +586,7 @@ func TestAccModuleResource_externalDeletion(t *testing.T) {
 	cleanup.RegisterDeviceRoleCleanup(roleSlug)
 	cleanup.RegisterDeviceCleanup(deviceName)
 
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -593,7 +594,7 @@ func TestAccModuleResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccModuleResourceConfig_basic(siteName, siteSlug, mfgName, mfgSlug, dtModel, dtSlug, roleName, roleSlug, deviceName, bayName, mtModel),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_module.test", "id"),
+					testutil.CheckStoreID("netbox_module.test", &createdID),
 				),
 			},
 			{
@@ -603,32 +604,11 @@ func TestAccModuleResource_externalDeletion(t *testing.T) {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
 
-					// List modules to find the one we created
-					items, _, err := client.DcimAPI.DcimModulesList(context.Background()).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find module for external deletion: %v", err)
-					}
-
-					// Find the module by checking if it belongs to our test device
-					var moduleID int64
-					found := false
-					for _, module := range items.Results {
-						if module.Device.Name.IsSet() && *module.Device.Name.Get() == deviceName {
-							moduleID = module.Id
-							found = true
-							break
-						}
-					}
-
-					if !found {
-						t.Fatalf("Module not found for device %s", deviceName)
-					}
-
-					_, err = client.DcimAPI.DcimModulesDestroy(context.Background(), moduleID).Execute()
+					_, err = client.DcimAPI.DcimModulesDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete module: %v", err)
 					}
-					t.Logf("Successfully externally deleted module with ID: %d", moduleID)
+					t.Logf("Successfully externally deleted module with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,

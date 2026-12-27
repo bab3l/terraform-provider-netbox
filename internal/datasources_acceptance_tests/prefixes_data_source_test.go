@@ -13,9 +13,6 @@ func TestAccPrefixesDataSource_byPrefixFilter(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -45,7 +42,6 @@ func TestAccPrefixesDataSource_byTagFilter(t *testing.T) {
 	tagSlug := testutil.RandomSlug("tf-test-tag-prefix-q")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterTagCleanup(tagSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -76,9 +72,6 @@ func TestAccPrefixesDataSource_byPrefixAndStatusFilters(t *testing.T) {
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

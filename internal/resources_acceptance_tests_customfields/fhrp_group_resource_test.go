@@ -21,9 +21,6 @@ func TestAccFHRPGroupResource_CustomFieldsPreservation(t *testing.T) {
 	cfText := testutil.RandomCustomFieldName("tf_text_preserve")
 	cfInteger := testutil.RandomCustomFieldName("tf_int_preserve")
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", 1)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
