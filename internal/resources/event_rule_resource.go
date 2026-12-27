@@ -44,7 +44,7 @@ func NewEventRuleResource() resource.Resource {
 
 // EventRuleResource defines the resource implementation.
 type EventRuleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // EventRuleResourceModel describes the resource data model.
@@ -61,6 +61,7 @@ type EventRuleResourceModel struct {
 	Description      types.String `tfsdk:"description"`
 	Tags             types.Set    `tfsdk:"tags"`
 	CustomFields     types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -139,6 +140,7 @@ func (r *EventRuleResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -168,6 +170,7 @@ func (r *EventRuleResource) Configure(ctx context.Context, req resource.Configur
 // requires one. It leaves an unchanged event rule alone: a rule created without
 // an action object before NetBox was upgraded to 4.5 still plans no changes.
 func (r *EventRuleResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	if req.Plan.Raw.IsNull() || req.Plan.Raw.Equal(req.State.Raw) {
 		return
 	}
@@ -263,6 +266,7 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 	// Apply tags and custom fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, request, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, request, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -292,6 +296,7 @@ func (r *EventRuleResource) Create(ctx context.Context, req resource.CreateReque
 	tflog.Debug(ctx, "Created event rule", map[string]interface{}{
 		"id": data.ID.ValueString(),
 	})
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -349,6 +354,7 @@ func (r *EventRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -430,6 +436,7 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 		utils.ApplyTagsFromSlugs(ctx, r.client, request, state.Tags, &resp.Diagnostics)
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, request, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -463,6 +470,7 @@ func (r *EventRuleResource) Update(ctx context.Context, req resource.UpdateReque
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, result.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	plan.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

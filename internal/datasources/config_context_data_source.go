@@ -49,6 +49,7 @@ type ConfigContextDataSourceModel struct {
 	TenantGroups  types.Set    `tfsdk:"tenant_groups"`
 	Tenants       types.Set    `tfsdk:"tenants"`
 	Tags          types.Set    `tfsdk:"tags"`
+	OwnerModel
 }
 
 func (d *ConfigContextDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -154,6 +155,7 @@ func (d *ConfigContextDataSource) Schema(ctx context.Context, req datasource.Sch
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *ConfigContextDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -245,6 +247,7 @@ func (d *ConfigContextDataSource) Read(ctx context.Context, req datasource.ReadR
 
 	// Map response to state
 	mapConfigContextDataSourceResponse(ctx, result, &data)
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

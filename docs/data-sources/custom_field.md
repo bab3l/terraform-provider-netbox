@@ -72,6 +72,8 @@ output "custom_field_note" {
 - `is_cloneable` (Boolean) Replicate this value when cloning objects.
 - `label` (String) Name of the field as displayed to users.
 - `object_types` (Set of String) The object types this custom field applies to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `related_object_type` (String) The related object type for object and multiobject custom fields.
 - `required` (Boolean) If true, this field is required when creating new objects or editing an existing object.
 - `search_weight` (Number) Weighting for search.

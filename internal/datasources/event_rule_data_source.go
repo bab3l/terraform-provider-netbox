@@ -51,6 +51,7 @@ type EventRuleDataSourceModel struct {
 	CustomFields     types.Set    `tfsdk:"custom_fields"`
 	Created          types.String `tfsdk:"created"`
 	LastUpdated      types.String `tfsdk:"last_updated"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -123,6 +124,7 @@ func (d *EventRuleDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -187,6 +189,7 @@ func (d *EventRuleDataSource) Read(ctx context.Context, req datasource.ReadReque
 		return
 	}
 
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

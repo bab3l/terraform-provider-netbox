@@ -65,4 +65,6 @@ output "config_template_note" {
 - `data_source` (Number) The ID of the data source the template is synced from.
 - `description` (String) A description of the config template.
 - `display_name` (String) The display name of the config template.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `template_code` (String) Jinja2 template code.

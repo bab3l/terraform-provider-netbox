@@ -36,7 +36,7 @@ func NewExportTemplateResource() resource.Resource {
 
 // ExportTemplateResource defines the resource implementation.
 type ExportTemplateResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ExportTemplateResourceModel describes the resource data model.
@@ -49,6 +49,7 @@ type ExportTemplateResourceModel struct {
 	MimeType      types.String `tfsdk:"mime_type"`
 	FileExtension types.String `tfsdk:"file_extension"`
 	AsAttachment  types.Bool   `tfsdk:"as_attachment"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -73,7 +74,8 @@ func (r *ExportTemplateResource) Schema(ctx context.Context, req resource.Schema
 				Required:            true,
 				ElementType:         types.StringType,
 			},
-			"name": nbschema.NameAttribute("export template", 100),
+			"name":  nbschema.NameAttribute("export template", 100),
+			"owner": ownerAttribute(),
 			"template_code": schema.StringAttribute{
 				MarkdownDescription: "Jinja2 template code. The list of objects being exported is passed as a context variable named `queryset`.",
 				Required:            true,
@@ -168,6 +170,10 @@ func (r *ExportTemplateResource) Create(ctx context.Context, req resource.Create
 		"object_types": objectTypes,
 	})
 
+	data.setOwner(ctx, r.client, &exportTemplateRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	exportTemplate, httpResp, err := r.client.ExtrasAPI.ExtrasExportTemplatesCreate(ctx).
 		ExportTemplateRequest(*exportTemplateRequest).
@@ -188,6 +194,7 @@ func (r *ExportTemplateResource) Create(ctx context.Context, req resource.Create
 	tflog.Debug(ctx, "Created export template", map[string]interface{}{
 		"id": exportTemplate.GetId(),
 	})
+	data.ownerApplied(ctx, exportTemplate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -231,13 +238,15 @@ func (r *ExportTemplateResource) Read(ctx context.Context, req resource.ReadRequ
 
 	// Map response to state
 	r.mapResponseToState(ctx, exportTemplate, &data, &resp.Diagnostics)
+	data.ownerRead(ctx, exportTemplate.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates the export template.
 func (r *ExportTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data ExportTemplateResourceModel
+	var data, state ExportTemplateResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -294,6 +303,10 @@ func (r *ExportTemplateResource) Update(ctx context.Context, req resource.Update
 		"name": data.Name.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &exportTemplateRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	exportTemplate, httpResp, err := r.client.ExtrasAPI.ExtrasExportTemplatesUpdate(ctx, id).
 		ExportTemplateRequest(*exportTemplateRequest).
@@ -315,6 +328,7 @@ func (r *ExportTemplateResource) Update(ctx context.Context, req resource.Update
 		"id": exportTemplate.GetId(),
 	})
 
+	data.ownerApplied(ctx, exportTemplate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

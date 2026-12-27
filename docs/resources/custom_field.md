@@ -45,6 +45,7 @@ import {
 - `group_name` (String) Custom fields within the same group will be displayed together.
 - `is_cloneable` (Boolean) Replicate this value when cloning objects.
 - `label` (String) Name of the field as displayed to users.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `related_object_type` (String) The related object type for object and multiobject custom fields (e.g., 'dcim.device').
 - `required` (Boolean) If true, this field is required when creating new objects or editing an existing object.
 - `search_weight` (Number) Weighting for search. Lower values are considered more important. Fields with a search weight of zero will be ignored.

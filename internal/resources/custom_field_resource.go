@@ -45,7 +45,7 @@ func NewCustomFieldResource() resource.Resource {
 
 // CustomFieldResource defines the resource implementation.
 type CustomFieldResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CustomFieldResourceModel describes the resource data model.
@@ -71,6 +71,7 @@ type CustomFieldResourceModel struct {
 	ValidationRegex   types.String `tfsdk:"validation_regex"`
 	ChoiceSet         types.String `tfsdk:"choice_set"`
 	Comments          types.String `tfsdk:"comments"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -199,6 +200,7 @@ func (r *CustomFieldResource) Schema(ctx context.Context, req resource.SchemaReq
 
 	// Add description and comments attributes
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("custom field"))
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 }
 
 // Configure adds the provider configured client to the resource.
@@ -222,6 +224,7 @@ func (r *CustomFieldResource) Configure(ctx context.Context, req resource.Config
 // ModifyPlan reports fractional limits that the server can't store, so the error
 // comes at plan time, and ignores a change that only respells the default.
 func (r *CustomFieldResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	if req.Plan.Raw.IsNull() {
 		return // destroy
 	}
@@ -304,6 +307,10 @@ func (r *CustomFieldResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
+	data.setOwner(ctx, r.client, &customFieldRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	customField, httpResp, err := r.client.ExtrasAPI.ExtrasCustomFieldsCreate(ctx).WritableCustomFieldRequest(*customFieldRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -329,6 +336,7 @@ func (r *CustomFieldResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
+	data.ownerApplied(ctx, customField.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -383,14 +391,16 @@ func (r *CustomFieldResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
+	data.ownerRead(ctx, customField.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates the resource and sets the updated Terraform state.
 func (r *CustomFieldResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data CustomFieldResourceModel
+	var data, state CustomFieldResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -417,6 +427,10 @@ func (r *CustomFieldResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
+	data.setOwner(ctx, r.client, &customFieldRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	customField, httpResp, err := r.client.ExtrasAPI.ExtrasCustomFieldsUpdate(ctx, customFieldID).WritableCustomFieldRequest(*customFieldRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -442,6 +456,7 @@ func (r *CustomFieldResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
+	data.ownerApplied(ctx, customField.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

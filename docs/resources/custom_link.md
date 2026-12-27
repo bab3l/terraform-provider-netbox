@@ -41,6 +41,7 @@ import {
 - `enabled` (Boolean) Whether the custom link is enabled. Defaults to true. Removing the attribute keeps the current value.
 - `group_name` (String) Links with the same group name will appear as a dropdown menu.
 - `new_window` (Boolean) Whether to open the link in a new window. Defaults to false. Removing the attribute keeps the current value.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `weight` (Number) Weight for ordering. Lower values appear first. Defaults to 100. Removing the attribute keeps the current value.
 
 ### Read-Only

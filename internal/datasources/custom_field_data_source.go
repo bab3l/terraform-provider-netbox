@@ -54,6 +54,7 @@ type CustomFieldDataSourceModel struct {
 	Comments          types.String `tfsdk:"comments"`
 	DataType          types.String `tfsdk:"data_type"`
 	DisplayName       types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -164,6 +165,7 @@ func (d *CustomFieldDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -261,6 +263,7 @@ func (d *CustomFieldDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Map response to model
 	d.mapResponseToModel(ctx, customField, &data)
 
+	data.OwnerModel = ownerFromAPI(customField.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

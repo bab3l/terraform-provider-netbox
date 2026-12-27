@@ -71,4 +71,6 @@ output "export_template_note" {
 - `file_extension` (String) Extension to append to the rendered filename.
 - `mime_type` (String) MIME type for the rendered output.
 - `object_types` (List of String) List of object types this template applies to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `template_code` (String) Jinja2 template code.
