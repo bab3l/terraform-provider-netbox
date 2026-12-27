@@ -12,7 +12,6 @@ import (
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -85,7 +84,7 @@ func (r *ContactAssignmentResource) Schema(ctx context.Context, req resource.Sch
 			},
 			"role_id": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "The ID of the contact role for this assignment.",
+				MarkdownDescription: "The ID of the contact role for this assignment. NetBox requires it.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:            true,
@@ -511,7 +510,9 @@ func (r *ContactAssignmentResource) ImportState(ctx context.Context, req resourc
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "contact assignment", func(ctx context.Context, id int64) (*netbox.ContactAssignment, *http.Response, error) {
+		return r.client.TenancyAPI.TenancyContactAssignmentsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapResponseToState maps a ContactAssignment API response to the Terraform state model.

@@ -81,7 +81,7 @@ func TestAccRouteTargetResource_CustomFieldsPreservation(t *testing.T) {
 
 				ImportStateVerify: false,
 
-				ImportStateVerifyIgnore: []string{"custom_fields", "tags"},
+				ImportStateVerifyIgnore: []string{"custom_fields"},
 			},
 
 			{
@@ -293,7 +293,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "production"
-
     },
 
     {
@@ -395,7 +394,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "production"
-
     },
 
     {
@@ -477,7 +475,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "prod"
-
     },
 
     {
@@ -619,7 +616,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "staging"
-
     },
 
     {
@@ -695,7 +691,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "staging"
-
     },
 
     {
@@ -705,7 +700,6 @@ resource "netbox_route_target" "test" {
       type  = "text"
 
       value = "route-target"
-
     },
 
     {

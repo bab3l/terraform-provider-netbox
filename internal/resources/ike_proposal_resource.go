@@ -15,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -503,7 +502,9 @@ func (r *IKEProposalResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "ike proposal", func(ctx context.Context, id int64) (*netbox.IKEProposal, *http.Response, error) {
+		return r.client.VpnAPI.VpnIkeProposalsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the WritableIKEProposalRequest.

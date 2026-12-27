@@ -113,7 +113,7 @@ import {
 
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `priority` (String) The priority of this contact assignment. Valid values are: `primary`, `secondary`, `tertiary`, `inactive`.
-- `role_id` (String) The ID of the contact role for this assignment.
+- `role_id` (String) The ID of the contact role for this assignment. NetBox requires it.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only

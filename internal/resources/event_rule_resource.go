@@ -576,7 +576,9 @@ func (r *EventRuleResource) ImportState(ctx context.Context, req resource.Import
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "event rule", func(ctx context.Context, id int64) (*netbox.EventRule, *http.Response, error) {
+		return r.client.ExtrasAPI.ExtrasEventRulesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setEventRuleConditions sends the conditions as a JSON object, or an explicit

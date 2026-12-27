@@ -954,7 +954,9 @@ func (r *RackResource) ImportState(ctx context.Context, req resource.ImportState
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "rack", func(ctx context.Context, id int64) (*netbox.Rack, *http.Response, error) {
+		return r.client.DcimAPI.DcimRacksRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapRackToState maps a Netbox Rack to the Terraform state model.

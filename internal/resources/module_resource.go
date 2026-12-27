@@ -498,6 +498,7 @@ func (r *ModuleResource) ImportState(ctx context.Context, req resource.ImportSta
 		return
 	}
 	var data ModuleResourceModel
+	data.Tags = utils.PopulateTagsSlugFromAPI(ctx, response.HasTags(), response.GetTags(), types.SetNull(types.StringType))
 	r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return

@@ -175,7 +175,7 @@ func sample(typ reflect.Type, name string, variant, depth int) any {
 	switch name {
 	case "tags":
 		return []any{}
-	case "custom_fields":
+	case customFields:
 		return map[string]any{}
 	}
 	if typ == reflect.TypeFor[time.Time]() {
@@ -465,7 +465,6 @@ var (
 		"netbox_available_ip_address.prefix_id":   notStored,
 		"netbox_fhrp_group.auth_key":              secret,
 		"netbox_ike_policy.preshared_key":         secret,
-		"netbox_virtual_machine.site":             "NetBox takes it from the cluster if it isn't set",
 		"netbox_webhook.secret":                   secret,
 		"netbox_wireless_lan.auth_psk":            secret,
 	}
@@ -529,6 +528,7 @@ var (
 		"netbox_rack.weight_unit":                             fromRackType,
 		"netbox_rack.width":                                   fromRackType,
 		"netbox_rack_role.color":                              keptByPlan,
+		"netbox_rack_type.form_factor":                        "NetBox requires it",
 		"netbox_rack_type.desc_units":                         keptByPlan,
 		"netbox_rack_type.starting_unit":                      keptByPlan,
 		"netbox_rack_type.u_height":                           keptByPlan,
@@ -594,7 +594,7 @@ func TestOptionalAttributes(t *testing.T) {
 			full := []map[string]tftypes.Value{maps.Clone(state), maps.Clone(other)}
 			var optional []*tfprotov6.SchemaAttribute
 			for _, a := range tf.schema.Block.Attributes {
-				if !a.Optional || a.Name == "tags" || a.Name == "custom_fields" || slices.Contains(how.omit, a.Name) {
+				if !a.Optional || a.Name == "tags" || a.Name == customFields || slices.Contains(how.omit, a.Name) {
 					continue
 				}
 				optional = append(optional, a)

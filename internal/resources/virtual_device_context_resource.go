@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -544,7 +543,9 @@ func (r *VirtualDeviceContextResource) ImportState(ctx context.Context, req reso
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "virtual device context", func(ctx context.Context, id int64) (*netbox.VirtualDeviceContext, *http.Response, error) {
+		return r.client.DcimAPI.DcimVirtualDeviceContextsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapToState maps the API response to the Terraform state.

@@ -8,7 +8,7 @@ Thank you for your interest in contributing!
 - Include the MPL-2.0 notice where appropriate for new files.
 
 ## Development Prerequisites
-- Go 1.24.x
+- Go 1.26 or later
 - Terraform 1.0+
 - Docker, to run NetBox for the acceptance tests (`docker compose up -d --wait` starts the newest supported release)
 

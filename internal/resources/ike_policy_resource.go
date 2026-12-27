@@ -14,7 +14,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -80,7 +79,7 @@ func (r *IKEPolicyResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 			"description": nbschema.DescriptionAttribute("IKE policy"),
 			"version": schema.Int64Attribute{
-				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Valid values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ". Defaults to 1. Removing the attribute keeps the current value.",
+				MarkdownDescription: "The IKE version (IKEv1 or IKEv2). Valid values: " + choices.List(netbox.AllowedIKEPolicyVersionValueEnumValues) + ". NetBox requires it for a new policy. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{
@@ -450,7 +449,9 @@ func (r *IKEPolicyResource) ImportState(ctx context.Context, req resource.Import
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "ike policy", func(ctx context.Context, id int64) (*netbox.IKEPolicy, *http.Response, error) {
+		return r.client.VpnAPI.VpnIkePoliciesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the WritableIKEPolicyRequest.

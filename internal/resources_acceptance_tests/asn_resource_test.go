@@ -16,7 +16,7 @@ func TestAccASNResource_basic(t *testing.T) {
 	rirName := testutil.RandomName("tf-test-rir")
 	rirSlug := testutil.RandomSlug("tf-test-rir")
 	// Generate a random ASN in the private range (64512-64711) - non-overlapping with other tests
-	asn := int64(acctest.RandIntRange(64512, 64711))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
 	cleanup.RegisterASNCleanup(asn, rirSlug)
@@ -59,7 +59,7 @@ func TestAccASNResource_full(t *testing.T) {
 	tenantSlug := testutil.RandomSlug("tf-test-tenant")
 
 	// Generate a random ASN in the private range (64712-64911) - non-overlapping with other tests
-	asn := int64(acctest.RandIntRange(64712, 64911))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	description := testutil.RandomName("description")
 	updatedDescription := "Updated ASN description"
 
@@ -99,7 +99,7 @@ func TestAccASNResource_update(t *testing.T) {
 	rirName := testutil.RandomName("tf-test-rir-update")
 	rirSlug := testutil.RandomSlug("tf-test-rir-update")
 	// Generate a random ASN in the private range (65112-65311) - non-overlapping with other tests
-	asn := int64(acctest.RandIntRange(65112, 65311))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
@@ -134,7 +134,7 @@ func TestAccASNResource_removeOptionalFields(t *testing.T) {
 	rirSlug := testutil.RandomSlug("tf-test-rir-remove")
 	tenantName := testutil.RandomName("tf-test-tenant-remove")
 	tenantSlug := testutil.RandomSlug("tf-test-tenant-remove")
-	asn := int64(acctest.RandIntRange(65312, 65400))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
@@ -199,7 +199,7 @@ func TestAccASNResource_externalDeletion(t *testing.T) {
 	rirName := testutil.RandomName("tf-test-rir-ext-del")
 	rirSlug := testutil.RandomSlug("tf-test-rir-ext-del")
 	// Generate a random ASN in the private range (65312-65534) - non-overlapping with other tests
-	asn := int64(acctest.RandIntRange(65312, 65534))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
@@ -390,7 +390,7 @@ resource "netbox_asn" "test" {
 func TestAccASNResource_tagLifecycle(t *testing.T) {
 	t.Parallel()
 
-	asn := int64(acctest.RandIntRange(64712, 64911))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	rirName := testutil.RandomName("rir-tag")
 	rirSlug := testutil.RandomSlug("rir-tag")
 	tag1Name := testutil.RandomName("tag1")

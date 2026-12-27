@@ -20,7 +20,7 @@ import (
 // - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
 
 func TestAccASNResource_CustomFieldsPreservation(t *testing.T) {
-	asn := int64(acctest.RandIntRange(64512, 65534))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 
 	cfEnvironment := testutil.RandomCustomFieldName("tf_env")
 	cfOwner := testutil.RandomCustomFieldName("tf_owner")
@@ -70,7 +70,7 @@ func TestAccASNResource_CustomFieldsPreservation(t *testing.T) {
 
 // TestAccASNResource_CustomFieldsFilterToOwned tests the filter-to-owned pattern.
 func TestAccASNResource_CustomFieldsFilterToOwned(t *testing.T) {
-	asn := int64(acctest.RandIntRange(64512, 65534))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 
 	cfEnv := testutil.RandomCustomFieldName("tf_env")
 	cfOwner := testutil.RandomCustomFieldName("tf_owner")
@@ -439,7 +439,7 @@ func TestAccASNResource_importWithCustomFieldsAndTags(t *testing.T) {
 	// NOTE: t.Parallel() intentionally omitted - this test creates/deletes global custom fields
 	// that would affect other tests of the same resource type running in parallel.
 
-	asn := int64(acctest.RandIntRange(64512, 65534))
+	asn := int64(4200000000 + acctest.RandIntRange(0, 9_999_999))
 	rirName := testutil.RandomName("rir")
 	rirSlug := testutil.RandomSlug("rir")
 	tenantName := testutil.RandomName("tenant")

@@ -931,12 +931,9 @@ func (r *DeviceResource) ImportState(ctx context.Context, req resource.ImportSta
 		return
 	}
 
-	var data DeviceResourceModel
-	data.ID = types.StringValue(req.ID)
-	data.Tags = types.SetNull(types.StringType)
-	data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
-	data.LocalContextData = types.StringNull()
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	importObject(ctx, "device", func(ctx context.Context, id int64) (*netbox.Device, *http.Response, error) {
+		return r.client.DcimAPI.DcimDevicesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapDeviceToState maps a Device from the API to the Terraform state model.

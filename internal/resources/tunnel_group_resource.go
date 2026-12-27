@@ -13,7 +13,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -361,6 +360,7 @@ func (r *TunnelGroupResource) ImportState(ctx context.Context, req resource.Impo
 			data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 		}
 
+		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, tunnelGroup.HasTags(), tunnelGroup.GetTags(), types.SetNull(types.StringType))
 		r.mapTunnelGroupToState(ctx, tunnelGroup, &data, &resp.Diagnostics)
 		if resp.Diagnostics.HasError() {
 			return
@@ -391,7 +391,9 @@ func (r *TunnelGroupResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "tunnel group", func(ctx context.Context, id int64) (*netbox.TunnelGroup, *http.Response, error) {
+		return r.client.VpnAPI.VpnTunnelGroupsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapTunnelGroupToState maps a TunnelGroup API response to the Terraform state model.

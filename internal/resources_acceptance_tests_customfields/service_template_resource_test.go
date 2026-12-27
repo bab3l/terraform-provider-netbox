@@ -51,7 +51,7 @@ func TestAccServiceTemplateResource_CustomFieldsPreservation(t *testing.T) {
 				ImportState:             true,
 				ImportStateKind:         resource.ImportCommandWithID,
 				ImportStateVerify:       false,
-				ImportStateVerifyIgnore: []string{"custom_fields", "tags"},
+				ImportStateVerifyIgnore: []string{"custom_fields"},
 			},
 			{
 				// Step 4: Add custom_fields back to verify they were preserved

@@ -13,7 +13,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -422,7 +421,9 @@ func (r *RIRResource) ImportState(ctx context.Context, req resource.ImportStateR
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "rir", func(ctx context.Context, id int64) (*netbox.RIR, *http.Response, error) {
+		return r.client.IpamAPI.IpamRirsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // setOptionalFields sets optional fields on the RIR request from the resource model.

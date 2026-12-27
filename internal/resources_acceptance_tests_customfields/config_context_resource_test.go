@@ -61,8 +61,8 @@ func TestAccConfigContextResource_TagsPreservation(t *testing.T) {
 				// Step 3: Import to verify tags still exist in NetBox
 				ResourceName:            "netbox_config_context.test",
 				ImportState:             true,
-				ImportStateVerify:       false,                                   // Can't verify - config has no tags
-				ImportStateVerifyIgnore: []string{"tags", "is_active", "weight"}, // Different because filter-to-owned
+				ImportStateVerify:       false,                           // Can't verify - config has no tags
+				ImportStateVerifyIgnore: []string{"is_active", "weight"}, // Different because filter-to-owned
 			},
 			{
 				// Step 4: Add tags back to config to verify they were preserved

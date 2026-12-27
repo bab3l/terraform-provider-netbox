@@ -92,7 +92,10 @@ func (r *JournalEntryResource) Schema(ctx context.Context, req resource.SchemaRe
 
 	// Add comments attribute
 	maps.Copy(resp.Schema.Attributes, map[string]schema.Attribute{
-		"comments": nbschema.CommentsAttribute("journal entry"),
+		"comments": schema.StringAttribute{
+			MarkdownDescription: "Text of the journal entry. NetBox requires it. Supports Markdown formatting.",
+			Optional:            true,
+		},
 	})
 
 	// Add metadata attributes (slug list tags, custom_fields)
@@ -373,6 +376,7 @@ func (r *JournalEntryResource) ImportState(ctx context.Context, req resource.Imp
 			data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 		}
 
+		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, journalEntry.HasTags(), journalEntry.GetTags(), types.SetNull(types.StringType))
 		r.mapJournalEntryToState(ctx, journalEntry, &data, &resp.Diagnostics)
 		if resp.Diagnostics.HasError() {
 			return
@@ -412,6 +416,16 @@ func (r *JournalEntryResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
+	journalEntry, httpResp, err := r.client.ExtrasAPI.ExtrasJournalEntriesRetrieve(ctx, id).Execute()
+	defer utils.CloseResponseBody(httpResp)
+	if err != nil {
+		if !utils.HandleNotFound(httpResp, nil) { // Read reports a missing object.
+			resp.Diagnostics.AddError("Error importing journal entry", utils.FormatAPIError("reading journal entry", err, httpResp))
+		}
+		return
+	}
+	tags := utils.PopulateTagsSlugFromAPI(ctx, journalEntry.HasTags(), journalEntry.GetTags(), types.SetNull(types.StringType))
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("tags"), tags)...)
 }
 
 // setOptionalFields sets optional fields on the Journal Entry request.

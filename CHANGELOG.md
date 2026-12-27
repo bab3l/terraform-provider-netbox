@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.2.4 (2026-12-27)
+
+More complete imports, and errors in the plan for values that NetBox requires. No attributes were removed or renamed, and existing state keeps working.
+
+### Fixed
+- **Tags:** 66 resources left out the tags of an object that was imported by ID, so that the first plan added them. `netbox_journal_entry`, `netbox_tunnel_group` and `netbox_tunnel_termination` also did for an import by identity. If the configuration of an imported object has no `tags`, the first plan now shows that they are removed. That only affects the state: the tags stay in NetBox.
+- **`netbox_config_context`:** an import includes `tags`, which decide which devices get the context.
+- **`netbox_virtual_machine`:** an import includes `site`, unless NetBox takes it from the cluster.
+- **`netbox_tunnel_termination`:** an import sets `outside_ip` to the ID of the address, as in a configuration, and not to the address.
+- **`netbox_available_ip_address`, `netbox_available_prefix`:** the `id` of an import identity can include the parent, such as `prefix_id:12:345`. Only the import ID could.
+
+### Changed
+- The plan fails if a value is missing that NetBox requires. Until now, the apply did: `role_id` of `netbox_contact_assignment`, `comments` of `netbox_journal_entry`, `form_factor` of `netbox_rack_type`, and for new objects `version` of `netbox_ike_policy` and `role` of `netbox_tunnel_termination`. The documentation said that `version` defaults to 1, which is wrong.
+
+### Development
+- A unit test imports every resource, and fails if an attribute is missing.
+
 ## v0.2.3 (2026-12-27)
 
 Owners on almost every resource, VLAN ID ranges, and more cooling attributes. No attributes were removed or renamed, and existing state keeps working.

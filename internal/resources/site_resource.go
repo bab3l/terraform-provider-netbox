@@ -20,7 +20,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -594,7 +593,9 @@ func (r *SiteResource) ImportState(ctx context.Context, req resource.ImportState
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "site", func(ctx context.Context, id int64) (*netbox.Site, *http.Response, error) {
+		return r.client.DcimAPI.DcimSitesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapSiteToState maps API response to Terraform state using state helpers.

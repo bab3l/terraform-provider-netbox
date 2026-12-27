@@ -80,7 +80,7 @@ func TestAccServiceResource_CustomFieldsPreservation(t *testing.T) {
 
 				ImportStateVerify: false,
 
-				ImportStateVerifyIgnore: []string{"custom_fields", "tags"},
+				ImportStateVerifyIgnore: []string{"custom_fields"},
 			},
 
 			{
@@ -366,7 +366,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "production"
-
     },
 
     {
@@ -484,7 +483,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "production"
-
     },
 
     {
@@ -572,7 +570,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "prod"
-
     },
 
     {
@@ -726,7 +723,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "staging"
-
     },
 
     {
@@ -808,7 +804,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "staging"
-
     },
 
     {
@@ -818,7 +813,6 @@ resource "netbox_service" "test" {
       type  = "text"
 
       value = "platform-team"
-
     },
 
     {

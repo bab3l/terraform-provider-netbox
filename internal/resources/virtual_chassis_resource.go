@@ -13,7 +13,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -376,7 +375,9 @@ func (r *VirtualChassisResource) ImportState(ctx context.Context, req resource.I
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "virtual chassis", func(ctx context.Context, id int64) (*netbox.VirtualChassis, *http.Response, error) {
+		return r.client.DcimAPI.DcimVirtualChassisRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds the API request from the Terraform model.

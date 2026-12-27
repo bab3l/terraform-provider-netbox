@@ -14,7 +14,6 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -375,7 +374,9 @@ func (r *RegionResource) ImportState(ctx context.Context, req resource.ImportSta
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "region", func(ctx context.Context, id int64) (*netbox.Region, *http.Response, error) {
+		return r.client.DcimAPI.DcimRegionsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // mapRegionToState maps API response to Terraform state.

@@ -18,7 +18,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -476,7 +475,9 @@ func (r *CircuitTerminationResource) ImportState(ctx context.Context, req resour
 		return
 	}
 
-	utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
+	importObject(ctx, "circuit termination", func(ctx context.Context, id int64) (*netbox.CircuitTermination, *http.Response, error) {
+		return r.client.CircuitsAPI.CircuitsCircuitTerminationsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildCreateRequest builds a CircuitTerminationRequest from the model.

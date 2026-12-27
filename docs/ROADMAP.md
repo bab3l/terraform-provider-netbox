@@ -176,6 +176,7 @@ Measured on the result:
   - `vid_ranges` on `netbox_vlan_group`, and prefix lengths on `netbox_ip_range`
   - `cooling_method` on module types, and the cooling attributes of racks and rack types (NetBox 4.7)
   - `outer_height` on racks and rack types (NetBox 4.3)
+- **0.2.4** (done): complete imports, and plan errors for values that NetBox requires
 - **Newer 4.x releases** once the impact report and the matrix pass.
 
 ### Phase 5: Ongoing
