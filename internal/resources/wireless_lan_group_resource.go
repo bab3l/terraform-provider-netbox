@@ -37,7 +37,7 @@ func NewWirelessLANGroupResource() resource.Resource {
 
 // WirelessLANGroupResource defines the resource implementation.
 type WirelessLANGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // WirelessLANGroupResourceModel describes the resource data model.
@@ -49,6 +49,7 @@ type WirelessLANGroupResourceModel struct {
 	Parent       types.String `tfsdk:"parent"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -87,6 +88,7 @@ func (r *WirelessLANGroupResource) Schema(ctx context.Context, req resource.Sche
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -147,6 +149,7 @@ func (r *WirelessLANGroupResource) Create(ctx context.Context, req resource.Crea
 	// Apply tags and custom fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -188,6 +191,7 @@ func (r *WirelessLANGroupResource) Create(ctx context.Context, req resource.Crea
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -247,6 +251,7 @@ func (r *WirelessLANGroupResource) Read(ctx context.Context, req resource.ReadRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -301,6 +306,7 @@ func (r *WirelessLANGroupResource) Update(ctx context.Context, req resource.Upda
 	// Apply tags and custom fields with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, plan.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -341,6 +347,7 @@ func (r *WirelessLANGroupResource) Update(ctx context.Context, req resource.Upda
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

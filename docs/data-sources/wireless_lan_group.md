@@ -93,6 +93,8 @@ output "wlan_group_ap_count" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the wireless LAN group.
 - `display_name` (String) Display name for the wireless LAN group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent_id` (Number) The ID of the parent wireless LAN group.
 - `parent_name` (String) The name of the parent wireless LAN group.
 - `tags` (List of String) Tags associated with this wireless LAN group.
