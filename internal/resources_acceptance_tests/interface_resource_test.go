@@ -157,9 +157,9 @@ func TestAccInterfaceResource_vlans(t *testing.T) {
 	cleanup.RegisterDeviceTypeCleanup(deviceSlug)
 	cleanup.RegisterDeviceRoleCleanup(roleSlug)
 	cleanup.RegisterDeviceCleanup(name + "-device")
-	cleanup.RegisterVLANCleanup(untaggedVLANVID)
-	cleanup.RegisterVLANCleanup(taggedVLANOneVID)
-	cleanup.RegisterVLANCleanup(taggedVLANTwoVID)
+	cleanup.RegisterVLANCleanup(untaggedVLANName)
+	cleanup.RegisterVLANCleanup(taggedVLANOneName)
+	cleanup.RegisterVLANCleanup(taggedVLANTwoName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

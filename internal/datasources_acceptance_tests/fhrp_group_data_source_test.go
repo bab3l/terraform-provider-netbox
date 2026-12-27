@@ -15,9 +15,6 @@ func TestAccFHRPGroupDataSource_IDPreservation(t *testing.T) {
 	groupID := testutil.RandomFHRPGroupID()
 	name := testutil.RandomName("tf-test-fhrp-ds-id")
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -40,9 +37,6 @@ func TestAccFHRPGroupDataSource_byID(t *testing.T) {
 	protocol := "vrrp2"
 	groupID := testutil.RandomFHRPGroupID()
 	name := testutil.RandomName("tf-test-fhrp-ds-id")
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -68,9 +62,6 @@ func TestAccFHRPGroupDataSource_byProtocolAndGroupID(t *testing.T) {
 	protocol := "hsrp"
 	groupID := testutil.RandomFHRPGroupID()
 	name := testutil.RandomName("tf-test-fhrp-ds-lookup")
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterFHRPGroupCleanup(protocol, groupID)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },

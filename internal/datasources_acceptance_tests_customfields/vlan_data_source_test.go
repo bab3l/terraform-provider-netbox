@@ -19,7 +19,7 @@ func TestAccVLANDataSource_customFields(t *testing.T) {
 	customFieldValue := "test-value-" + acctest.RandString(8)
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterCustomFieldCleanup(customFieldName)
 
 	resource.Test(t, resource.TestCase{

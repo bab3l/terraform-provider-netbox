@@ -83,9 +83,9 @@ func TestAccVMInterfaceResource_full(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
-	cleanup.RegisterVLANCleanup(untaggedVLANVID)
-	cleanup.RegisterVLANCleanup(taggedVLANOneVID)
-	cleanup.RegisterVLANCleanup(taggedVLANTwoVID)
+	cleanup.RegisterVLANCleanup(untaggedVLANName)
+	cleanup.RegisterVLANCleanup(taggedVLANOneName)
+	cleanup.RegisterVLANCleanup(taggedVLANTwoName)
 	cleanup.RegisterVRFCleanup(vrfName)
 
 	resource.Test(t, resource.TestCase{
@@ -202,9 +202,9 @@ func TestAccVMInterfaceResource_update(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
-	cleanup.RegisterVLANCleanup(untaggedVLANVID)
-	cleanup.RegisterVLANCleanup(taggedVLANOneVID)
-	cleanup.RegisterVLANCleanup(taggedVLANTwoVID)
+	cleanup.RegisterVLANCleanup(untaggedVLANName)
+	cleanup.RegisterVLANCleanup(taggedVLANOneName)
+	cleanup.RegisterVLANCleanup(taggedVLANTwoName)
 	cleanup.RegisterVRFCleanup(vrfName)
 
 	resource.Test(t, resource.TestCase{
@@ -476,9 +476,9 @@ func TestAccVMInterfaceResource_import(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
-	cleanup.RegisterVLANCleanup(untaggedVLANVID)
-	cleanup.RegisterVLANCleanup(taggedVLANOneVID)
-	cleanup.RegisterVLANCleanup(taggedVLANTwoVID)
+	cleanup.RegisterVLANCleanup(untaggedVLANName)
+	cleanup.RegisterVLANCleanup(taggedVLANOneName)
+	cleanup.RegisterVLANCleanup(taggedVLANTwoName)
 	cleanup.RegisterVRFCleanup(vrfName)
 
 	resource.Test(t, resource.TestCase{
@@ -807,7 +807,7 @@ func TestAccConsistency_VMInterface(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1062,7 +1062,7 @@ func TestAccVMInterface_UntaggedVLANNameNotID(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1153,7 +1153,7 @@ func TestAccVMInterface_UntaggedVLANByID_StoresID(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1246,7 +1246,7 @@ func TestAccVMInterface_UnknownValueResolution(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1298,7 +1298,7 @@ func TestAccVMInterface_SwitchFromIDToName(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1350,7 +1350,7 @@ func TestAccVMInterface_ImportThenUseByName(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1408,7 +1408,7 @@ func TestAccVMInterface_ModeNotInConfig(t *testing.T) {
 	cleanup.RegisterVirtualMachineCleanup(vmName)
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterSiteCleanup(siteSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -1543,9 +1543,9 @@ func TestAccVMInterfaceResource_removeOptionalFields(t *testing.T) {
 	cleanup.RegisterClusterCleanup(clusterName)
 	cleanup.RegisterClusterTypeCleanup(clusterTypeSlug)
 	cleanup.RegisterSiteCleanup(siteSlug)
-	cleanup.RegisterVLANCleanup(vlanVID)
-	cleanup.RegisterVLANCleanup(taggedVLANOneVID)
-	cleanup.RegisterVLANCleanup(taggedVLANTwoVID)
+	cleanup.RegisterVLANCleanup(vlanName)
+	cleanup.RegisterVLANCleanup(taggedVLANOneName)
+	cleanup.RegisterVLANCleanup(taggedVLANTwoName)
 	cleanup.RegisterVRFCleanup(vrfName)
 
 	resource.Test(t, resource.TestCase{

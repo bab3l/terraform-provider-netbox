@@ -20,9 +20,6 @@ func TestAccIPRangeResource_basic(t *testing.T) {
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -49,9 +46,6 @@ func TestAccIPRangeResource_full(t *testing.T) {
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
 	description := testutil.RandomName("ip-range-desc")
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -81,9 +75,6 @@ func TestAccIPRangeResource_update(t *testing.T) {
 	startAddress2 := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet2)
 	endAddress2 := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet2)
 	description := testutil.RandomName("ip-range-desc")
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress2)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -116,9 +107,6 @@ func TestAccIPRangeResource_import(t *testing.T) {
 	endOctet := startOctet + 10
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -163,7 +151,6 @@ func TestAccIPRangeResource_tagLifecycle(t *testing.T) {
 	tag3Slug := testutil.RandomSlug("tag3")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 	cleanup.RegisterTagCleanup(tag3Slug)
@@ -219,7 +206,6 @@ func TestAccIPRangeResource_tagOrderInvariance(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 
@@ -257,9 +243,7 @@ func TestAccIPRangeResource_externalDeletion(t *testing.T) {
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
-
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -267,7 +251,7 @@ func TestAccIPRangeResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccIPRangeResourceConfig_basic(startAddress, endAddress),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_ip_range.test", "id"),
+					testutil.CheckStoreID("netbox_ip_range.test", &createdID),
 					resource.TestCheckResourceAttr("netbox_ip_range.test", "start_address", startAddress),
 					resource.TestCheckResourceAttr("netbox_ip_range.test", "end_address", endAddress),
 				),
@@ -278,16 +262,11 @@ func TestAccIPRangeResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					items, _, err := client.IpamAPI.IpamIpRangesList(context.Background()).StartAddress([]string{startAddress}).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find IP range for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamIpRangesDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamIpRangesDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete IP range: %v", err)
 					}
-					t.Logf("Successfully externally deleted IP range with ID: %d", itemID)
+					t.Logf("Successfully externally deleted IP range with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
@@ -389,9 +368,6 @@ func TestAccConsistency_IPRange_LiteralNames(t *testing.T) {
 	startAddress := fmt.Sprintf("172.16.%d.10", startOctet)
 	endAddress := fmt.Sprintf("172.16.%d.20", endOctet)
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -436,7 +412,6 @@ func TestAccIPRangeResource_removeOptionalFields(t *testing.T) {
 	roleSlug := testutil.GenerateSlug(roleName)
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 	cleanup.RegisterVRFCleanup(vrfRD)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterRoleCleanup(roleSlug)
@@ -540,9 +515,6 @@ func TestAccIPRangeResource_removeDescriptionAndComments(t *testing.T) {
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
-
 	testutil.TestRemoveOptionalFields(t, testutil.MultiFieldOptionalTestConfig{
 		ResourceName: "netbox_ip_range",
 		BaseConfig: func() string {
@@ -589,9 +561,6 @@ func TestAccIPRangeResource_StatusOptionalComputed(t *testing.T) {
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
-
 	testutil.RunOptionalComputedFieldTestSuite(t, testutil.OptionalComputedFieldTestConfig{
 		ResourceName:   "netbox_ip_range",
 		OptionalField:  "status",
@@ -621,9 +590,6 @@ func TestAccIPRangeResource_MarkUtilizedOptionalComputed(t *testing.T) {
 	endOctet := startOctet + 10
 	startAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, startOctet)
 	endAddress := fmt.Sprintf("10.%d.%d.%d", secondOctet, thirdOctet, endOctet)
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPRangeCleanup(startAddress)
 
 	testutil.RunOptionalComputedFieldTestSuite(t, testutil.OptionalComputedFieldTestConfig{
 		ResourceName:   "netbox_ip_range",

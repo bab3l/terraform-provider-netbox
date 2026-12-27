@@ -25,7 +25,7 @@ func TestAccSiteASNAssignmentResource_basic(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -64,7 +64,7 @@ func TestAccSiteASNAssignmentResource_full(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -96,8 +96,8 @@ func TestAccSiteASNAssignmentResource_update(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn1)
-	cleanup.RegisterASNCleanup(asn2)
+	cleanup.RegisterASNCleanup(asn1, rirSlug)
+	cleanup.RegisterASNCleanup(asn2, rirSlug)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -132,7 +132,7 @@ func TestAccSiteASNAssignmentResource_import(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	testutil.RunImportTest(t, testutil.ImportTestConfig{
 		ResourceName: "netbox_site_asn_assignment",
@@ -158,7 +158,7 @@ func TestAccSiteASNAssignmentResource_externalDeletion(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	testutil.RunExternalDeletionTest(t, testutil.ExternalDeletionTestConfig{
 		ResourceName: "netbox_site_asn_assignment",
@@ -223,7 +223,7 @@ func TestAccSiteASNAssignmentResource_removeOptionalFields(t *testing.T) {
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asn)
+	cleanup.RegisterASNCleanup(asn, rirSlug)
 
 	baseConfig := func() string {
 		return testAccSiteASNAssignmentResourceConfig_basic(siteName, siteSlug, rirName, rirSlug, asn)

@@ -77,18 +77,13 @@ func (k frontPortKind) address() string { return "netbox_" + k.resource + ".test
 
 // config returns a front port with two rear ports, a and b, of 4 positions each.
 func (k frontPortKind) config(prefix, attrs string) string {
-	return fmt.Sprintf(`
-resource "netbox_manufacturer" "test" {
-  name = %[1]q
-  slug = %[1]q
-}
-
-resource "netbox_device_type" "test" {
-  manufacturer = netbox_manufacturer.test.id
-  model        = %[1]q
-  slug         = %[1]q
-}
-
+	// Only front ports need a device. With templates there must be none: NetBox
+	// copies the templates to a new device, and answers 500 if a front port
+	// template appears while it does that (create_port_mappings in
+	// dcim/utils.py reads the mapping, but not the port).
+	device := ""
+	if k.resource == "front_port" {
+		device = fmt.Sprintf(`
 resource "netbox_site" "test" {
   name = %[1]q
   slug = %[1]q
@@ -104,6 +99,19 @@ resource "netbox_device" "test" {
   site        = netbox_site.test.id
   role        = netbox_device_role.test.id
   device_type = netbox_device_type.test.id
+}
+`, prefix)
+	}
+	return device + fmt.Sprintf(`
+resource "netbox_manufacturer" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_device_type" "test" {
+  manufacturer = netbox_manufacturer.test.id
+  model        = %[1]q
+  slug         = %[1]q
 }
 
 resource "netbox_%[2]s" "a" {

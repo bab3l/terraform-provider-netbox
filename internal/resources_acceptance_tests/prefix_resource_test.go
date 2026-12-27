@@ -19,9 +19,6 @@ func TestAccPrefixResource_basic(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -42,9 +39,6 @@ func TestAccPrefixResource_update(t *testing.T) {
 	t.Parallel()
 
 	prefix := testutil.RandomIPv4Prefix()
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -94,7 +88,6 @@ func TestAccPrefixResource_full(t *testing.T) {
 	tagSlug2 := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterVRFCleanup(vrfName)
@@ -141,7 +134,6 @@ func TestAccPrefixResource_withVRF(t *testing.T) {
 	vrfName := testutil.RandomName("tf-test-vrf")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterVRFCleanup(vrfName)
 
 	resource.Test(t, resource.TestCase{
@@ -169,9 +161,6 @@ func TestAccPrefixResource_ipv6(t *testing.T) {
 	t.Parallel()
 	prefix := testutil.RandomIPv6Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -193,9 +182,7 @@ func TestAccPrefixResource_externalDeletion(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -203,7 +190,7 @@ func TestAccPrefixResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccPrefixResourceConfig_basic(prefix),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_prefix.test", "id"),
+					testutil.CheckStoreID("netbox_prefix.test", &createdID),
 					resource.TestCheckResourceAttr("netbox_prefix.test", "prefix", prefix),
 				),
 			},
@@ -213,16 +200,11 @@ func TestAccPrefixResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					items, _, err := client.IpamAPI.IpamPrefixesList(context.Background()).Prefix([]string{prefix}).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find prefix for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamPrefixesDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamPrefixesDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete prefix: %v", err)
 					}
-					t.Logf("Successfully externally deleted prefix with ID: %d", itemID)
+					t.Logf("Successfully externally deleted prefix with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
@@ -402,11 +384,10 @@ func TestAccPrefixResource_import(t *testing.T) {
 	tagSlug2 := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterVRFCleanup(vrfName)
-	cleanup.RegisterVLANCleanup(vlanVid)
+	cleanup.RegisterVLANCleanup(vlanName)
 	cleanup.RegisterRoleCleanup(roleSlug)
 	cleanup.RegisterTagCleanup(tagSlug1)
 	cleanup.RegisterTagCleanup(tagSlug2)
@@ -458,7 +439,6 @@ func TestAccConsistency_Prefix(t *testing.T) {
 	vlanVid := int(testutil.RandomVID())
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
@@ -522,7 +502,6 @@ func TestAccConsistency_Prefix_LiteralNames(t *testing.T) {
 	vlanVid := 200
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
@@ -587,7 +566,6 @@ func TestAccPrefixResource_importWithTags(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -666,7 +644,6 @@ func TestAccPrefixResource_removeOptionalFields(t *testing.T) {
 	roleSlug := testutil.RandomSlug("test-role-prefix")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterSiteCleanup(siteSlug)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterVRFCleanup(vrfName)
@@ -805,9 +782,6 @@ func TestAccPrefixResource_removeDescriptionAndComments(t *testing.T) {
 
 	prefix := testutil.RandomIPv4Prefix()
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
-
 	testutil.TestRemoveOptionalFields(t, testutil.MultiFieldOptionalTestConfig{
 		ResourceName: "netbox_prefix",
 		BaseConfig: func() string {
@@ -944,7 +918,6 @@ func TestAccPrefixResource_tagLifecycle(t *testing.T) {
 	tag3Slug := testutil.RandomSlug("tag3")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 	cleanup.RegisterTagCleanup(tag3Slug)
@@ -1015,7 +988,6 @@ func TestAccPrefixResource_tagOrderInvariance(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 

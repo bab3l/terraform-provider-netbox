@@ -18,7 +18,6 @@ func TestAccPrefixesDataSource_queryWithCustomFields(t *testing.T) {
 	customFieldValue := "test-value-" + acctest.RandString(8)
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterPrefixCleanup(prefix)
 	cleanup.RegisterCustomFieldCleanup(customFieldName)
 
 	resource.Test(t, resource.TestCase{

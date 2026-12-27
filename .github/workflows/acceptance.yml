@@ -49,7 +49,8 @@ concurrency:
 env:
   NETBOX_SERVER_URL: http://localhost:8000
   # NetBox's documented development token, set by docker-compose.yml for the
-  # throwaway test instance. Not a secret.
+  # throwaway test instance. Not a secret. On NetBox 4.5 and later, the "Choose
+  # the API token" step replaces it with a v2 token.
   NETBOX_API_TOKEN: "0123456789abcdef0123456789abcdef01234567"
 
 jobs:
@@ -119,8 +120,18 @@ jobs:
       - name: Start NetBox
         run: docker compose up -d --wait --wait-timeout 600
 
+      - name: Choose the API token
+        # A new v2 token on NetBox 4.5 and later; v1 before that.
+        run: |
+          token="$(python3 tools/acceptance/api_token.py create)"
+          echo "::add-mask::$token"
+          echo "NETBOX_API_TOKEN=$token" >> "$GITHUB_ENV"
+
       - name: Acceptance tests (parallel-safe suite)
         run: make test-acceptance
+
+      - name: Check which API token the tests used
+        run: python3 tools/acceptance/api_token.py check
 
       - name: NetBox logs
         if: failure()
@@ -159,8 +170,20 @@ jobs:
       - name: Start NetBox
         run: docker compose up -d --wait --wait-timeout 600
 
+      - name: Choose the API token
+        # Older provider lines may not accept v2 tokens (0.1 doesn't); they keep v1.
+        if: matrix.branch == github.ref_name
+        run: |
+          token="$(python3 tools/acceptance/api_token.py create)"
+          echo "::add-mask::$token"
+          echo "NETBOX_API_TOKEN=$token" >> "$GITHUB_ENV"
+
       - name: Acceptance tests (custom-field suite, serial)
         run: make test-acceptance-customfields
+
+      - name: Check which API token the tests used
+        if: matrix.branch == github.ref_name
+        run: python3 tools/acceptance/api_token.py check
 
       - name: NetBox logs
         if: failure()

@@ -15,9 +15,6 @@ func TestAccIPAddressResource_basic(t *testing.T) {
 
 	ip := fmt.Sprintf("192.0.%d.%d/24", 100+acctest.RandIntRange(0, 50), acctest.RandIntRange(1, 254))
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -38,10 +35,6 @@ func TestAccIPAddressResource_full(t *testing.T) {
 
 	ip := fmt.Sprintf("10.0.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 	natInside := fmt.Sprintf("10.1.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip)
-	cleanup.RegisterIPAddressCleanup(natInside)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -68,11 +61,6 @@ func TestAccIPAddressResource_update(t *testing.T) {
 	ip1 := fmt.Sprintf("172.16.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 	ip2 := fmt.Sprintf("172.16.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 	natInside := fmt.Sprintf("172.17.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip1)
-	cleanup.RegisterIPAddressCleanup(ip2)
-	cleanup.RegisterIPAddressCleanup(natInside)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -108,7 +96,6 @@ func TestAccIPAddressResource_import(t *testing.T) {
 	vrfRD := testutil.RandomSlug("tf-test-vrf")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterVRFCleanup(vrfName)
 
@@ -157,7 +144,6 @@ func TestAccIPAddressResource_importWithTags(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
@@ -249,9 +235,6 @@ func TestAccConsistency_IPAddress_LiteralNames(t *testing.T) {
 
 	address := fmt.Sprintf("10.200.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
-
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -279,9 +262,7 @@ func TestAccIPAddressResource_externalDeletion(t *testing.T) {
 
 	ip := fmt.Sprintf("192.0.%d.%d/24", acctest.RandIntRange(100, 150), acctest.RandIntRange(1, 254))
 
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(ip)
-
+	var createdID int64
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
@@ -289,7 +270,7 @@ func TestAccIPAddressResource_externalDeletion(t *testing.T) {
 			{
 				Config: testAccIPAddressResourceConfig_basic(ip),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrSet("netbox_ip_address.test", "id"),
+					testutil.CheckStoreID("netbox_ip_address.test", &createdID),
 				),
 			},
 			{
@@ -298,16 +279,11 @@ func TestAccIPAddressResource_externalDeletion(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Failed to get shared client: %v", err)
 					}
-					items, _, err := client.IpamAPI.IpamIpAddressesList(context.Background()).Address([]string{ip}).Execute()
-					if err != nil || items == nil || len(items.Results) == 0 {
-						t.Fatalf("Failed to find IP address for external deletion: %v", err)
-					}
-					itemID := items.Results[0].Id
-					_, err = client.IpamAPI.IpamIpAddressesDestroy(context.Background(), itemID).Execute()
+					_, err = client.IpamAPI.IpamIpAddressesDestroy(context.Background(), createdID).Execute()
 					if err != nil {
 						t.Fatalf("Failed to externally delete IP address: %v", err)
 					}
-					t.Logf("Successfully externally deleted IP address with ID: %d", itemID)
+					t.Logf("Successfully externally deleted IP address with ID: %d", createdID)
 				},
 				RefreshState:       true,
 				ExpectNonEmptyPlan: true,
@@ -326,7 +302,6 @@ func TestAccReferenceNamePersistence_IPAddress_TenantVRF(t *testing.T) {
 	address := fmt.Sprintf("10.200.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterVRFCleanup(vrfName)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
@@ -381,7 +356,6 @@ func TestAccIPAddress_TenantNameNotID(t *testing.T) {
 	address := fmt.Sprintf("10.201.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -450,7 +424,6 @@ func TestAccIPAddress_TenantByID(t *testing.T) {
 	address := fmt.Sprintf("10.202.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -496,7 +469,6 @@ func TestAccIPAddressResource_removeOptionalFields(t *testing.T) {
 	address := fmt.Sprintf("10.250.%d.%d/24", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterVRFCleanup(vrfRD)
 	cleanup.RegisterTenantCleanup(tenantSlug)
 
@@ -587,9 +559,6 @@ func TestAccIPAddressResource_removeDescriptionAndComments(t *testing.T) {
 	t.Parallel()
 
 	address := fmt.Sprintf("10.212.%d.%d/32", acctest.RandIntRange(0, 255), acctest.RandIntRange(1, 254))
-
-	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 
 	testutil.TestRemoveOptionalFields(t, testutil.MultiFieldOptionalTestConfig{
 		ResourceName: "netbox_ip_address",
@@ -724,7 +693,6 @@ func TestAccIPAddressResource_tagLifecycle(t *testing.T) {
 	tag3Slug := testutil.RandomSlug("tag3")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 	cleanup.RegisterTagCleanup(tag3Slug)
@@ -807,7 +775,6 @@ func TestAccIPAddressResource_tagOrderInvariance(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterIPAddressCleanup(address)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
 

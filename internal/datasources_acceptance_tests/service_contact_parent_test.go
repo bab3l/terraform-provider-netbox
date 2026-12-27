@@ -16,7 +16,6 @@ func TestAccServiceDataSource_byNameAndParent(t *testing.T) {
 	groupID := testutil.RandomFHRPGroupID()
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterTunnelTerminationTargetCleanup(prefix)
-	cleanup.RegisterFHRPGroupCleanup("vrrp2", groupID)
 	cleanup.RegisterClusterTypeCleanup(prefix)
 	cleanup.RegisterClusterCleanup(prefix)
 	cleanup.RegisterVirtualMachineCleanup(prefix)

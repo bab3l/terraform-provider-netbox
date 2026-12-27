@@ -357,12 +357,12 @@ func (c *CleanupResource) RegisterVLANGroupCleanup(slug string) {
 
 }
 
-// RegisterVLANCleanup registers a cleanup function that will delete VLANs with
-// the given VID that were created during the test.
-func (c *CleanupResource) RegisterVLANCleanup(vid int32) {
-	c.registerNewObjectsCleanup(fmt.Sprintf("VLAN with VID %d", vid),
+// RegisterVLANCleanup deletes the VLANs with the given name after the test. The
+// name must be the test's own: parallel tests can draw the same VID.
+func (c *CleanupResource) RegisterVLANCleanup(name string) {
+	c.registerCleanup("VLAN "+name,
 		func(ctx context.Context) ([]int64, error) {
-			list, resp, err := c.client.IpamAPI.IpamVlansList(ctx).Vid([]int32{vid}).Limit(0).Execute()
+			list, resp, err := c.client.IpamAPI.IpamVlansList(ctx).Name([]string{name}).Limit(0).Execute()
 			defer closeBody(resp)
 			return objectIDs(list.GetResults(), err)
 		},
@@ -371,150 +371,6 @@ func (c *CleanupResource) RegisterVLANCleanup(vid int32) {
 			defer closeBody(resp)
 			return err
 		})
-}
-
-// RegisterPrefixCleanup registers a cleanup function that will delete
-
-// a prefix by CIDR after the test completes.
-
-func (c *CleanupResource) RegisterPrefixCleanup(prefix string) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamPrefixesList(ctx).Prefix([]string{prefix}).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list prefixes with CIDR %s: %v", prefix, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list.Count == 0 {
-
-			c.t.Logf("Cleanup: prefix with CIDR %s not found (already deleted)", prefix)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamPrefixesDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete prefix %d (CIDR: %s): %v", id, prefix, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted prefix %d (CIDR: %s)", id, prefix)
-
-		}
-
-	})
-
-}
-
-// RegisterIPAddressCleanup registers a cleanup function that will delete
-
-// an IP address by address after the test completes.
-
-func (c *CleanupResource) RegisterIPAddressCleanup(address string) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamIpAddressesList(ctx).Address([]string{address}).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list IP addresses with address %s: %v", address, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list.Count == 0 {
-
-			c.t.Logf("Cleanup: IP address %s not found (already deleted)", address)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamIpAddressesDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete IP address %d (address: %s): %v", id, address, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted IP address %d (address: %s)", id, address)
-
-		}
-
-	})
-
-}
-
-// RegisterIPRangeCleanup registers a cleanup function that will delete
-
-// an IP range by start address after the test completes.
-
-func (c *CleanupResource) RegisterIPRangeCleanup(startAddress string) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamIpRangesList(ctx).StartAddress([]string{startAddress}).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list IP ranges with start address %s: %v", startAddress, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list == nil || len(list.Results) == 0 {
-
-			c.t.Logf("Cleanup: IP range with start address %s not found (already deleted)", startAddress)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamIpRangesDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete IP range %d (start address: %s): %v", id, startAddress, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted IP range %d (start address: %s)", id, startAddress)
-
-		}
-
-	})
-
 }
 
 // RegisterASNRangeCleanup registers a cleanup function that will delete
@@ -565,12 +421,12 @@ func (c *CleanupResource) RegisterASNRangeCleanup(name string) {
 
 }
 
-// RegisterASNCleanup registers a cleanup function that will delete the ASN with
-// the given number if it was created during the test.
-func (c *CleanupResource) RegisterASNCleanup(asn int64) {
-	c.registerNewObjectsCleanup(fmt.Sprintf("ASN %d", asn),
+// RegisterASNCleanup deletes the ASN with the given number after the test, if it
+// belongs to the test's own RIR: parallel tests can draw the same number.
+func (c *CleanupResource) RegisterASNCleanup(asn int64, rirSlug string) {
+	c.registerCleanup(fmt.Sprintf("ASN %d of RIR %s", asn, rirSlug),
 		func(ctx context.Context) ([]int64, error) {
-			list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{asn}).Execute()
+			list, resp, err := c.client.IpamAPI.IpamAsnsList(ctx).Asn([]int64{asn}).Rir([]string{rirSlug}).Execute()
 			defer closeBody(resp)
 			return objectIDs(list.GetResults(), err)
 		},
@@ -629,52 +485,20 @@ func (c *CleanupResource) RegisterRIRCleanup(slug string) {
 
 }
 
-// RegisterAggregateCleanup registers a cleanup function that will delete
-
-// an aggregate by prefix after the test completes.
-
-func (c *CleanupResource) RegisterAggregateCleanup(prefix string) {
-
-	c.t.Cleanup(func() {
-
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-
-		defer cancel()
-
-		list, resp, err := c.client.IpamAPI.IpamAggregatesList(ctx).Prefix(prefix).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to list aggregates with prefix %s: %v", prefix, err)
-
-			return
-
-		}
-
-		if resp.StatusCode != http.StatusOK || list == nil || len(list.Results) == 0 {
-
-			c.t.Logf("Cleanup: aggregate with prefix %s not found (already deleted)", prefix)
-
-			return
-
-		}
-
-		id := list.Results[0].GetId()
-
-		_, err = c.client.IpamAPI.IpamAggregatesDestroy(ctx, id).Execute()
-
-		if err != nil {
-
-			c.t.Logf("Cleanup: failed to delete aggregate %d (prefix: %s): %v", id, prefix, err)
-
-		} else {
-
-			c.t.Logf("Cleanup: successfully deleted aggregate %d (prefix: %s)", id, prefix)
-
-		}
-
-	})
-
+// RegisterAggregateCleanup deletes the aggregate with the given prefix after the
+// test, if it belongs to the test's own RIR.
+func (c *CleanupResource) RegisterAggregateCleanup(prefix, rirSlug string) {
+	c.registerCleanup(fmt.Sprintf("aggregate %s of RIR %s", prefix, rirSlug),
+		func(ctx context.Context) ([]int64, error) {
+			list, resp, err := c.client.IpamAPI.IpamAggregatesList(ctx).Prefix(prefix).Rir([]string{rirSlug}).Execute()
+			defer closeBody(resp)
+			return objectIDs(list.GetResults(), err)
+		},
+		func(ctx context.Context, id int64) error {
+			resp, err := c.client.IpamAPI.IpamAggregatesDestroy(ctx, id).Execute()
+			defer closeBody(resp)
+			return err
+		})
 }
 
 // RegisterRouteTargetCleanup registers a cleanup function that will delete
@@ -723,22 +547,6 @@ func (c *CleanupResource) RegisterRouteTargetCleanup(name string) {
 
 	})
 
-}
-
-// RegisterFHRPGroupCleanup registers a cleanup function that will delete FHRP
-// groups with the given protocol and group_id that were created during the test.
-func (c *CleanupResource) RegisterFHRPGroupCleanup(protocol string, groupID int32) {
-	c.registerNewObjectsCleanup(fmt.Sprintf("FHRP group with protocol %s and group_id %d", protocol, groupID),
-		func(ctx context.Context) ([]int64, error) {
-			list, resp, err := c.client.IpamAPI.IpamFhrpGroupsList(ctx).Protocol([]string{protocol}).GroupId([]int32{groupID}).Limit(0).Execute()
-			defer closeBody(resp)
-			return objectIDs(list.GetResults(), err)
-		},
-		func(ctx context.Context, id int64) error {
-			resp, err := c.client.IpamAPI.IpamFhrpGroupsDestroy(ctx, id).Execute()
-			defer closeBody(resp)
-			return err
-		})
 }
 
 // RegisterFHRPGroupAssignmentCleanup registers a cleanup function that will delete

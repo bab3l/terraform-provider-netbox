@@ -17,7 +17,7 @@ func TestAccL2VPNTerminationResource_basic(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -167,7 +167,7 @@ func TestAccConsistency_L2VPNTermination_LiteralNames(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -200,7 +200,7 @@ func TestAccL2VPNTerminationResource_full(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -232,7 +232,7 @@ func TestAccL2VPNTerminationResource_tagLifecycle(t *testing.T) {
 	tag3Slug := testutil.RandomSlug("tag3")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 	cleanup.RegisterL2VPNCleanup(l2vpnName)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
@@ -287,7 +287,7 @@ func TestAccL2VPNTerminationResource_tagOrderInvariance(t *testing.T) {
 	tag2Slug := testutil.RandomSlug("tag2")
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 	cleanup.RegisterL2VPNCleanup(l2vpnName)
 	cleanup.RegisterTagCleanup(tag1Slug)
 	cleanup.RegisterTagCleanup(tag2Slug)
@@ -347,7 +347,7 @@ func TestAccL2VPNTerminationResource_update(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
@@ -426,7 +426,7 @@ func TestAccL2VPNTerminationResource_removeOptionalFields(t *testing.T) {
 	tagSlug := testutil.GenerateSlug(tagName)
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 	cleanup.RegisterTagCleanup(tagSlug)
 
 	resource.Test(t, resource.TestCase{
@@ -516,7 +516,7 @@ func TestAccL2VPNTerminationResource_externalDeletion(t *testing.T) {
 	vlanVID := testutil.RandomVID()
 
 	cleanup := testutil.NewCleanupResource(t)
-	cleanup.RegisterVLANCleanup(vlanVID)
+	cleanup.RegisterVLANCleanup(l2vpnName)
 	cleanup.RegisterL2VPNCleanup(l2vpnName)
 
 	resource.Test(t, resource.TestCase{

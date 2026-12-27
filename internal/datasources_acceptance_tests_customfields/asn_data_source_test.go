@@ -20,7 +20,7 @@ func TestAccASNDataSource_customFields(t *testing.T) {
 
 	cleanup := testutil.NewCleanupResource(t)
 	cleanup.RegisterRIRCleanup(rirSlug)
-	cleanup.RegisterASNCleanup(asnNumber)
+	cleanup.RegisterASNCleanup(asnNumber, rirSlug)
 	cleanup.RegisterCustomFieldCleanup(customFieldName)
 
 	resource.Test(t, resource.TestCase{
