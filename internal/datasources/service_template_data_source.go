@@ -37,6 +37,7 @@ type ServiceTemplateDataSourceModel struct {
 	Name         types.String `tfsdk:"name"`
 	Protocol     types.String `tfsdk:"protocol"`
 	Ports        types.List   `tfsdk:"ports"`
+	PortMappings types.Set    `tfsdk:"port_mappings"`
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	DisplayName  types.String `tfsdk:"display_name"`
@@ -54,13 +55,23 @@ func (d *ServiceTemplateDataSource) Schema(ctx context.Context, req datasource.S
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Use this data source to get information about a service template in NetBox.",
 		Attributes: map[string]schema.Attribute{
-			"id":       nbschema.DSIDAttribute("service template"),
-			"name":     nbschema.DSNameAttribute("service template"),
-			"protocol": nbschema.DSComputedStringAttribute("Protocol used by the service template (" + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ")."),
+			"id":   nbschema.DSIDAttribute("service template"),
+			"name": nbschema.DSNameAttribute("service template"),
+			"protocol": schema.StringAttribute{
+				MarkdownDescription: "Protocol used by the service template (" + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + "). Null if `port_mappings` has several protocols.",
+				DeprecationMessage:  "Use port_mappings instead. protocol will be removed in version 0.3 of the provider.",
+				Computed:            true,
+			},
 			"ports": schema.ListAttribute{
-				MarkdownDescription: "List of port numbers the service template listens on.",
+				MarkdownDescription: "List of port numbers the service template listens on. Null if `port_mappings` has several protocols.",
+				DeprecationMessage:  "Use port_mappings instead. ports will be removed in version 0.3 of the provider.",
 				Computed:            true,
 				ElementType:         types.Int64Type,
+			},
+			"port_mappings": schema.SetAttribute{
+				MarkdownDescription: "The ports the service template listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.",
+				Computed:            true,
+				ElementType:         types.StringType,
 			},
 			"description":  nbschema.DSComputedStringAttribute("Description of the service template."),
 			"comments":     nbschema.DSComputedStringAttribute("Comments about the service template."),
@@ -185,25 +196,10 @@ func (d *ServiceTemplateDataSource) mapResponseToState(ctx context.Context, serv
 	data.ID = types.StringValue(fmt.Sprintf("%d", serviceTemplate.GetId()))
 	data.Name = types.StringValue(serviceTemplate.GetName())
 
-	// Handle protocol
-	if protocol := serviceTemplate.Protocol.Get(); protocol != nil {
-		data.Protocol = types.StringValue(string(protocol.GetValue()))
-	} else {
-		data.Protocol = types.StringNull()
-	}
-
-	// Handle ports
-	if serviceTemplate.Ports != nil {
-		var ports []int64
-		for _, p := range serviceTemplate.Ports {
-			ports = append(ports, int64(p))
-		}
-		portsList, diagErr := types.ListValueFrom(ctx, types.Int64Type, ports)
-		diags.Append(diagErr...)
-		data.Ports = portsList
-	} else {
-		data.Ports = types.ListNull(types.Int64Type)
-	}
+	ports := utils.ServicePortsFromAPI(serviceTemplate.PortMappings, string(serviceTemplate.Protocol.Get().GetValue()), serviceTemplate.Ports)
+	data.Protocol = ports.ProtocolValue()
+	data.Ports = ports.PortsValue(types.ListNull(types.Int64Type))
+	data.PortMappings = ports.MappingsValue()
 
 	// Handle description
 	if serviceTemplate.HasDescription() && serviceTemplate.GetDescription() != "" {

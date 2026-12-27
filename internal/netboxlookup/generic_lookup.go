@@ -1234,6 +1234,32 @@ func LookupCircuitType(ctx context.Context, client *netbox.APIClient, value stri
 	return GenericLookup(ctx, value, CircuitTypeLookupConfig(client))
 }
 
+// VirtualCircuitTypeLookupConfig returns the lookup configuration for Virtual Circuit Types.
+func VirtualCircuitTypeLookupConfig(client *netbox.APIClient) LookupConfig[*netbox.VirtualCircuitType] {
+	return LookupConfig[*netbox.VirtualCircuitType]{
+		ResourceName: "Virtual Circuit Type",
+		RetrieveByID: func(ctx context.Context, id int64) (*netbox.VirtualCircuitType, *http.Response, error) {
+			return client.CircuitsAPI.CircuitsVirtualCircuitTypesRetrieve(ctx, id).Execute()
+		},
+		ListBySlug: func(ctx context.Context, slug string) ([]*netbox.VirtualCircuitType, *http.Response, error) {
+			list, resp, err := client.CircuitsAPI.CircuitsVirtualCircuitTypesList(ctx).Slug([]string{slug}).Execute()
+			if err != nil {
+				return nil, resp, err
+			}
+			results := make([]*netbox.VirtualCircuitType, len(list.Results))
+			for i := range list.Results {
+				results[i] = &list.Results[i]
+			}
+			return results, resp, nil
+		},
+	}
+}
+
+// LookupVirtualCircuitType looks up a Virtual Circuit Type by ID or slug.
+func LookupVirtualCircuitType(ctx context.Context, client *netbox.APIClient, value string) (*int64, diag.Diagnostics) {
+	return GenericLookup(ctx, value, VirtualCircuitTypeLookupConfig(client))
+}
+
 // ContactGroupLookupConfig returns the lookup configuration for Contact Groups.
 func ContactGroupLookupConfig(client *netbox.APIClient) LookupConfig[*netbox.ContactGroup] {
 	return LookupConfig[*netbox.ContactGroup]{

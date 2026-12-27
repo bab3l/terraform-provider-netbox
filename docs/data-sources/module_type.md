@@ -82,6 +82,7 @@ output "module_type_compatible_chassis" {
 - `description` (String) A description of the module type.
 - `display_name` (String) The display name of the module type.
 - `manufacturer` (String) The name of the manufacturer.
+- `module_bay_types` (Set of Number) The IDs of the module bay types of the module type (NetBox 4.7 and later).
 - `part_number` (String) Discrete part number (optional).
 - `profile` (String) The name of the module type profile (NetBox 4.3 and later).
 - `profile_id` (Number) The ID of the module type profile (NetBox 4.3 and later).

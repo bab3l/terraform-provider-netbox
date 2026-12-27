@@ -10,6 +10,7 @@ import (
 
 	"github.com/bab3l/go-netbox"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -28,7 +29,10 @@ var (
 	_ resource.ResourceWithConfigure   = &ModuleBayResource{}
 	_ resource.ResourceWithImportState = &ModuleBayResource{}
 	_ resource.ResourceWithIdentity    = &ModuleBayResource{}
+	_ resource.ResourceWithModifyPlan  = &ModuleBayResource{}
 )
+
+var moduleBayTypes = newLaterAttribute("module_bay_types", netboxversion.ModuleBayTypes)
 
 // NewModuleBayResource returns a new resource implementing the module bay resource.
 func NewModuleBayResource() resource.Resource {
@@ -42,14 +46,15 @@ type ModuleBayResource struct {
 
 // ModuleBayResourceModel describes the resource data model.
 type ModuleBayResourceModel struct {
-	ID           types.String `tfsdk:"id"`
-	Device       types.String `tfsdk:"device"`
-	Name         types.String `tfsdk:"name"`
-	Label        types.String `tfsdk:"label"`
-	Position     types.String `tfsdk:"position"`
-	Description  types.String `tfsdk:"description"`
-	Tags         types.Set    `tfsdk:"tags"`
-	CustomFields types.Set    `tfsdk:"custom_fields"`
+	ID             types.String `tfsdk:"id"`
+	Device         types.String `tfsdk:"device"`
+	Name           types.String `tfsdk:"name"`
+	Label          types.String `tfsdk:"label"`
+	Position       types.String `tfsdk:"position"`
+	ModuleBayTypes types.Set    `tfsdk:"module_bay_types"`
+	Description    types.String `tfsdk:"description"`
+	Tags           types.Set    `tfsdk:"tags"`
+	CustomFields   types.Set    `tfsdk:"custom_fields"`
 }
 
 // Metadata returns the resource type name.
@@ -81,6 +86,7 @@ func (r *ModuleBayResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: "Physical label of the module bay.",
 				Optional:            true,
 			},
+			"module_bay_types": moduleBayTypes.idSet("IDs of the module bay types (`netbox_module_bay_type`) of this module bay. If the module type has module bay types too, the bay only accepts it when they have one in common."),
 			"position": schema.StringAttribute{
 				MarkdownDescription: "Identifier to reference when renaming installed components.",
 				Optional:            true,
@@ -94,6 +100,11 @@ func (r *ModuleBayResource) Schema(ctx context.Context, req resource.SchemaReque
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
+}
+
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *ModuleBayResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	moduleBayTypes.requireRelease(ctx, r.client, req, resp)
 }
 
 func (r *ModuleBayResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -140,6 +151,8 @@ func (r *ModuleBayResource) Create(ctx context.Context, req resource.CreateReque
 		apiReq.SetPosition(data.Position.ValueString())
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
+
 	// Handle description and metadata fields
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
@@ -185,6 +198,7 @@ func (r *ModuleBayResource) Create(ctx context.Context, req resource.CreateReque
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	moduleBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -227,7 +241,9 @@ func (r *ModuleBayResource) Read(ctx context.Context, req resource.ReadRequest, 
 	stateCustomFields := data.CustomFields
 
 	// Map response to model
+	prior := data.ModuleBayTypes
 	r.mapResponseToModel(response, &data)
+	moduleBayTypes.recordRead(ctx, prior, data.ModuleBayTypes, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -282,6 +298,8 @@ func (r *ModuleBayResource) Update(ctx context.Context, req resource.UpdateReque
 		apiReq.SetPosition(plan.Position.ValueString())
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, plan.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
+
 	// Handle description and metadata fields (merge-aware)
 	utils.ApplyDescription(apiReq, plan.Description)
 	if utils.IsSet(plan.Tags) {
@@ -332,6 +350,7 @@ func (r *ModuleBayResource) Update(ctx context.Context, req resource.UpdateReque
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, response.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	moduleBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -422,6 +441,7 @@ func (r *ModuleBayResource) ImportState(ctx context.Context, req resource.Import
 		}
 
 		r.mapResponseToModel(response, &data)
+		data.ModuleBayTypes = types.SetNull(types.Int64Type) // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -472,6 +492,7 @@ func (r *ModuleBayResource) ImportState(ctx context.Context, req resource.Import
 	}
 	var data ModuleBayResourceModel
 	r.mapResponseToModel(response, &data)
+	data.ModuleBayTypes = types.SetNull(types.Int64Type) // Read adds it, and records that Terraform didn't set it.
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -519,6 +540,8 @@ func (r *ModuleBayResource) mapResponseToModel(moduleBay *netbox.ModuleBay, data
 	} else {
 		data.Description = types.StringNull()
 	}
+
+	data.ModuleBayTypes = idsFromAPI(moduleBay.GetModuleBayTypes(), data.ModuleBayTypes)
 
 	// Tags and custom fields are handled in Create/Read/Update methods using filter-to-owned pattern.
 }

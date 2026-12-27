@@ -40,6 +40,8 @@ type interfaceQueryResultModel struct {
 
 	MacAddress        types.String `tfsdk:"mac_address"`
 	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
+
+	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
 }
 
 func interfaceQueryResultObjectType() attr.Type {
@@ -50,6 +52,8 @@ func interfaceQueryResultObjectType() attr.Type {
 
 			"mac_address":         types.StringType,
 			"primary_mac_address": types.StringType,
+
+			"vlan_translation_policy": types.StringType,
 		},
 	}
 }
@@ -73,7 +77,7 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 				ElementType:         types.StringType,
 			},
 			"interfaces": schema.ListNestedAttribute{
-				MarkdownDescription: "List of matching interfaces as objects containing `id`, `name`, `mac_address` and `primary_mac_address`.",
+				MarkdownDescription: "List of matching interfaces as objects containing `id`, `name`, `mac_address`, `primary_mac_address` and `vlan_translation_policy`.",
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -93,6 +97,10 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 							MarkdownDescription: "ID of the interface's primary MAC address (a `netbox_mac_address`).",
 							Computed:            true,
 						},
+						"vlan_translation_policy": schema.StringAttribute{
+							MarkdownDescription: "ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`).",
+							Computed:            true,
+						},
 					},
 				},
 			},
@@ -103,7 +111,7 @@ func (d *InterfacesDataSource) Schema(ctx context.Context, req datasource.Schema
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							MarkdownDescription: "Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `q`, `custom_field`, `custom_field_value`).",
+							MarkdownDescription: "Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `q`, `vlan_translation_policy`, `vlan_translation_policy_id`, `custom_field`, `custom_field_value`).",
 							Required:            true,
 						},
 						"values": schema.ListAttribute{
@@ -228,6 +236,15 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 				return
 			}
 			listReq = listReq.Enabled(b)
+		case "vlan_translation_policy":
+			listReq = listReq.VlanTranslationPolicy(values)
+		case "vlan_translation_policy_id":
+			ids, err := parseInt64SliceFromStrings(values)
+			if err != nil {
+				resp.Diagnostics.AddError("Invalid filter values", fmt.Sprintf("Filter vlan_translation_policy_id must be numeric IDs: %s", err))
+				return
+			}
+			listReq = listReq.VlanTranslationPolicyId(ids)
 		case filterKeyTag:
 			listReq = listReq.Tag(values)
 		case filterKeyQ:
@@ -314,6 +331,7 @@ func (d *InterfacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		if primary := iface.PrimaryMacAddress.Get(); primary != nil {
 			item.PrimaryMacAddress = types.StringValue(fmt.Sprintf("%d", primary.GetId()))
 		}
+		item.VLANTranslationPolicy = vlanTranslationPolicyID(iface.VlanTranslationPolicy.Get())
 		items = append(items, item)
 	}
 

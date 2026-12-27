@@ -112,7 +112,7 @@ func TestAccProfiles_full(t *testing.T) {
 			other := "  description = \"Description\"\n  comments = \"Comments\"\n"
 			tagged := resource.TestCheckNoResourceAttr(address, "tags")
 			if resourceType != "netbox_config_context_profile" || testutil.NetBoxAtLeast(t, 4, 5) {
-				other += "  tags = [netbox_tag.test.slug]\n"
+				other += testTagLine
 				tagged = resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(address, "tags.#", "1"),
 					resource.TestCheckTypeSetElemAttr(address, "tags.*", name),

@@ -37,6 +37,7 @@ type ModuleBayDataSourceModel struct {
 	Name            types.String `tfsdk:"name"`
 	Label           types.String `tfsdk:"label"`
 	Position        types.String `tfsdk:"position"`
+	ModuleBayTypes  types.Set    `tfsdk:"module_bay_types"`
 	Description     types.String `tfsdk:"description"`
 	InstalledModule types.Int64  `tfsdk:"installed_module"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
@@ -82,6 +83,11 @@ func (d *ModuleBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"position": schema.StringAttribute{
 				MarkdownDescription: "Identifier to reference when renaming installed components.",
 				Computed:            true,
+			},
+			"module_bay_types": schema.SetAttribute{
+				MarkdownDescription: "The IDs of the module bay types of the module bay (NetBox 4.7 and later).",
+				Computed:            true,
+				ElementType:         types.Int64Type,
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the module bay.",
@@ -214,6 +220,8 @@ func (d *ModuleBayDataSource) mapResponseToModel(moduleBay *netbox.ModuleBay, da
 	} else {
 		data.Position = types.StringNull()
 	}
+
+	data.ModuleBayTypes = moduleBayTypeIDs(moduleBay.GetModuleBayTypes())
 
 	// Map description
 	if desc, ok := moduleBay.GetDescriptionOk(); ok && desc != nil && *desc != "" {

@@ -33,16 +33,17 @@ type ModuleBayTemplateDataSource struct {
 
 // ModuleBayTemplateDataSourceModel describes the data source data model.
 type ModuleBayTemplateDataSourceModel struct {
-	ID           types.String `tfsdk:"id"`
-	DisplayName  types.String `tfsdk:"display_name"`
-	DeviceType   types.String `tfsdk:"device_type"`
-	DeviceTypeID types.String `tfsdk:"device_type_id"`
-	ModuleType   types.String `tfsdk:"module_type"`
-	ModuleTypeID types.String `tfsdk:"module_type_id"`
-	Name         types.String `tfsdk:"name"`
-	Label        types.String `tfsdk:"label"`
-	Position     types.String `tfsdk:"position"`
-	Description  types.String `tfsdk:"description"`
+	ID             types.String `tfsdk:"id"`
+	DisplayName    types.String `tfsdk:"display_name"`
+	DeviceType     types.String `tfsdk:"device_type"`
+	DeviceTypeID   types.String `tfsdk:"device_type_id"`
+	ModuleType     types.String `tfsdk:"module_type"`
+	ModuleTypeID   types.String `tfsdk:"module_type_id"`
+	Name           types.String `tfsdk:"name"`
+	Label          types.String `tfsdk:"label"`
+	Position       types.String `tfsdk:"position"`
+	ModuleBayTypes types.Set    `tfsdk:"module_bay_types"`
+	Description    types.String `tfsdk:"description"`
 }
 
 // Metadata returns the data source type name.
@@ -90,6 +91,11 @@ func (d *ModuleBayTemplateDataSource) Schema(ctx context.Context, req datasource
 			"position": schema.StringAttribute{
 				MarkdownDescription: "Identifier to reference when renaming installed components.",
 				Computed:            true,
+			},
+			"module_bay_types": schema.SetAttribute{
+				MarkdownDescription: "The IDs of the module bay types of the module bay template (NetBox 4.7 and later).",
+				Computed:            true,
+				ElementType:         types.Int64Type,
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the module bay template.",
@@ -205,6 +211,8 @@ func (d *ModuleBayTemplateDataSource) mapToState(result *netbox.ModuleBayTemplat
 	} else {
 		data.Position = types.StringNull()
 	}
+
+	data.ModuleBayTypes = moduleBayTypeIDs(result.GetModuleBayTypes())
 
 	// Map description
 	if result.HasDescription() && result.GetDescription() != "" {

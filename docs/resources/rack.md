@@ -100,6 +100,7 @@ import {
 - `description` (String) Description of the rack.
 - `facility_id` (String) Local facility ID or descriptor for the rack.
 - `form_factor` (String) Physical form factor of the rack. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`. Removing the attribute clears the form factor if Terraform set it, and keeps one that came from the rack type or was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.
+- `group` (String) ID, slug or name of the rack group this rack belongs to. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.6 or later.
 - `location` (String) ID or slug of the location within the site (e.g., building, floor, room).
 - `max_weight` (String) Maximum weight capacity of the rack.
 - `mounting_depth` (String) Maximum depth of equipment that can be installed (in mm).
