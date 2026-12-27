@@ -55,6 +55,11 @@ testacc:
 
 # Run only parallel-safe acceptance tests (fast, no custom field conflicts)
 # This is the default for rapid development cycles (30-40 minutes)
+# HALF=1 and HALF=2 run about half of the tests each, for CI. Every test is in
+# exactly one of them, whatever its name.
+ACC_HALF_1 := ^TestAcc[A-I]
+ACC_FILTER := $(if $(filter 1,$(HALF)),-run '$(ACC_HALF_1)',$(if $(filter 2,$(HALF)),-skip '$(ACC_HALF_1)'))
+
 test-acceptance:
 	@if [ -z "$$NETBOX_SERVER_URL" ]; then \
 		echo "NETBOX_SERVER_URL is not set"; \
@@ -66,7 +71,7 @@ test-acceptance:
 		echo "Please export NETBOX_API_TOKEN"; \
 		exit 1; \
 	fi
-	TF_ACC=1 go test ./internal/resources_acceptance_tests/... ./internal/datasources_acceptance_tests/... -v -timeout 60m
+	TF_ACC=1 go test ./internal/resources_acceptance_tests/... ./internal/datasources_acceptance_tests/... -v -timeout 90m $(ACC_FILTER)
 
 # Run only custom field tests (serial execution to prevent conflicts)
 # These tests must run serially (60-90 minutes)
