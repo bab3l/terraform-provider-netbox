@@ -142,6 +142,16 @@ func (m clearRemoved) PlanModifyBool(ctx context.Context, req planmodifier.BoolR
 	}
 }
 
+func (m clearRemoved) PlanModifySet(ctx context.Context, req planmodifier.SetRequest, resp *planmodifier.SetResponse) {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
+		return
+	}
+	resp.PlanValue = req.StateValue
+	if m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics) {
+		resp.PlanValue = types.SetNull(req.StateValue.ElementType(ctx))
+	}
+}
+
 // inherited returns whether another object decides the value.
 func (m clearRemoved) inherited(ctx context.Context, config tfsdk.Config, diags *diag.Diagnostics) bool {
 	if m.attribute.inheritedFrom == "" {

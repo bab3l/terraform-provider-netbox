@@ -11,6 +11,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
@@ -48,6 +49,7 @@ type CableResourceModel struct {
 	Type          types.String  `tfsdk:"type"`
 	Status        types.String  `tfsdk:"status"`
 	Tenant        types.String  `tfsdk:"tenant"`
+	Bundle        types.String  `tfsdk:"bundle"`
 	Label         types.String  `tfsdk:"label"`
 	Color         types.String  `tfsdk:"color"`
 	Length        types.Float64 `tfsdk:"length"`
@@ -111,6 +113,7 @@ func (r *CableResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 					choices.OneOf(netbox.AllowedCableStatusValueEnumValues),
 				},
 			},
+			"bundle": cableBundle.reference("ID or name of the cable bundle this cable belongs to."),
 			"tenant": nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID of the tenant that owns this cable."),
 			"label": schema.StringAttribute{
 				MarkdownDescription: "Physical label attached to the cable.",
@@ -143,6 +146,15 @@ func (r *CableResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
+}
+
+var cableBundle = newLaterAttribute("bundle", netboxversion.CableBundles)
+
+var _ resource.ResourceWithModifyPlan = &CableResource{}
+
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *CableResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	cableBundle.requireRelease(ctx, r.client, req, resp)
 }
 
 func (r *CableResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -231,6 +243,8 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(&lengthUnit)
 	}
 
+	setReference(ctx, r.client, &cableRequest.Bundle, data.Bundle, types.StringNull(), netboxlookup.LookupCableBundle, &resp.Diagnostics)
+
 	// Set common fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(cableRequest, data.Description)
 	utils.ApplyComments(cableRequest, data.Comments)
@@ -261,6 +275,7 @@ func (r *CableResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}
 	tflog.Trace(ctx, "Created cable resource", map[string]interface{}{"id": data.ID.ValueString()})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	cableBundle.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -296,7 +311,9 @@ func (r *CableResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 
+	prior := data.Bundle
 	resp.Diagnostics.Append(r.mapResponseToState(ctx, result, &data)...)
+	cableBundle.recordRead(ctx, prior, data.Bundle, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -397,6 +414,8 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		cableRequest.LengthUnit = *netbox.NewNullableCableLengthUnitValue(nil)
 	}
 
+	setReference(ctx, r.client, &cableRequest.Bundle, data.Bundle, state.Bundle, netboxlookup.LookupCableBundle, &resp.Diagnostics)
+
 	// Set common fields (description, comments, tags, custom_fields) with merge-aware custom fields
 	utils.ApplyDescription(cableRequest, data.Description)
 	utils.ApplyComments(cableRequest, data.Comments)
@@ -436,6 +455,7 @@ func (r *CableResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 	tflog.Trace(ctx, "Updated cable resource", map[string]interface{}{"id": data.ID.ValueString()})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	cableBundle.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -518,6 +538,7 @@ func (r *CableResource) ImportState(ctx context.Context, req resource.ImportStat
 		}
 
 		resp.Diagnostics.Append(r.mapResponseToState(ctx, cable, &data)...)
+		data.Bundle = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -611,6 +632,10 @@ func (r *CableResource) mapResponseToState(ctx context.Context, result *netbox.C
 	} else {
 		data.Tenant = types.StringNull()
 	}
+
+	// Bundle
+	bundle := result.Bundle.Get()
+	data.Bundle = utils.UpdateOptionalReferenceAttribute(data.Bundle, bundle != nil, bundle.GetName(), "", bundle.GetId())
 
 	// Label
 	if result.HasLabel() && result.GetLabel() != "" {

@@ -110,15 +110,16 @@ import {
 - `device` (String) ID or name of the device hosting this virtual machine.
 - `disk` (Number) The total disk space (in MB) allocated to this virtual machine. Leave it out if the virtual machine has virtual disks (`netbox_virtual_disk`): NetBox then sets it to the sum of their sizes and rejects any other value. The attribute is null in that case; use the `netbox_virtual_machine` data source to read the sum.
 - `local_context_data` (String) Local config context data for this virtual machine, serialized as JSON. Removing the attribute clears the data in NetBox if Terraform set it, and keeps data that was set outside Terraform. Data that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the virtual machine with the attribute configured. To clear the data in any case, apply `jsonencode({})` before removing the attribute.
-- `memory` (Number) The amount of memory (in MB) allocated to this virtual machine.
-- `platform` (String) ID or slug of the platform (operating system) running on this virtual machine.
+- `memory` (Number) The amount of memory (in MB) allocated to this virtual machine. NetBox gives a new virtual machine without this attribute the default of its `virtual_machine_type`, which is then kept. Any other value is removed from the virtual machine if the attribute isn't configured.
+- `platform` (String) ID or slug of the platform (operating system) running on this virtual machine. NetBox gives a new virtual machine without this attribute the default of its `virtual_machine_type`, which is then kept. Any other value is removed from the virtual machine if the attribute isn't configured.
 - `role` (String) ID or slug of the device role for this virtual machine.
 - `serial` (String) Serial number, assigned by the manufacturer.
 - `site` (String) ID or slug of the site where this virtual machine is located.
 - `status` (String) The status of the virtual machine. Valid values are: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`, `paused`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant this virtual machine is assigned to.
-- `vcpus` (Number) The number of virtual CPUs allocated to this virtual machine.
+- `vcpus` (Number) The number of virtual CPUs allocated to this virtual machine. NetBox gives a new virtual machine without this attribute the default of its `virtual_machine_type`, which is then kept. Any other value is removed from the virtual machine if the attribute isn't configured.
+- `virtual_machine_type` (String) ID, slug or name of the virtual machine type. NetBox gives a new virtual machine the platform, vCPUs and memory of its type if they aren't configured. It doesn't do that when the type of an existing virtual machine changes. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.6 or later.
 
 ### Read-Only
 

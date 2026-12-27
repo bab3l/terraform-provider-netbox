@@ -141,6 +141,7 @@ func (r *RearPortTemplateResource) ModifyPlan(ctx context.Context, req resource.
 
 // ModifyPlan replaces the template when its parent changes.
 func (r *ModuleBayTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	moduleBayTemplateTypes.requireRelease(ctx, r.client, req, resp)
 	replaceOnTemplateParentChange(ctx, r.client, req, resp, templateDeviceType, templateModuleType)
 }
 

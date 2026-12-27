@@ -47,6 +47,7 @@ import {
 - `description` (String) Description of the module bay template.
 - `device_type` (String) The device type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.
 - `label` (String) Physical label of the module bay template.
+- `module_bay_types` (Set of Number) IDs of the module bay types (`netbox_module_bay_type`) of the module bays created from this template. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `module_type` (String) The module type this module bay template belongs to (ID or model name). Either device_type or module_type is required. Changing it to another object replaces the template.
 - `position` (String) Identifier to reference when renaming installed components.
 
