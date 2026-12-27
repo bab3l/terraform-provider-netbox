@@ -582,11 +582,11 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 
 	// Attributes that aren't configured are unknown here. NetBox keeps the value of
 	// a field that isn't in the request, or takes it from the rack type.
-	clear := map[string]interface{}{}
+	cleared := map[string]interface{}{}
 
 	// Set form_factor
 	if data.FormFactor.IsNull() {
-		clear["form_factor"] = nil
+		cleared["form_factor"] = nil
 	} else if !data.FormFactor.IsUnknown() {
 		formFactorValue := netbox.RackFormFactorValue(data.FormFactor.ValueString())
 		rackRequest.FormFactor = *netbox.NewNullableRackFormFactorValue(&formFactorValue)
@@ -619,7 +619,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 	if data.WeightUnit.IsUnknown() {
 		hasWeight := !data.Weight.IsNull() || !data.MaxWeight.IsNull()
 		if hadWeight := !state.Weight.IsNull() || !state.MaxWeight.IsNull(); hadWeight && !hasWeight {
-			clear["weight_unit"] = nil // It goes with the last weight.
+			cleared["weight_unit"] = nil // It goes with the last weight.
 		}
 	} else if !data.WeightUnit.IsNull() {
 		weightUnitValue := netbox.RackWeightUnitValue(data.WeightUnit.ValueString())
@@ -664,9 +664,9 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 		airflowValue := netbox.RackAirflowValue(data.Airflow.ValueString())
 		rackRequest.Airflow = *netbox.NewNullableRackAirflowValue(&airflowValue)
 	} else {
-		clear["airflow"] = nil
+		cleared["airflow"] = nil
 	}
-	rackRequest.AdditionalProperties = clear
+	rackRequest.AdditionalProperties = cleared
 
 	// Set serial
 	if !data.Serial.IsNull() {

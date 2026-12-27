@@ -379,11 +379,12 @@ func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttrib
 			continue
 		}
 		updated = true
-		if name == "outside_ip" {
+		switch {
+		case name == "outside_ip":
 			config[name] = tftypes.NewValue(tftypes.String, "7")
-		} else if value.Type().Is(tftypes.String) {
+		case value.Type().Is(tftypes.String):
 			config[name] = tftypes.NewValue(tftypes.String, "updated")
-		} else {
+		default:
 			config[name] = tftypes.NewValue(tftypes.Number, 7)
 		}
 	}
