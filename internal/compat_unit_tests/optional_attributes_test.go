@@ -297,6 +297,7 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_front_port_template":      {omit: []string{"rear_port", "rear_port_position"}},
 	"netbox_interface":                {object: map[string]any{"mode": tagged}, together: []string{"mode", "tagged_vlans"}},
 	"netbox_notification_group":       {fields: map[string]string{"group_ids": "groups", "user_ids": "users"}},
+	"netbox_owner":                    {fields: map[string]string{"user_group_ids": "user_groups", "user_ids": "users"}},
 	"netbox_prefix":                   {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_rack":                     {object: map[string]any{"width": map[string]any{"value": 19, "label": "19 inches"}}},
 	"netbox_service":                  {omit: []string{"device", "virtual_machine"}},
