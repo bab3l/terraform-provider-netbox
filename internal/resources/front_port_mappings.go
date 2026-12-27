@@ -98,8 +98,9 @@ func frontPortMappingAttributes(rearPort string) map[string]schema.Attribute {
 }
 
 // planFrontPortMappings plans the form of the mappings that is not configured,
-// and checks the configured one against itself and the NetBox release.
-func planFrontPortMappings(ctx context.Context, client *netbox.APIClient, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+// and checks the configured one against itself, the NetBox release and the plans
+// of the rear ports.
+func planFrontPortMappings(ctx context.Context, client *netbox.APIClient, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse, rearPort rearPortPlanLookup) {
 	if req.Plan.Raw.IsNull() {
 		return
 	}
@@ -113,9 +114,10 @@ func planFrontPortMappings(ctx context.Context, client *netbox.APIClient, req re
 	} {
 		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root(name), target)...)
 	}
-	statePositions := types.Int32Null()
+	var state FrontPortMappingsModel
 	if !req.State.Raw.IsNull() {
-		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("positions"), &statePositions)...)
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("positions"), &state.Positions)...)
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("rear_ports"), &state.RearPorts)...)
 	}
 	if resp.Diagnostics.HasError() {
 		return
@@ -129,11 +131,16 @@ func planFrontPortMappings(ctx context.Context, client *netbox.APIClient, req re
 		!netboxversion.Require(client, netboxversion.PortMappings, path.Root("positions"), &resp.Diagnostics) {
 		return
 	}
-	planned := config.planned(ctx, statePositions, &resp.Diagnostics)
+	planned := config.planned(ctx, state.Positions, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	planned.check(ctx, client, &resp.Diagnostics)
+	attribute := path.Root("rear_ports")
+	if config.RearPorts.IsNull() {
+		attribute = path.Root("rear_port")
+	}
+	planned.checkPlannedRearPortPositions(ctx, state, attribute, rearPort, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -243,7 +250,15 @@ func (m FrontPortMappingsModel) check(ctx context.Context, client *netbox.APICli
 
 	simple := len(mappings) == 1
 	seen := map[int32]bool{}
+	seenRear := map[string]bool{}
 	for _, mapping := range mappings {
+		if utils.IsSet(mapping.RearPort) && utils.IsSet(mapping.RearPortPosition) {
+			rear := fmt.Sprintf("Position %d of rear port %s", mapping.RearPortPosition.ValueInt32(), mapping.RearPort.ValueString())
+			if seenRear[rear] {
+				addDuplicateRearPortPosition(rear, diags)
+			}
+			seenRear[rear] = true
+		}
 		if mapping.Position.IsUnknown() {
 			continue
 		}
@@ -265,11 +280,18 @@ func (m FrontPortMappingsModel) check(ctx context.Context, client *netbox.APICli
 	}
 }
 
+func addDuplicateRearPortPosition(position string, diags *diag.Diagnostics) {
+	diags.AddAttributeError(path.Root("rear_ports"), "Duplicate rear port position", position+" is mapped more than once in rear_ports.")
+}
+
 // resolve returns the planned mappings with the IDs of their rear ports. lookup
-// finds the ID a reference to a rear port denotes.
+// finds the ID a reference to a rear port denotes. The plan can't tell that two
+// different references denote the same rear port, so this checks for duplicates
+// again.
 func (m FrontPortMappingsModel) resolve(ctx context.Context, lookup func(reference string) (int64, diag.Diagnostics), diags *diag.Diagnostics) []utils.FrontPortMapping {
 	elements, _ := m.elements(ctx, diags)
 	ids := map[string]int64{}
+	seen := map[string]bool{}
 	mappings := make([]utils.FrontPortMapping, 0, len(elements))
 	for _, element := range elements {
 		reference := element.RearPort.ValueString()
@@ -283,6 +305,11 @@ func (m FrontPortMappingsModel) resolve(ctx context.Context, lookup func(referen
 			}
 			ids[reference] = id
 		}
+		rear := fmt.Sprintf("Position %d of the rear port with ID %d", element.RearPortPosition.ValueInt32(), id)
+		if seen[rear] {
+			addDuplicateRearPortPosition(rear, diags)
+		}
+		seen[rear] = true
 		mappings = append(mappings, utils.FrontPortMapping{
 			Position:         element.Position.ValueInt32(),
 			RearPort:         id,

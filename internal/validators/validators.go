@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
@@ -151,6 +153,51 @@ func ValidSlug() validator.String {
 // IntegerRegex returns a regex for validating integer values.
 func IntegerRegex() *regexp.Regexp {
 	return regexp.MustCompile(`^[0-9]+$`)
+}
+
+// numericStringValidator accepts the strings that parse reads.
+type numericStringValidator struct {
+	description string
+	parse       func(string) error
+}
+
+func (v numericStringValidator) Description(_ context.Context) string { return v.description }
+
+func (v numericStringValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v numericStringValidator) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if err := v.parse(req.ConfigValue.ValueString()); err != nil {
+		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path, err.Error(), req.ConfigValue.ValueString()))
+	}
+}
+
+// WholeNumber returns a validator for a string attribute that holds a whole
+// number from minimum to maximum. Read the value with utils.ParseWholeNumber.
+func WholeNumber(minimum, maximum int64) validator.String {
+	return numericStringValidator{
+		description: fmt.Sprintf("value must be a whole number from %d to %d", minimum, maximum),
+		parse: func(s string) error {
+			_, err := utils.ParseWholeNumber(s, minimum, maximum)
+			return err
+		},
+	}
+}
+
+// Decimal returns a validator for a string attribute that holds a decimal
+// number. Read the value with utils.ParseDecimal.
+func Decimal() validator.String {
+	return numericStringValidator{
+		description: "value must be a decimal number",
+		parse: func(s string) error {
+			_, err := utils.ParseDecimal(s)
+			return err
+		},
+	}
 }
 
 // HexColorRegex returns a regex for validating 6-character hexadecimal color codes.
