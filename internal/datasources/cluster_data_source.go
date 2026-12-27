@@ -47,6 +47,7 @@ type ClusterDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -85,6 +86,7 @@ func (d *ClusterDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets up the data source with the provider client.
@@ -262,5 +264,6 @@ func (d *ClusterDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.OwnerModel = ownerFromAPI(cluster.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

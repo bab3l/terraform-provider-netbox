@@ -82,6 +82,7 @@ import {
 - `enabled` (Boolean) Whether the interface is enabled. Defaults to true.
 - `mode` (String) The 802.1Q mode of the interface. Valid values are: `access`, `tagged`, `tagged-all`, `q-in-q`.
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `parent` (String) Name or ID of the parent interface (for sub-interfaces).
 - `tagged_vlans` (Set of String) Set of VLAN names or IDs to tag on this interface. Can only be set when mode is `tagged` or `tagged-all`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

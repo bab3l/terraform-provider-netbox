@@ -98,6 +98,8 @@ output "vm_backup_enabled" {
 - `display_name` (String) Display name of the virtual machine.
 - `local_context_data` (String) Local config context data for this virtual machine, serialized as JSON.
 - `memory` (Number) The amount of memory (in MB) allocated to this virtual machine.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `platform` (String) The platform (operating system) running on this virtual machine.
 - `role` (String) The device role for this virtual machine.
 - `serial` (String) The serial number assigned to this virtual machine.

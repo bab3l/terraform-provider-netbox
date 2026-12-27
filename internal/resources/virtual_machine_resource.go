@@ -45,7 +45,7 @@ func NewVirtualMachineResource() resource.Resource {
 
 // VirtualMachineResource defines the resource implementation.
 type VirtualMachineResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // VirtualMachineResourceModel describes the resource data model.
@@ -70,6 +70,7 @@ type VirtualMachineResourceModel struct {
 	LocalContextData   types.String  `tfsdk:"local_context_data"`
 	Tags               types.Set     `tfsdk:"tags"`
 	CustomFields       types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -139,6 +140,7 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -630,6 +632,10 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
+	data.setOwner(ctx, r.client, &vmRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	vm, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachinesCreate(ctx).WritableVirtualMachineRequest(*vmRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -675,6 +681,7 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 	virtualMachinePlatformInherited.recordCreated(ctx, planned.Platform, data.Platform, resp.Private, &resp.Diagnostics)
 	virtualMachineVcpusInherited.recordCreated(ctx, planned.Vcpus, data.Vcpus, resp.Private, &resp.Diagnostics)
 	virtualMachineMemoryInherited.recordCreated(ctx, planned.Memory, data.Memory, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, vm.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -752,6 +759,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	virtualMachineType.recordRead(ctx, originalType, data.VirtualMachineType, resp.Private, &resp.Diagnostics)
 	forgetVirtualMachineDefaults(ctx, &VirtualMachineResourceModel{}, &data, resp.Private, &resp.Diagnostics)
+	data.ownerRead(ctx, vm.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -804,6 +812,10 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 		}
 	}
 
+	plan.setOwner(ctx, r.client, &vmRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	// PUT would reset virtual_machine_type (NetBox 4.7); see partialUpdate.
 	patch := netbox.PatchedWritableVirtualMachineRequest{AdditionalProperties: partialUpdate(vmRequest, &resp.Diagnostics)}
@@ -853,6 +865,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	var config VirtualMachineResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	forgetVirtualMachineDefaults(ctx, &config, &plan, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, vm.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

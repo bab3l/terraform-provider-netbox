@@ -34,7 +34,7 @@ func NewClusterTypeResource() resource.Resource {
 
 // ClusterTypeResource defines the resource implementation.
 type ClusterTypeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ClusterTypeResourceModel describes the resource data model.
@@ -45,6 +45,7 @@ type ClusterTypeResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -68,6 +69,7 @@ func (r *ClusterTypeResource) Schema(ctx context.Context, req resource.SchemaReq
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -134,6 +136,7 @@ func (r *ClusterTypeResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	utils.ApplyCustomFields(ctx, &clusterTypeRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &clusterTypeRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -168,6 +171,7 @@ func (r *ClusterTypeResource) Create(ctx context.Context, req resource.CreateReq
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, clusterType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, clusterType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -231,6 +235,7 @@ func (r *ClusterTypeResource) Read(ctx context.Context, req resource.ReadRequest
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, clusterType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, clusterType.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -272,6 +277,7 @@ func (r *ClusterTypeResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Handle tags and custom_fields with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, &clusterTypeRequest, plan.Tags, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &clusterTypeRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -307,6 +313,7 @@ func (r *ClusterTypeResource) Update(ctx context.Context, req resource.UpdateReq
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, clusterType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	plan.ownerApplied(ctx, clusterType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

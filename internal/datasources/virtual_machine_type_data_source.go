@@ -47,6 +47,7 @@ type VirtualMachineTypeDataSourceModel struct {
 	Comments          types.String  `tfsdk:"comments"`
 	Tags              types.List    `tfsdk:"tags"`
 	CustomFields      types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -84,6 +85,7 @@ func (d *VirtualMachineTypeDataSource) Schema(_ context.Context, _ datasource.Sc
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -140,6 +142,7 @@ func (d *VirtualMachineTypeDataSource) Read(ctx context.Context, req datasource.
 	data.Comments = utils.StringFromAPI(object.HasComments(), object.GetComments, data.Comments)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), &resp.Diagnostics)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, object.HasCustomFields(), object.GetCustomFields(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

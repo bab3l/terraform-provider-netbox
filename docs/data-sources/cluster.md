@@ -78,6 +78,8 @@ output "cluster_ha_enabled" {
 - `description` (String) Detailed description of the cluster.
 - `display_name` (String) The display name of the cluster.
 - `group` (String) The cluster group this cluster belongs to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `scope_id` (Number) The ID of the object this cluster is scoped to. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this cluster is scoped to (`dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`). Requires NetBox 4.2 or later.
 - `site` (String, Deprecated) The name of the site this cluster is scoped to, or null if its scope is not a site. **Deprecated:** use `scope_type` and `scope_id` instead; `site` will be removed in version 0.3.
