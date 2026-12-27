@@ -68,6 +68,10 @@ var (
 	// most objects.
 	Owners = Capability{"owners and owner groups", Version{4, 5}}
 
+	// ServicePortMappings: NetBox 4.7 replaced protocol and ports on services and
+	// service templates with port_mappings, which can hold several protocols.
+	ServicePortMappings = Capability{"services with several protocols", Version{4, 7}}
+
 	// V2Tokens: NetBox 4.5 added v2 API tokens (nbt_<key>.<secret>), sent with
 	// the Bearer scheme.
 	V2Tokens = Capability{"v2 API tokens", Version{4, 5}}

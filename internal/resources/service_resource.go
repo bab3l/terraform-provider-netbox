@@ -12,6 +12,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -45,14 +46,14 @@ type ServiceResource struct {
 
 // ServiceResourceModel describes the resource data model.
 type ServiceResourceModel struct {
+	PortMappingsModel // protocol, ports, port_mappings
+
 	ID               types.String `tfsdk:"id"`
 	ParentObjectType types.String `tfsdk:"parent_object_type"`
 	ParentObjectID   types.Int64  `tfsdk:"parent_object_id"`
 	Device           types.String `tfsdk:"device"`
 	VirtualMachine   types.String `tfsdk:"virtual_machine"`
 	Name             types.String `tfsdk:"name"`
-	Protocol         types.String `tfsdk:"protocol"`
-	Ports            types.List   `tfsdk:"ports"`
 	IPAddresses      types.List   `tfsdk:"ipaddresses"`
 	Description      types.String `tfsdk:"description"`
 	Comments         types.String `tfsdk:"comments"`
@@ -106,15 +107,6 @@ func (r *ServiceResource) Schema(ctx context.Context, req resource.SchemaRequest
 				MarkdownDescription: "The name of the service (e.g., 'ssh', 'http', 'https').",
 				Required:            true,
 			},
-			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceProtocolValueEnumValues) + ".",
-				Required:            true,
-			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: "List of port numbers the service listens on.",
-				Required:            true,
-				ElementType:         types.Int64Type,
-			},
 			"ipaddresses": schema.ListAttribute{
 				MarkdownDescription: "List of IP address IDs associated with this service.",
 				Optional:            true,
@@ -122,6 +114,11 @@ func (r *ServiceResource) Schema(ctx context.Context, req resource.SchemaRequest
 			},
 		},
 	}
+
+	maps.Copy(resp.Schema.Attributes, portMappingAttributes(schema.StringAttribute{
+		MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceProtocolValueEnumValues) + ". Required with `ports`. Null if `port_mappings` has several protocols. Conflicts with `port_mappings`.",
+		Validators:          []validator.String{stringvalidator.AlsoRequires(path.MatchRoot("ports"))},
+	}, listvalidator.AlsoRequires(path.MatchRoot("protocol"))))
 
 	// Add description and comments attributes
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("service"))
@@ -159,27 +156,12 @@ func (r *ServiceResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	// Extract ports
-	var ports []int64
-	resp.Diagnostics.Append(data.Ports.ElementsAs(ctx, &ports, false)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	portsInt32 := make([]int32, len(ports))
-	for i, p := range ports {
-		p32, err := utils.SafeInt32(p)
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid port", fmt.Sprintf("Port value overflow: %s", err))
-			return
-		}
-		portsInt32[i] = p32
-	}
-
 	// Build request
 	apiReq := netbox.NewWritableServiceRequestWithDefaults()
 	apiReq.SetName(data.Name.ValueString())
-	apiReq.SetProtocol(netbox.ServiceProtocolValue(data.Protocol.ValueString()))
-	apiReq.SetPorts(portsInt32)
+	data.apply(r.client, apiReq, func(protocol string) {
+		apiReq.SetProtocol(netbox.ServiceProtocolValue(protocol))
+	}, &resp.Diagnostics)
 
 	r.setServiceParent(ctx, apiReq, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
@@ -329,27 +311,12 @@ func (r *ServiceResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	// Extract ports
-	var ports []int64
-	resp.Diagnostics.Append(plan.Ports.ElementsAs(ctx, &ports, false)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	portsInt32 := make([]int32, len(ports))
-	for i, p := range ports {
-		p32, err := utils.SafeInt32(p)
-		if err != nil {
-			resp.Diagnostics.AddError("Invalid port number", fmt.Sprintf("Port number overflow: %s", err))
-			return
-		}
-		portsInt32[i] = p32
-	}
-
 	// Build request
 	apiReq := netbox.NewWritableServiceRequestWithDefaults()
 	apiReq.SetName(plan.Name.ValueString())
-	apiReq.SetProtocol(netbox.ServiceProtocolValue(plan.Protocol.ValueString()))
-	apiReq.SetPorts(portsInt32)
+	plan.apply(r.client, apiReq, func(protocol string) {
+		apiReq.SetProtocol(netbox.ServiceProtocolValue(protocol))
+	}, &resp.Diagnostics)
 
 	r.setServiceParent(ctx, apiReq, &plan, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
@@ -541,25 +508,7 @@ func (r *ServiceResource) mapResponseToModel(ctx context.Context, svc *netbox.Se
 
 	mapServiceParent(svc, data)
 
-	// Map protocol
-	if protocol, ok := svc.GetProtocolOk(); ok && protocol != nil {
-		data.Protocol = types.StringValue(string(protocol.GetValue()))
-	} else {
-		data.Protocol = types.StringNull()
-	}
-
-	// Map ports
-	ports := svc.GetPorts()
-	portsInt64 := make([]int64, len(ports))
-	for i, p := range ports {
-		portsInt64[i] = int64(p)
-	}
-	portsValue, portsDiags := types.ListValueFrom(ctx, types.Int64Type, portsInt64)
-	diags.Append(portsDiags...)
-	if diags.HasError() {
-		return
-	}
-	data.Ports = portsValue
+	data.refresh(utils.ServicePortsFromAPI(svc.PortMappings, string(svc.Protocol.Get().GetValue()), svc.Ports))
 
 	// Map IP addresses
 	if svc.HasIpaddresses() && len(svc.GetIpaddresses()) > 0 {

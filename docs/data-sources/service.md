@@ -37,12 +37,9 @@ output "service_name" {
   value = data.netbox_service.by_id.name
 }
 
-output "service_protocol" {
-  value = data.netbox_service.by_name_and_device.protocol
-}
-
-output "service_ports" {
-  value = data.netbox_service.by_name_and_device.ports
+# The ports with their protocol, for example ["tcp/80", "tcp/443"]
+output "service_port_mappings" {
+  value = data.netbox_service.by_name_and_device.port_mappings
 }
 
 output "service_description" {
@@ -90,8 +87,9 @@ output "service_health_check_url" {
 - `description` (String) A description of the service.
 - `display_name` (String) The display name of the service.
 - `ipaddresses` (List of Number) List of IP address IDs associated with this service.
-- `ports` (List of Number) List of port numbers the service listens on.
-- `protocol` (String) The protocol used by the service.
+- `port_mappings` (Set of String) The ports the service listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.
+- `ports` (List of Number, Deprecated) List of port numbers the service listens on. Null if `port_mappings` has several protocols.
+- `protocol` (String, Deprecated) The protocol used by the service. Null if `port_mappings` has several protocols.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

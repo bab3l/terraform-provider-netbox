@@ -31,16 +31,9 @@ output "template_name" {
   value = data.netbox_service_template.by_id.name
 }
 
-output "template_by_id" {
-  value = data.netbox_service_template.by_id.protocol
-}
-
-output "template_protocol" {
-  value = data.netbox_service_template.by_name.protocol
-}
-
-output "template_ports" {
-  value = data.netbox_service_template.by_name.ports
+# The ports with their protocol, for example ["tcp/80", "tcp/443"]
+output "template_port_mappings" {
+  value = data.netbox_service_template.by_name.port_mappings
 }
 
 output "template_description" {
@@ -68,8 +61,9 @@ output "service_template_note" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this service template. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the service template.
 - `display_name` (String) Display name of the service template.
-- `ports` (List of Number) List of port numbers the service template listens on.
-- `protocol` (String) Protocol used by the service template (`tcp`, `udp`, `sctp`).
+- `port_mappings` (Set of String) The ports the service template listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.
+- `ports` (List of Number, Deprecated) List of port numbers the service template listens on. Null if `port_mappings` has several protocols.
+- `protocol` (String, Deprecated) Protocol used by the service template (`tcp`, `udp`, `sctp`). Null if `port_mappings` has several protocols.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

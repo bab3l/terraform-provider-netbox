@@ -286,6 +286,9 @@ type optionalAttributesOf struct {
 
 var tagged = map[string]any{"value": "tagged", "label": "Tagged"}
 
+// servicePorts has only the field of NetBox 4.7 that protocol and ports follow from.
+var servicePorts = map[string]any{"port_mappings": []any{"tcp/80", "udp/53"}}
+
 var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_available_prefix":         {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_circuit_group_assignment": {omit: []string{"circuit_id"}},
@@ -300,7 +303,8 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_owner":                    {fields: map[string]string{"user_group_ids": "user_groups", "user_ids": "users"}},
 	"netbox_prefix":                   {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_rack":                     {object: map[string]any{"width": map[string]any{"value": 19, "label": "19 inches"}}},
-	"netbox_service":                  {omit: []string{"device", "virtual_machine"}},
+	"netbox_service":                  {object: servicePorts, omit: []string{"device", "virtual_machine", "protocol", "ports"}},
+	"netbox_service_template":         {object: servicePorts, omit: []string{"protocol", "ports"}},
 	"netbox_tunnel_termination":       {object: map[string]any{"outside_ip": map[string]any{"id": 1, "url": "", "display": "1", "address": "192.0.2.1/32"}}},
 	"netbox_vlan_group":               {together: []string{"scope_type", "scope_id"}},
 	"netbox_virtual_machine":          {object: map[string]any{"virtual_disk_count": 0}}, // Otherwise NetBox calculates the disk.
@@ -525,7 +529,8 @@ var (
 		"netbox_rack_type.width":                              keptByPlan,
 		"netbox_service.parent_object_id":                     oneRequired,
 		"netbox_service.parent_object_type":                   oneRequired,
-		"netbox_service_template.protocol":                    keptByPlan,
+		"netbox_service.port_mappings":                        oneRequired,
+		"netbox_service_template.port_mappings":               oneRequired,
 		"netbox_tag.color":                                    keptByPlan,
 		"netbox_tunnel_termination.role":                      keptByPlan,
 		"netbox_virtual_machine.local_context_data":           "depends on who set it, see TestAccLocalContextData",

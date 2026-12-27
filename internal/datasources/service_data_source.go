@@ -48,6 +48,7 @@ type ServiceDataSourceModel struct {
 	Name             types.String `tfsdk:"name"`
 	Protocol         types.String `tfsdk:"protocol"`
 	Ports            types.List   `tfsdk:"ports"`
+	PortMappings     types.Set    `tfsdk:"port_mappings"`
 	IPAddresses      types.List   `tfsdk:"ipaddresses"`
 	Description      types.String `tfsdk:"description"`
 	Comments         types.String `tfsdk:"comments"`
@@ -102,13 +103,20 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 				Computed:            true,
 			},
 			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service.",
+				MarkdownDescription: "The protocol used by the service. Null if `port_mappings` has several protocols.",
+				DeprecationMessage:  "Use port_mappings instead. protocol will be removed in version 0.3 of the provider.",
 				Computed:            true,
 			},
 			"ports": schema.ListAttribute{
-				MarkdownDescription: "List of port numbers the service listens on.",
+				MarkdownDescription: "List of port numbers the service listens on. Null if `port_mappings` has several protocols.",
+				DeprecationMessage:  "Use port_mappings instead. ports will be removed in version 0.3 of the provider.",
 				Computed:            true,
 				ElementType:         types.Int64Type,
+			},
+			"port_mappings": schema.SetAttribute{
+				MarkdownDescription: "The ports the service listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.",
+				Computed:            true,
+				ElementType:         types.StringType,
 			},
 			"ipaddresses": schema.ListAttribute{
 				MarkdownDescription: "List of IP address IDs associated with this service.",
@@ -294,25 +302,10 @@ func (d *ServiceDataSource) mapResponseToModel(ctx context.Context, svc *netbox.
 		}
 	}
 
-	// Map protocol
-	if protocol, ok := svc.GetProtocolOk(); ok && protocol != nil {
-		data.Protocol = types.StringValue(string(protocol.GetValue()))
-	} else {
-		data.Protocol = types.StringNull()
-	}
-
-	// Map ports
-	ports := svc.GetPorts()
-	portsInt64 := make([]int64, len(ports))
-	for i, p := range ports {
-		portsInt64[i] = int64(p)
-	}
-	portsValue, portsDiags := types.ListValueFrom(ctx, types.Int64Type, portsInt64)
-	diags.Append(portsDiags...)
-	if diags.HasError() {
-		return
-	}
-	data.Ports = portsValue
+	ports := utils.ServicePortsFromAPI(svc.PortMappings, string(svc.Protocol.Get().GetValue()), svc.Ports)
+	data.Protocol = ports.ProtocolValue()
+	data.Ports = ports.PortsValue(types.ListNull(types.Int64Type))
+	data.PortMappings = ports.MappingsValue()
 
 	// Map IP addresses
 	if svc.HasIpaddresses() && len(svc.GetIpaddresses()) > 0 {
