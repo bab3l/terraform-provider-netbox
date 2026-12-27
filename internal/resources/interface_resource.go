@@ -71,6 +71,8 @@ type InterfaceResourceModel struct {
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
 
 	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
+
+	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
 }
 
 func (r *InterfaceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -167,6 +169,7 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 	}
 
 	addInterfaceMACAddressAttributes(resp.Schema.Attributes, "netbox_interface")
+	resp.Schema.Attributes["vlan_translation_policy"] = vlanTranslationPolicyAttribute()
 
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("interface"))
@@ -227,6 +230,7 @@ func (r *InterfaceResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Set optional fields
 	r.setOptionalFields(ctx, interfaceReq, &data, &resp.Diagnostics)
+	setVLANTranslationPolicy(ctx, r.client, interfaceReq, data.VLANTranslationPolicy, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -261,6 +265,7 @@ func (r *InterfaceResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	tflog.Debug(ctx, "Created interface", map[string]interface{}{
 		"id":   iface.GetId(),
 		"name": iface.GetName(),
@@ -306,6 +311,7 @@ func (r *InterfaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	// Preserve original custom_fields state (null vs empty set distinction)
 	originalCustomFields := data.CustomFields
+	originalVLANTranslationPolicy := data.VLANTranslationPolicy
 
 	// Map response to state
 	r.mapInterfaceToState(ctx, iface, &data, &resp.Diagnostics)
@@ -317,6 +323,7 @@ func (r *InterfaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if !utils.IsSet(originalCustomFields) && !utils.IsSet(data.CustomFields) {
 		data.CustomFields = originalCustomFields
 	}
+	vlanTranslationPolicyManaged.recordRead(ctx, originalVLANTranslationPolicy, data.VLANTranslationPolicy, resp.Private, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -354,6 +361,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Set optional fields
 	r.setOptionalFields(ctx, interfaceReq, &data, &resp.Diagnostics)
+	setVLANTranslationPolicy(ctx, r.client, interfaceReq, data.VLANTranslationPolicy, state.VLANTranslationPolicy, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -391,6 +399,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	tflog.Debug(ctx, "Updated interface", map[string]interface{}{
 		"id":   iface.GetId(),
 		"name": iface.GetName(),
@@ -489,6 +498,7 @@ func (r *InterfaceResource) ImportState(ctx context.Context, req resource.Import
 		if resp.Diagnostics.HasError() {
 			return
 		}
+		data.VLANTranslationPolicy = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, iface.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -796,6 +806,8 @@ func (r *InterfaceResource) mapInterfaceToState(ctx context.Context, iface *netb
 	} else {
 		data.UntaggedVLAN = types.StringNull()
 	}
+
+	data.VLANTranslationPolicy = vlanTranslationPolicyFromAPI(iface.VlanTranslationPolicy.Get(), data.VLANTranslationPolicy)
 
 	// Tagged VLANs
 	data.TaggedVLANs = updateInterfaceTaggedVLANs(ctx, data.TaggedVLANs, iface.GetTaggedVlans(), diags)

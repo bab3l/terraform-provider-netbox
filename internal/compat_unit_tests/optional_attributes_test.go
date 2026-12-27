@@ -513,6 +513,7 @@ var (
 		"netbox_inventory_item.discovered":                    keptByPlan,
 		"netbox_inventory_item_role.color":                    keptByPlan,
 		"netbox_ipsec_policy.pfs_group":                       keptByPlan,
+		"netbox_interface.vlan_translation_policy":            "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_journal_entry.comments":                       "NetBox requires it",
 		"netbox_module.status":                                keptByPlan,
 		"netbox_module_bay.module_bay_types":                  "depends on who set it, see TestAccLaterAttributes",
@@ -540,6 +541,7 @@ var (
 		"netbox_tunnel_termination.role":                      keptByPlan,
 		"netbox_virtual_machine.local_context_data":           "depends on who set it, see TestAccLocalContextData",
 		"netbox_virtual_machine.virtual_machine_type":         "depends on who set it, see TestAccLaterAttributes",
+		"netbox_vm_interface.vlan_translation_policy":         "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_wireless_link.status":                         keptByPlan,
 	}
 )

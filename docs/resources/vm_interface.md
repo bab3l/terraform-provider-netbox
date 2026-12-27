@@ -86,6 +86,7 @@ import {
 - `tagged_vlans` (Set of String) Set of VLAN names or IDs to tag on this interface. Can only be set when mode is `tagged` or `tagged-all`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `untagged_vlan` (String) The name or ID of the untagged VLAN (for access or tagged mode).
+- `vlan_translation_policy` (String) ID or name of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`). Requires NetBox 4.2 or later. Removing the attribute clears the policy if Terraform set it, and keeps one that was set outside Terraform or was imported. To clear the policy in any case, set it to an empty string.
 - `vrf` (String) The name or ID of the VRF assigned to this interface.
 
 ### Read-Only

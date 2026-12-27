@@ -8,15 +8,17 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// deviceWithAirflow is a device in the state, with the provider's private state.
-type deviceWithAirflow struct {
+// managedAttributeObject is an object in the state, with the provider's private
+// state, that has an attribute whose value may come from outside Terraform.
+type managedAttributeObject struct {
 	*terraform
-	fake    *sampleNetBox
-	state   map[string]tftypes.Value
-	private []byte
+	attribute string
+	fake      *sampleNetBox
+	state     map[string]tftypes.Value
+	private   []byte
 }
 
-func (d *deviceWithAirflow) refresh() {
+func (d *managedAttributeObject) refresh() {
 	d.t.Helper()
 	resp, err := d.server.ReadResource(context.Background(), &tfprotov6.ReadResourceRequest{
 		TypeName: d.typeName, CurrentState: d.encode(d.schema, d.state), Private: d.private,
@@ -26,9 +28,9 @@ func (d *deviceWithAirflow) refresh() {
 }
 
 // apply plans and applies a configuration that is the state apart from the
-// airflow and description. It returns the planned airflow, and the airflow in the
+// attribute and description. It returns the planned value, and the value in the
 // request: "none" without one, and "no update" if nothing changed.
-func (d *deviceWithAirflow) apply(airflow any, description string) (tftypes.Value, any) {
+func (d *managedAttributeObject) apply(value any, description string) (tftypes.Value, any) {
 	d.t.Helper()
 	config := map[string]tftypes.Value{}
 	proposed := map[string]tftypes.Value{}
@@ -38,8 +40,8 @@ func (d *deviceWithAirflow) apply(airflow any, description string) (tftypes.Valu
 			config[a.Name] = tftypes.NewValue(a.ValueType(), nil)
 		}
 		switch a.Name {
-		case "airflow":
-			config[a.Name] = tftypes.NewValue(tftypes.String, airflow)
+		case d.attribute:
+			config[a.Name] = tftypes.NewValue(tftypes.String, value)
 		case "description":
 			config[a.Name] = tftypes.NewValue(tftypes.String, description)
 		}
@@ -56,7 +58,7 @@ func (d *deviceWithAirflow) apply(airflow any, description string) (tftypes.Valu
 	d.check(err, plan.Diagnostics)
 	planned := d.decode(plan.PlannedState)
 	if tftypes.NewValue(d.schema.ValueType(), planned).Equal(tftypes.NewValue(d.schema.ValueType(), d.state)) {
-		return planned["airflow"], "no update"
+		return planned[d.attribute], "no update"
 	}
 	resp, err := d.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
 		TypeName: d.typeName, Config: d.encode(d.schema, config), PriorState: d.encode(d.schema, d.state),
@@ -64,23 +66,23 @@ func (d *deviceWithAirflow) apply(airflow any, description string) (tftypes.Valu
 	})
 	d.check(err, resp.Diagnostics)
 	d.state, d.private = d.decode(resp.NewState), resp.Private
-	if !planned["airflow"].Equal(d.state["airflow"]) {
-		d.t.Errorf("airflow was planned as %s and became %s", planned["airflow"], d.state["airflow"])
+	if !planned[d.attribute].Equal(d.state[d.attribute]) {
+		d.t.Errorf("%s was planned as %s and became %s", d.attribute, planned[d.attribute], d.state[d.attribute])
 	}
 	written := d.fake.lastWritten()
-	if value, ok := written["airflow"]; ok {
-		return planned["airflow"], value
+	if sent, ok := written[d.attribute]; ok {
+		return planned[d.attribute], sent
 	}
-	return planned["airflow"], "none"
+	return planned[d.attribute], "none"
 }
 
 // NetBox gives a new device the airflow of its type. The provider must show an
 // airflow that isn't configured without ever clearing it.
 func TestDeviceAirflow(t *testing.T) {
 	const inNetBox = "airflow-a"
-	start := func(t *testing.T) *deviceWithAirflow {
+	start := func(t *testing.T) *managedAttributeObject {
 		fake := newSampleNetBox(t, nil)
-		d := &deviceWithAirflow{terraform: newTerraform(t, "netbox_device", fake.server.URL), fake: fake}
+		d := &managedAttributeObject{attribute: "airflow", terraform: newTerraform(t, "netbox_device", fake.server.URL), fake: fake}
 		state, text := d.tryImport()
 		if text != "" {
 			t.Fatal(text)
@@ -90,13 +92,13 @@ func TestDeviceAirflow(t *testing.T) {
 	}
 	// from020 is a device last applied with v0.2.0: no private state, and only
 	// a configured airflow in the state.
-	from020 := func(t *testing.T, airflow any) *deviceWithAirflow {
+	from020 := func(t *testing.T, airflow any) *managedAttributeObject {
 		d := start(t)
 		d.state["airflow"] = tftypes.NewValue(tftypes.String, airflow)
 		d.refresh()
 		return d
 	}
-	imported := func(t *testing.T) *deviceWithAirflow {
+	imported := func(t *testing.T) *managedAttributeObject {
 		d := from020(t, nil)
 		d.refresh() // Once more, now that the state has the airflow.
 		return d
@@ -110,7 +112,7 @@ func TestDeviceAirflow(t *testing.T) {
 		sent        any
 	}
 	for name, tt := range map[string]struct {
-		device  func(t *testing.T) *deviceWithAirflow
+		device  func(t *testing.T) *managedAttributeObject
 		applies []apply
 	}{
 		"never configured, from 0.2.0 or imported": {imported, []apply{
@@ -120,11 +122,11 @@ func TestDeviceAirflow(t *testing.T) {
 		}},
 		"configured as imported": {imported, []apply{{inNetBox, same, inNetBox, "no update"}}},
 		"removed after 0.2.0": {
-			func(t *testing.T) *deviceWithAirflow { return from020(t, inNetBox) },
+			func(t *testing.T) *managedAttributeObject { return from020(t, inNetBox) },
 			[]apply{{nil, same, nil, ""}},
 		},
 		"changed outside Terraform": {
-			func(t *testing.T) *deviceWithAirflow { return from020(t, "passive") },
+			func(t *testing.T) *managedAttributeObject { return from020(t, "passive") },
 			[]apply{{"passive", same, "passive", "passive"}},
 		},
 		"set and removed": {imported, []apply{
