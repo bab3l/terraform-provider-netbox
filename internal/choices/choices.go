@@ -7,8 +7,9 @@
 // connected server passes the validator, and NetBox rejects it.
 //
 // Administrators can add values to many of NetBox's choice sets with its
-// FIELD_CHOICES setting, and no generated list knows those. An attribute
-// without a validator must therefore not get one just because a list exists.
+// FIELD_CHOICES setting (the ChoiceSet classes with a key in its source), and no
+// generated list knows those. The attributes for them must not use OneOf, but can
+// document their values with ExtensibleList. NetBox rejects wrong ones.
 package choices
 
 import (
@@ -49,6 +50,11 @@ func Int64OneOf[T ~int32](allowed []T) validator.Int64 {
 // "`a`, `b`, `c`".
 func List[T Value](allowed []T) string {
 	return "`" + strings.Join(texts(allowed), "`, `") + "`"
+}
+
+// ExtensibleList is List for a field whose values administrators can extend.
+func ExtensibleList[T Value](allowed []T) string {
+	return List(allowed) + ", and any value that an administrator added with NetBox's `FIELD_CHOICES` setting"
 }
 
 // Ranges is List for a long list of numbers. It shortens three or more

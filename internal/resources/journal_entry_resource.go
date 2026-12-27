@@ -82,7 +82,7 @@ func (r *JournalEntryResource) Schema(ctx context.Context, req resource.SchemaRe
 				},
 			},
 			"kind": schema.StringAttribute{
-				MarkdownDescription: "The kind/severity of the journal entry. Valid values: " + choices.List(netbox.AllowedJournalEntryKindValueEnumValues) + ". Defaults to `info`.",
+				MarkdownDescription: "The kind/severity of the journal entry. Valid values: " + choices.ExtensibleList(netbox.AllowedJournalEntryKindValueEnumValues) + ". Defaults to `info`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("info"),
@@ -418,12 +418,8 @@ func (r *JournalEntryResource) ImportState(ctx context.Context, req resource.Imp
 func (r *JournalEntryResource) setOptionalFields(ctx context.Context, journalEntryRequest *netbox.WritableJournalEntryRequest, plan *JournalEntryResourceModel, state *JournalEntryResourceModel, diags *diag.Diagnostics) {
 	// Kind
 	if utils.IsSet(plan.Kind) {
-		kind, err := netbox.NewJournalEntryKindValueFromValue(plan.Kind.ValueString())
-		if err != nil {
-			diags.AddError("Invalid Kind", fmt.Sprintf("Invalid journal entry kind value: %s", plan.Kind.ValueString()))
-			return
-		}
-		journalEntryRequest.Kind = kind
+		kind := netbox.JournalEntryKindValue(plan.Kind.ValueString())
+		journalEntryRequest.Kind = &kind
 	}
 
 	// Apply Tags and CustomFields with merge-aware pattern

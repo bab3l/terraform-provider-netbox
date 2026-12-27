@@ -116,7 +116,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `cluster` (String) ID or name of the cluster this device belongs to.
 - `comments` (String) Additional comments or notes about the device. Supports Markdown formatting.
@@ -125,7 +125,7 @@ import {
 - `description` (String) Description of the device.
 - `face` (String) Which face of the rack the device is mounted on. Valid values: `front`, `rear`.
 - `latitude` (Number) GPS latitude coordinate in decimal format (xx.yyyyyy).
-- `local_context_data` (String) Local config context data for this device, serialized as JSON.
+- `local_context_data` (String) Local config context data for this device, serialized as JSON. Removing the attribute clears the data in NetBox if Terraform set it, and keeps data that was set outside Terraform. Data that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the device with the attribute configured. To clear the data in any case, apply `jsonencode({})` before removing the attribute.
 - `location` (String) ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.
 - `longitude` (Number) GPS longitude coordinate in decimal format (xx.yyyyyy).
 - `name` (String) Name of the device.
@@ -133,7 +133,7 @@ import {
 - `position` (Number) Position in the rack (in rack units from the bottom). Must be a positive number.
 - `rack` (String) ID or name of the rack where this device is mounted.
 - `serial` (String) Serial number, assigned by the manufacturer.
-- `status` (String) Operational status of the device. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `inventory`, `decommissioning`.
+- `status` (String) Operational status of the device. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `inventory`, `decommissioning`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this device.
 - `vc_position` (Number) Position within a virtual chassis (0-255).

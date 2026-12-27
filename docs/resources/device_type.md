@@ -84,7 +84,7 @@ import {
 
 ### Optional
 
-- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`.
+- `airflow` (String) Direction of airflow through the device. Valid values: `front-to-rear`, `rear-to-front`, `left-to-right`, `right-to-left`, `side-to-rear`, `rear-to-side`, `bottom-to-top`, `top-to-bottom`, `passive`, `mixed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `comments` (String) Additional comments or notes about the device type. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `default_platform` (String) ID or slug of the default platform for devices of this type.

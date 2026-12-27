@@ -92,7 +92,7 @@ import {
 - `physical_address` (String) Physical address of the site.
 - `region` (String) ID or slug of the region where this site is located.
 - `shipping_address` (String) Shipping address for the site (if different from physical address).
-- `status` (String) Operational status of the site. Valid values: `planned`, `staging`, `active`, `decommissioning`, `retired`. Defaults to `active`.
+- `status` (String) Operational status of the site. Valid values: `planned`, `staging`, `active`, `decommissioning`, `retired`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this site.
 - `time_zone` (String) Time zone for this site (IANA name, e.g. 'America/Los_Angeles').

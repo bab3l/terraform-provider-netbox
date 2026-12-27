@@ -59,6 +59,7 @@ func TestInt64OneOf(t *testing.T) {
 func TestMarkdown(t *testing.T) {
 	for _, tc := range []struct{ got, want string }{
 		{List(colors), "`red`, `green`"},
+		{ExtensibleList(colors), "`red`, `green`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting"},
 		{List(groups[:3]), "`1`, `2`, `5`"},
 		{Ranges(groups), "`1`, `2`, `5`, `14` to `16`, `20`"},
 		{Ranges(groups[:2]), "`1`, `2`"},

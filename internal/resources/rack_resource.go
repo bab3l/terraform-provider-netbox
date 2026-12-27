@@ -88,7 +88,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"site":      nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this rack is located. Required."),
 			"location":  nbschema.ReferenceAttributeWithDiffSuppress("location", "ID or slug of the location within the site (e.g., building, floor, room)."),
 			"tenant":    nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant that owns this rack."),
-			"status":    nbschema.StatusAttribute(netbox.AllowedRackStatusValueEnumValues, "Operational status of the rack. Valid values: "+choices.List(netbox.AllowedRackStatusValueEnumValues)+". Defaults to `active`."),
+			"status":    nbschema.StatusAttribute("Operational status of the rack. Valid values: " + choices.ExtensibleList(netbox.AllowedRackStatusValueEnumValues) + ". Defaults to `active`."),
 			"role":      nbschema.ReferenceAttributeWithDiffSuppress("rack role", "ID or slug of the functional role of the rack."),
 			"serial":    nbschema.SerialAttribute(),
 			"asset_tag": nbschema.AssetTagAttribute(),
@@ -175,12 +175,10 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				Validators:          []validator.String{validators.WholeNumber(0, math.MaxInt32)},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the rack. Valid values: " + choices.List(netbox.AllowedRackAirflowValueEnumValues) + ".",
+				MarkdownDescription: "Direction of airflow through the rack. Valid values: " + choices.ExtensibleList(netbox.AllowedRackAirflowValueEnumValues) + ".",
 				Optional:            true,
 				Validators: []validator.String{
-					// NetBox rejects "passive" and "mixed" unless an administrator added
-					// them with FIELD_CHOICES. Earlier provider releases accepted them.
-					choices.OneOf(netbox.AllowedRackAirflowValueEnumValues, "passive", "mixed"),
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 		},

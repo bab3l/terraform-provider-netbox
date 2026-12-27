@@ -13,6 +13,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -68,12 +69,12 @@ func (r *TunnelResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"id":   nbschema.IDAttribute("tunnel"),
 			"name": nbschema.NameAttribute("tunnel", 100),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status of the tunnel. Valid values: " + choices.List(netbox.AllowedTunnelStatusValueEnumValues) + ".",
+				MarkdownDescription: "Operational status of the tunnel. Valid values: " + choices.ExtensibleList(netbox.AllowedTunnelStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(defaultTunnelStatus),
 				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedTunnelStatusValueEnumValues),
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 			"group": schema.StringAttribute{

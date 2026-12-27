@@ -101,11 +101,8 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				},
 			},
 			"airflow": schema.StringAttribute{
-				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.List(netbox.AllowedDeviceTypeAirflowValueEnumValues) + ".",
+				MarkdownDescription: "Direction of airflow through the device. Valid values: " + choices.ExtensibleList(netbox.AllowedDeviceTypeAirflowValueEnumValues) + ".",
 				Optional:            true,
-				Validators: []validator.String{
-					choices.OneOf(netbox.AllowedDeviceTypeAirflowValueEnumValues, ""),
-				},
 			},
 			"weight": schema.Float64Attribute{
 				MarkdownDescription: "Weight of the device (use with weight_unit).",

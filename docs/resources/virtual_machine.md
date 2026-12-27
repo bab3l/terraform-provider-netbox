@@ -109,7 +109,7 @@ import {
 - `description` (String) Description of the virtual machine.
 - `device` (String) ID or name of the device hosting this virtual machine.
 - `disk` (Number) The total disk space (in MB) allocated to this virtual machine. Leave it out if the virtual machine has virtual disks (`netbox_virtual_disk`): NetBox then sets it to the sum of their sizes and rejects any other value. The attribute is null in that case; use the `netbox_virtual_machine` data source to read the sum.
-- `local_context_data` (String) Local config context data for this virtual machine, serialized as JSON.
+- `local_context_data` (String) Local config context data for this virtual machine, serialized as JSON. Removing the attribute clears the data in NetBox if Terraform set it, and keeps data that was set outside Terraform. Data that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the virtual machine with the attribute configured. To clear the data in any case, apply `jsonencode({})` before removing the attribute.
 - `memory` (Number) The amount of memory (in MB) allocated to this virtual machine.
 - `platform` (String) ID or slug of the platform (operating system) running on this virtual machine.
 - `role` (String) ID or slug of the device role for this virtual machine.

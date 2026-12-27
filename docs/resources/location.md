@@ -80,7 +80,7 @@ import {
 - `description` (String) Description of the location.
 - `facility` (String) Local facility ID or description.
 - `parent` (String) ID or slug of the parent location. Leave empty for top-level locations within the site.
-- `status` (String) Operational status of the location. Valid values: `planned`, `staging`, `active`, `decommissioning`, `retired`. Defaults to `active`.
+- `status` (String) Operational status of the location. Valid values: `planned`, `staging`, `active`, `decommissioning`, `retired`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this location.
 
