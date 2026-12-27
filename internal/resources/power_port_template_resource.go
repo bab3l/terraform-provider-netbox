@@ -60,7 +60,7 @@ func (r *PowerPortTemplateResource) Metadata(ctx context.Context, req resource.M
 // Schema defines the schema for the resource.
 func (r *PowerPortTemplateResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a power port template in NetBox. Power port templates define the default power ports that will be created on new devices of a specific device type or modules of a module type.",
+		MarkdownDescription: "Manages a power port template in NetBox. Power port templates define the default power ports that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "The unique numeric ID of the power port template.",

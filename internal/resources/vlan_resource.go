@@ -39,6 +39,9 @@ func NewVLANResource() resource.Resource {
 // VLANResource defines the resource implementation.
 type VLANResource struct {
 	client *netbox.APIClient
+	// create sends the request that creates the VLAN. If nil, that is a POST to
+	// the collection of VLANs; the resource that allocates VLANs sets another.
+	create func(context.Context, netbox.WritableVLANRequest) (*netbox.VLAN, *http.Response, error)
 }
 
 // VLANResourceModel describes the resource data model.
@@ -149,7 +152,13 @@ func (r *VLANResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	// Create the VLAN via API
-	vlan, httpResp, err := r.client.IpamAPI.IpamVlansCreate(ctx).WritableVLANRequest(vlanRequest).Execute()
+	create := r.create
+	if create == nil {
+		create = func(ctx context.Context, request netbox.WritableVLANRequest) (*netbox.VLAN, *http.Response, error) {
+			return r.client.IpamAPI.IpamVlansCreate(ctx).WritableVLANRequest(request).Execute()
+		}
+	}
+	vlan, httpResp, err := create(ctx, vlanRequest)
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		handler := utils.CreateErrorHandler{

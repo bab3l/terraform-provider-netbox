@@ -64,6 +64,10 @@ var (
 	// one, although such a rule has nothing to run.
 	RequiredEventRuleAction = Capability{"event rules that always have an action object", Version{4, 5}}
 
+	// Owners: NetBox 4.5 added owners and owner groups, and an owner field on
+	// most objects.
+	Owners = Capability{"owners and owner groups", Version{4, 5}}
+
 	// ServicePortMappings: NetBox 4.7 replaced protocol and ports on services and
 	// service templates with port_mappings, which can hold several protocols.
 	ServicePortMappings = Capability{"services with several protocols", Version{4, 7}}
