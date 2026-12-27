@@ -188,3 +188,87 @@ func TestAccLocalContextData_notAnObject(t *testing.T) {
 		}
 	}
 }
+
+// The provider doesn't show a site that isn't configured. It must keep one that
+// was set in NetBox, and let NetBox take it from another cluster.
+func TestAccVirtualMachineResource_unconfiguredSite(t *testing.T) {
+	testutil.TestAccPreCheck(t)
+	t.Parallel()
+
+	name := testutil.RandomSlug("tf-test-site")
+	config := func(cluster, description string) string {
+		return fmt.Sprintf(`
+resource "netbox_site" "a" {
+  name = "%[1]s-a"
+  slug = "%[1]s-a"
+}
+
+resource "netbox_site" "b" {
+  name = "%[1]s-b"
+  slug = "%[1]s-b"
+}
+
+resource "netbox_cluster_type" "test" {
+  name = %[1]q
+  slug = %[1]q
+}
+
+resource "netbox_cluster" "none" {
+  name = "%[1]s-none"
+  type = netbox_cluster_type.test.id
+}
+
+resource "netbox_cluster" "b" {
+  name       = "%[1]s-b"
+  type       = netbox_cluster_type.test.id
+  scope_type = "dcim.site"
+  scope_id   = netbox_site.b.id
+}
+
+resource "netbox_virtual_machine" "test" {
+  name        = %[1]q
+  cluster     = netbox_cluster.%[2]s.id
+  description = %[3]q
+}
+`, name, cluster, description)
+	}
+	var path string
+	var site int64
+	hasSite := func(address string) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			want, err := refStateID(s, address)
+			if err != nil {
+				return err
+			}
+			_, vm, err := netboxAPI(http.MethodGet, path, nil)
+			if err != nil {
+				return err
+			}
+			if got, _ := vm["site"].(map[string]any); got == nil || fmt.Sprint(got["id"]) != fmt.Sprint(want) {
+				return fmt.Errorf("the virtual machine has the site %v, want %d", vm["site"], want)
+			}
+			return resource.TestCheckNoResourceAttr("netbox_virtual_machine.test", "site")(s)
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("none", "before"),
+				Check: func(s *terraform.State) (err error) {
+					if site, err = refStateID(s, "netbox_site.a"); err != nil {
+						return err
+					}
+					return saveAPIPath("netbox_virtual_machine.test", "virtualization/virtual-machines/", &path)(s)
+				},
+			},
+			{
+				PreConfig: func() { patchAPI(t, &path, map[string]any{"site": site})() },
+				Config:    config("none", "after"),
+				Check:     hasSite("netbox_site.a"),
+			},
+			{Config: config("b", "after"), Check: hasSite("netbox_site.b")},
+			{Config: config("b", "again"), Check: hasSite("netbox_site.b")},
+		},
+	})
+}

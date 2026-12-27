@@ -370,7 +370,7 @@ func (tf *terraform) removalProblem(removed *tfprotov6.SchemaAttribute, state ma
 // unrelatedUpdateProblem updates an object with a value in NetBox that the
 // configuration doesn't have, and says what is wrong if the update changes it
 // without showing that in the plan.
-func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttribute, state map[string]tftypes.Value, how optionalAttributesOf) string {
+func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttribute, state map[string]tftypes.Value, fake *sampleNetBox, how optionalAttributesOf) string {
 	config := map[string]tftypes.Value{}
 	proposed := map[string]tftypes.Value{}
 	updated := false
@@ -428,6 +428,16 @@ func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttrib
 	}
 	if text := errorText(resp.Diagnostics); text != "" {
 		return "apply: " + text
+	}
+	if state[unconfigured.Name].IsNull() {
+		// The state doesn't show it, so the plan can't either.
+		field := unconfigured.Name
+		if other, ok := how.fields[field]; ok {
+			field = other
+		}
+		if value, ok := fake.lastWritten()[field]; ok {
+			return fmt.Sprintf("another update sets it to %v, although the state doesn't show it", value)
+		}
 	}
 	if got := tf.decode(resp.NewState)[unconfigured.Name]; !got.Equal(state[unconfigured.Name]) {
 		return fmt.Sprintf("another update changes it from %s to %s", state[unconfigured.Name], got)
@@ -596,10 +606,10 @@ func TestOptionalAttributes(t *testing.T) {
 				check(a.Name, problem, changesNotShown)
 
 				var problems []string
-				if a.Computed {
+				if a.Computed || state[a.Name].IsNull() {
 					for i, base := range []map[string]tftypes.Value{state, other} {
 						fake.use(i)
-						if problem := tf.unrelatedUpdateProblem(a, base, how); problem != "" {
+						if problem := tf.unrelatedUpdateProblem(a, base, fake, how); problem != "" {
 							problems = append(problems, problem)
 						}
 					}
