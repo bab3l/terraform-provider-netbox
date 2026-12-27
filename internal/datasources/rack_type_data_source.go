@@ -35,27 +35,29 @@ type RackTypeDataSource struct {
 
 // RackTypeDataSourceModel describes the data source data model.
 type RackTypeDataSourceModel struct {
-	ID            types.String  `tfsdk:"id"`
-	Manufacturer  types.String  `tfsdk:"manufacturer"`
-	Model         types.String  `tfsdk:"model"`
-	Slug          types.String  `tfsdk:"slug"`
-	Description   types.String  `tfsdk:"description"`
-	FormFactor    types.String  `tfsdk:"form_factor"`
-	Width         types.Int64   `tfsdk:"width"`
-	UHeight       types.Int64   `tfsdk:"u_height"`
-	StartingUnit  types.Int64   `tfsdk:"starting_unit"`
-	DescUnits     types.Bool    `tfsdk:"desc_units"`
-	OuterWidth    types.Int64   `tfsdk:"outer_width"`
-	OuterDepth    types.Int64   `tfsdk:"outer_depth"`
-	OuterUnit     types.String  `tfsdk:"outer_unit"`
-	Weight        types.Float64 `tfsdk:"weight"`
-	MaxWeight     types.Int64   `tfsdk:"max_weight"`
-	WeightUnit    types.String  `tfsdk:"weight_unit"`
-	MountingDepth types.Int64   `tfsdk:"mounting_depth"`
-	Comments      types.String  `tfsdk:"comments"`
-	Tags          types.Set     `tfsdk:"tags"`
-	CustomFields  types.Set     `tfsdk:"custom_fields"`
-	DisplayName   types.String  `tfsdk:"display_name"`
+	ID                types.String  `tfsdk:"id"`
+	Manufacturer      types.String  `tfsdk:"manufacturer"`
+	Model             types.String  `tfsdk:"model"`
+	Slug              types.String  `tfsdk:"slug"`
+	Description       types.String  `tfsdk:"description"`
+	FormFactor        types.String  `tfsdk:"form_factor"`
+	Width             types.Int64   `tfsdk:"width"`
+	UHeight           types.Int64   `tfsdk:"u_height"`
+	StartingUnit      types.Int64   `tfsdk:"starting_unit"`
+	DescUnits         types.Bool    `tfsdk:"desc_units"`
+	OuterWidth        types.Int64   `tfsdk:"outer_width"`
+	OuterDepth        types.Int64   `tfsdk:"outer_depth"`
+	OuterUnit         types.String  `tfsdk:"outer_unit"`
+	Weight            types.Float64 `tfsdk:"weight"`
+	MaxWeight         types.Int64   `tfsdk:"max_weight"`
+	WeightUnit        types.String  `tfsdk:"weight_unit"`
+	MountingDepth     types.Int64   `tfsdk:"mounting_depth"`
+	CoolingCapability types.String  `tfsdk:"cooling_capability"`
+	CoolingCapacity   types.Float64 `tfsdk:"cooling_capacity"`
+	Comments          types.String  `tfsdk:"comments"`
+	Tags              types.Set     `tfsdk:"tags"`
+	CustomFields      types.Set     `tfsdk:"custom_fields"`
+	DisplayName       types.String  `tfsdk:"display_name"`
 	OwnerModel
 }
 
@@ -137,6 +139,8 @@ func (d *RackTypeDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				MarkdownDescription: "Unit for weight.",
 				Computed:            true,
 			},
+			"cooling_capability": nbschema.DSComputedStringAttribute("How devices in racks of this type can be cooled (NetBox 4.7 and later)."),
+			"cooling_capacity":   nbschema.DSComputedFloat64Attribute("Cooling capacity of racks of this type in kilowatts (NetBox 4.7 and later)."),
 			"mounting_depth": schema.Int64Attribute{
 				MarkdownDescription: "Maximum depth of a mounted device, in millimeters.",
 				Computed:            true,
@@ -372,6 +376,9 @@ func (d *RackTypeDataSource) mapResponseToModel(ctx context.Context, rackType *n
 	} else {
 		data.WeightUnit = types.StringNull()
 	}
+
+	data.CoolingCapability = coolingChoiceFromAPI(rackType.CoolingCapability.Get().GetValue())
+	data.CoolingCapacity = types.Float64PointerValue(rackType.CoolingCapacity.Get())
 
 	// Map mounting_depth
 	if mountingDepth, ok := rackType.GetMountingDepthOk(); ok && mountingDepth != nil {

@@ -45,26 +45,28 @@ type RackTypeResource struct {
 
 // RackTypeResourceModel describes the resource data model.
 type RackTypeResourceModel struct {
-	ID            types.String  `tfsdk:"id"`
-	Manufacturer  types.String  `tfsdk:"manufacturer"`
-	Model         types.String  `tfsdk:"model"`
-	Slug          types.String  `tfsdk:"slug"`
-	Description   types.String  `tfsdk:"description"`
-	FormFactor    types.String  `tfsdk:"form_factor"`
-	Width         types.Int64   `tfsdk:"width"`
-	UHeight       types.Int64   `tfsdk:"u_height"`
-	StartingUnit  types.Int64   `tfsdk:"starting_unit"`
-	DescUnits     types.Bool    `tfsdk:"desc_units"`
-	OuterWidth    types.Int64   `tfsdk:"outer_width"`
-	OuterDepth    types.Int64   `tfsdk:"outer_depth"`
-	OuterUnit     types.String  `tfsdk:"outer_unit"`
-	Weight        types.Float64 `tfsdk:"weight"`
-	MaxWeight     types.Int64   `tfsdk:"max_weight"`
-	WeightUnit    types.String  `tfsdk:"weight_unit"`
-	MountingDepth types.Int64   `tfsdk:"mounting_depth"`
-	Comments      types.String  `tfsdk:"comments"`
-	Tags          types.Set     `tfsdk:"tags"`
-	CustomFields  types.Set     `tfsdk:"custom_fields"`
+	ID                types.String  `tfsdk:"id"`
+	Manufacturer      types.String  `tfsdk:"manufacturer"`
+	Model             types.String  `tfsdk:"model"`
+	Slug              types.String  `tfsdk:"slug"`
+	Description       types.String  `tfsdk:"description"`
+	FormFactor        types.String  `tfsdk:"form_factor"`
+	Width             types.Int64   `tfsdk:"width"`
+	UHeight           types.Int64   `tfsdk:"u_height"`
+	StartingUnit      types.Int64   `tfsdk:"starting_unit"`
+	DescUnits         types.Bool    `tfsdk:"desc_units"`
+	OuterWidth        types.Int64   `tfsdk:"outer_width"`
+	OuterDepth        types.Int64   `tfsdk:"outer_depth"`
+	OuterUnit         types.String  `tfsdk:"outer_unit"`
+	Weight            types.Float64 `tfsdk:"weight"`
+	MaxWeight         types.Int64   `tfsdk:"max_weight"`
+	WeightUnit        types.String  `tfsdk:"weight_unit"`
+	MountingDepth     types.Int64   `tfsdk:"mounting_depth"`
+	CoolingCapability types.String  `tfsdk:"cooling_capability"`
+	CoolingCapacity   types.Float64 `tfsdk:"cooling_capacity"`
+	Comments          types.String  `tfsdk:"comments"`
+	Tags              types.Set     `tfsdk:"tags"`
+	CustomFields      types.Set     `tfsdk:"custom_fields"`
 	OwnerModel
 }
 
@@ -149,6 +151,10 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("rack type"))
 
 	// Add tags and custom fields attributes
+	resp.Schema.Attributes["cooling_capability"] = coolingCapabilityAttribute(coolingCapabilityManaged,
+		"How devices in racks of this type can be cooled. NetBox copies it to the racks of this type.")
+	resp.Schema.Attributes["cooling_capacity"] = rackCoolingCapacityAttribute(coolingCapacityManaged,
+		"Cooling capacity of racks of this type in kilowatts, with at most two decimals. NetBox copies it to the racks of this type.")
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
@@ -225,6 +231,8 @@ func (r *RackTypeResource) Create(ctx context.Context, req resource.CreateReques
 		"model": rackType.GetModel(),
 	})
 	data.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
+	coolingCapabilityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingCapacityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -238,6 +246,7 @@ func (r *RackTypeResource) Read(ctx context.Context, req resource.ReadRequest, r
 
 	// Preserve original custom_fields to detect null/empty cases
 	originalCustomFields := data.CustomFields
+	priorCapability, priorCapacity := data.CoolingCapability, data.CoolingCapacity
 	rackTypeID, err := utils.ParseID(data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -280,6 +289,8 @@ func (r *RackTypeResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 	data.ownerRead(ctx, rackType.Owner, resp.Private, &resp.Diagnostics)
+	coolingCapabilityManaged.recordRead(ctx, priorCapability, data.CoolingCapability, resp.Private, &resp.Diagnostics)
+	coolingCapacityManaged.recordRead(ctx, priorCapacity, data.CoolingCapacity, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -342,6 +353,8 @@ func (r *RackTypeResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	plan.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
+	coolingCapabilityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingCapacityManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -443,6 +456,8 @@ func (r *RackTypeResource) ImportState(ctx context.Context, req resource.ImportS
 			})...)
 		}
 
+		// Read adds them, and records that Terraform didn't set them.
+		data.CoolingCapability, data.CoolingCapacity = types.StringNull(), types.Float64Null()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
@@ -598,6 +613,7 @@ func (r *RackTypeResource) buildRequest(ctx context.Context, plan, state *RackTy
 		}
 		rackTypeRequest.AdditionalProperties["mounting_depth"] = nil
 	}
+	writeRackTypeCooling(rackTypeRequest, plan, state)
 	utils.ApplyComments(rackTypeRequest, plan.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, rackTypeRequest, plan.Tags, &diags)
 	if diags.HasError() {
@@ -685,6 +701,8 @@ func (r *RackTypeResource) mapResponseToModel(ctx context.Context, rackType *net
 	} else {
 		data.Weight = types.Float64Null()
 	}
+
+	readRackTypeCooling(rackType, data)
 
 	// Map max_weight
 	if maxWeight, ok := rackType.GetMaxWeightOk(); ok && maxWeight != nil {

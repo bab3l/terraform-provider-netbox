@@ -23,7 +23,7 @@ func (r *DeviceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 		return
 	}
 
-	requireCoolingMethod(ctx, r.client, req, resp)
+	coolingMethodManaged.requireRelease(ctx, r.client, req, resp)
 
 	var location, rack types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("location"), &location)...)

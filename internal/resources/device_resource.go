@@ -139,7 +139,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"airflow":        deviceAirflowAttribute(),
-			"cooling_method": coolingMethodAttribute("How the device is cooled. NetBox gives a new device without this attribute the cooling method of its device type.", "came from the device type, "),
+			"cooling_method": coolingMethodAttribute("How the device is cooled. NetBox gives a new device without this attribute the cooling method of its device type, which stays when the device type changes."),
 			"vc_position": schema.Int64Attribute{
 				MarkdownDescription: "Position within a virtual chassis (0-255).",
 				Optional:            true,
@@ -313,7 +313,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	}
 
-	if sendCoolingMethod(data.CoolingMethod, types.StringNull()) {
+	if sendCooling(data.CoolingMethod, types.StringNull()) {
 		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](data.CoolingMethod))
 	}
 
@@ -664,7 +664,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
-	if sendCoolingMethod(plan.CoolingMethod, state.CoolingMethod) {
+	if sendCooling(plan.CoolingMethod, state.CoolingMethod) {
 		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](plan.CoolingMethod))
 	}
 

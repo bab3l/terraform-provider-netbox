@@ -25,6 +25,9 @@ resource "netbox_vlan_group" "test" {
   scope_id    = netbox_site.test.id
   description = "Primary VLAN group for datacenter"
 
+  # VLANs in this group can only have these VLAN IDs
+  vid_ranges = ["100-199", "300"]
+
   # Partial custom fields management
   # Only specified custom fields are managed, others preserved
   custom_fields = [
@@ -82,6 +85,7 @@ import {
 - `scope_id` (String) The ID of the object to scope this VLAN Group to. Must be used together with `scope_type`.
 - `scope_type` (String) The type of object to scope this VLAN Group to. Valid values: `dcim.site`, `dcim.sitegroup`, `dcim.region`, `dcim.location`, `dcim.rack`, `virtualization.clustergroup`, `virtualization.cluster`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
+- `vid_ranges` (Set of String) The VLAN IDs that VLANs in this group can have, as ranges such as `100-199` or single IDs such as `100`. The ranges cannot overlap. NetBox gives a new group without this attribute all VLAN IDs, `1-4094`. Removing the attribute allows all VLAN IDs again if Terraform set it, and keeps ranges that were set outside Terraform or were imported.
 
 ### Read-Only
 

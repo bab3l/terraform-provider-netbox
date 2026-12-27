@@ -79,6 +79,8 @@ output "rack_pdu_count" {
 - `airflow` (String) Direction of airflow through the rack (`front-to-rear`, `rear-to-front`).
 - `asset_tag` (String) Unique asset tag for the rack.
 - `comments` (String) Additional comments or notes about the rack.
+- `cooling_capability` (String) How devices in the rack can be cooled (NetBox 4.7 and later).
+- `cooling_capacity` (Number) Cooling capacity of the rack in kilowatts (NetBox 4.7 and later).
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `desc_units` (Boolean) If true, rack units are numbered in descending order (top to bottom).
 - `description` (String) Description of the rack.

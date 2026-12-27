@@ -51,40 +51,43 @@ var (
 	// Without a plan modifier: NetBox requires the unit while there is a weight.
 	rackWeightUnitManaged = managedAttribute{name: "weight_unit"}
 
-	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged, rackGroup.managedAttribute}
+	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged, rackGroup.managedAttribute,
+		rackCoolingCapabilityManaged.managedAttribute, rackCoolingCapacityManaged.managedAttribute}
 )
 
 // RackResourceModel describes the resource data model.
 type RackResourceModel struct {
-	ID            types.String `tfsdk:"id"`
-	Name          types.String `tfsdk:"name"`
-	FacilityID    types.String `tfsdk:"facility_id"`
-	Site          types.String `tfsdk:"site"`
-	Location      types.String `tfsdk:"location"`
-	Tenant        types.String `tfsdk:"tenant"`
-	Status        types.String `tfsdk:"status"`
-	Role          types.String `tfsdk:"role"`
-	Group         types.String `tfsdk:"group"`
-	Serial        types.String `tfsdk:"serial"`
-	AssetTag      types.String `tfsdk:"asset_tag"`
-	RackType      types.String `tfsdk:"rack_type"`
-	FormFactor    types.String `tfsdk:"form_factor"`
-	Width         types.String `tfsdk:"width"`
-	UHeight       types.String `tfsdk:"u_height"`
-	StartingUnit  types.String `tfsdk:"starting_unit"`
-	Weight        types.String `tfsdk:"weight"`
-	MaxWeight     types.String `tfsdk:"max_weight"`
-	WeightUnit    types.String `tfsdk:"weight_unit"`
-	DescUnits     types.Bool   `tfsdk:"desc_units"`
-	OuterWidth    types.String `tfsdk:"outer_width"`
-	OuterDepth    types.String `tfsdk:"outer_depth"`
-	OuterUnit     types.String `tfsdk:"outer_unit"`
-	MountingDepth types.String `tfsdk:"mounting_depth"`
-	Airflow       types.String `tfsdk:"airflow"`
-	Description   types.String `tfsdk:"description"`
-	Comments      types.String `tfsdk:"comments"`
-	Tags          types.Set    `tfsdk:"tags"`
-	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	ID                types.String  `tfsdk:"id"`
+	Name              types.String  `tfsdk:"name"`
+	FacilityID        types.String  `tfsdk:"facility_id"`
+	Site              types.String  `tfsdk:"site"`
+	Location          types.String  `tfsdk:"location"`
+	Tenant            types.String  `tfsdk:"tenant"`
+	Status            types.String  `tfsdk:"status"`
+	Role              types.String  `tfsdk:"role"`
+	Group             types.String  `tfsdk:"group"`
+	Serial            types.String  `tfsdk:"serial"`
+	AssetTag          types.String  `tfsdk:"asset_tag"`
+	RackType          types.String  `tfsdk:"rack_type"`
+	FormFactor        types.String  `tfsdk:"form_factor"`
+	Width             types.String  `tfsdk:"width"`
+	UHeight           types.String  `tfsdk:"u_height"`
+	StartingUnit      types.String  `tfsdk:"starting_unit"`
+	Weight            types.String  `tfsdk:"weight"`
+	MaxWeight         types.String  `tfsdk:"max_weight"`
+	WeightUnit        types.String  `tfsdk:"weight_unit"`
+	DescUnits         types.Bool    `tfsdk:"desc_units"`
+	OuterWidth        types.String  `tfsdk:"outer_width"`
+	OuterDepth        types.String  `tfsdk:"outer_depth"`
+	OuterUnit         types.String  `tfsdk:"outer_unit"`
+	MountingDepth     types.String  `tfsdk:"mounting_depth"`
+	Airflow           types.String  `tfsdk:"airflow"`
+	CoolingCapability types.String  `tfsdk:"cooling_capability"`
+	CoolingCapacity   types.Float64 `tfsdk:"cooling_capacity"`
+	Description       types.String  `tfsdk:"description"`
+	Comments          types.String  `tfsdk:"comments"`
+	Tags              types.Set     `tfsdk:"tags"`
+	CustomFields      types.Set     `tfsdk:"custom_fields"`
 	OwnerModel
 }
 
@@ -208,6 +211,10 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("rack"))
 
 	// Add tags and custom fields attributes
+	resp.Schema.Attributes["cooling_capability"] = coolingCapabilityAttribute(rackCoolingCapabilityManaged,
+		"How devices in the rack can be cooled. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
+	resp.Schema.Attributes["cooling_capacity"] = rackCoolingCapacityAttribute(rackCoolingCapacityManaged,
+		"Cooling capacity of the rack in kilowatts, with at most two decimals. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
@@ -221,6 +228,8 @@ var _ resource.ResourceWithModifyPlan = &RackResource{}
 func (r *RackResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.requireOwner(ctx, req, resp)
 	rackGroup.requireRelease(ctx, r.client, req, resp)
+	rackCoolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
+	rackCoolingCapacityManaged.requireRelease(ctx, r.client, req, resp)
 }
 
 func (r *RackResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -305,6 +314,7 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 	}
 
 	setReference(ctx, r.client, &rackRequest.Group, data.Group, types.StringNull(), netboxlookup.LookupRackGroup, &resp.Diagnostics)
+	writeRackCooling(&rackRequest, data, &RackResourceModel{})
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -469,6 +479,7 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	// Map response to state
+	planned := data
 	mapRackToState(ctx, rack, &data)
 	tflog.Debug(ctx, "Created rack", map[string]interface{}{
 		"id":   data.ID.ValueString(),
@@ -483,6 +494,7 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 	data.ownerApplied(ctx, rack.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	checkRackTypeValues(&planned, &data, &resp.Diagnostics)
 }
 
 func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -528,6 +540,8 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	rackFormFactorManaged.recordRead(ctx, prior.FormFactor, data.FormFactor, resp.Private, &resp.Diagnostics)
 	rackDescUnitsManaged.recordRead(ctx, prior.DescUnits, data.DescUnits, resp.Private, &resp.Diagnostics)
 	rackGroup.recordRead(ctx, prior.Group, data.Group, resp.Private, &resp.Diagnostics)
+	rackCoolingCapabilityManaged.recordRead(ctx, prior.CoolingCapability, data.CoolingCapability, resp.Private, &resp.Diagnostics)
+	rackCoolingCapacityManaged.recordRead(ctx, prior.CoolingCapacity, data.CoolingCapacity, resp.Private, &resp.Diagnostics)
 	rackWeightUnitManaged.recordRead(ctx, prior.WeightUnit, data.WeightUnit, resp.Private, &resp.Diagnostics)
 
 	// Map custom fields - only populate fields that are in plan (owned by this resource)
@@ -597,6 +611,7 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 	}
 
 	setReference(ctx, r.client, &rackRequest.Group, data.Group, state.Group, netboxlookup.LookupRackGroup, &resp.Diagnostics)
+	writeRackCooling(&rackRequest, data, state)
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -799,6 +814,7 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	// Map response to state
+	planned := data
 	mapRackToState(ctx, rack, &data)
 	tflog.Debug(ctx, "Updated rack", map[string]interface{}{
 		"id":   data.ID.ValueString(),
@@ -813,6 +829,7 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 	data.ownerApplied(ctx, rack.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	checkRackTypeValues(&planned, &data, &resp.Diagnostics)
 }
 
 func (r *RackResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -903,6 +920,7 @@ func (r *RackResource) ImportState(ctx context.Context, req resource.ImportState
 
 		mapRackToState(ctx, rack, &data)
 		data.Group = types.StringNull() // Read adds it, and records that Terraform didn't set it.
+		data.CoolingCapability, data.CoolingCapacity = types.StringNull(), types.Float64Null()
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, rack.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -980,6 +998,8 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 	// Map group
 	group := rack.Group.Get()
 	data.Group = utils.UpdateOptionalReferenceAttribute(data.Group, group != nil, group.GetName(), group.GetSlug(), group.GetId())
+
+	readRackCooling(rack, data)
 
 	// Map serial
 	if serial := rack.GetSerial(); serial != "" {

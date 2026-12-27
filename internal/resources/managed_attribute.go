@@ -146,9 +146,26 @@ func (m clearRemoved) PlanModifySet(ctx context.Context, req planmodifier.SetReq
 	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
 		return
 	}
+	reset, hasReset := m.attribute.reset.(types.Set)
+	switch {
+	case hasReset && req.StateValue.IsNull():
+		return // An update reads it.
+	case !m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics):
+		resp.PlanValue = req.StateValue
+	case hasReset:
+		resp.PlanValue = reset
+	default:
+		resp.PlanValue = types.SetNull(req.StateValue.ElementType(ctx))
+	}
+}
+
+func (m clearRemoved) PlanModifyFloat64(ctx context.Context, req planmodifier.Float64Request, resp *planmodifier.Float64Response) {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
+		return
+	}
 	resp.PlanValue = req.StateValue
 	if m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics) {
-		resp.PlanValue = types.SetNull(req.StateValue.ElementType(ctx))
+		resp.PlanValue = types.Float64Null()
 	}
 }
 

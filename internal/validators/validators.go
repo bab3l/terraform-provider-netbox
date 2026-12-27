@@ -584,6 +584,33 @@ func ValidIPAddressWithPrefix() validator.String {
 	return IPAddressWithPrefixValidator{}
 }
 
+// ValidIPAddressWithOptionalPrefix returns a validator which ensures the value is a valid IP address, with or without prefix length.
+func ValidIPAddressWithOptionalPrefix() validator.String {
+	return IPAddressWithOptionalPrefixValidator{}
+}
+
+// IPAddressWithOptionalPrefixValidator validates that a string is a valid IP address, with or without prefix length.
+type IPAddressWithOptionalPrefixValidator struct{}
+
+// Description returns a description of the validator.
+func (v IPAddressWithOptionalPrefixValidator) Description(_ context.Context) string {
+	return "value must be a valid IPv4 or IPv6 address, with or without prefix length"
+}
+
+// MarkdownDescription returns a markdown description of the validator.
+func (v IPAddressWithOptionalPrefixValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+// ValidateString performs the validation.
+func (v IPAddressWithOptionalPrefixValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+	if strings.Contains(request.ConfigValue.ValueString(), "/") {
+		IPAddressWithPrefixValidator{}.ValidateString(ctx, request, response)
+		return
+	}
+	IPAddressValidator{}.ValidateString(ctx, request, response)
+}
+
 // IPPrefixValidator validates that a string is a valid network prefix (CIDR) with a masked network address.
 type IPPrefixValidator struct{}
 

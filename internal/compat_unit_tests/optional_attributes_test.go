@@ -306,7 +306,7 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_service":                  {object: servicePorts, omit: []string{"device", "virtual_machine", "protocol", "ports"}},
 	"netbox_service_template":         {object: servicePorts, omit: []string{"protocol", "ports"}},
 	"netbox_tunnel_termination":       {object: map[string]any{"outside_ip": map[string]any{"id": 1, "url": "", "display": "1", "address": "192.0.2.1/32"}}},
-	"netbox_vlan_group":               {together: []string{"scope_type", "scope_id"}},
+	"netbox_vlan_group":               {object: map[string]any{"vid_ranges": []any{[]any{100, 199}}}, together: []string{"scope_type", "scope_id"}},
 	"netbox_virtual_machine":          {object: map[string]any{"virtual_disk_count": 0}}, // Otherwise NetBox calculates the disk.
 	"netbox_vm_interface":             {object: map[string]any{"mode": tagged}, together: []string{"mode", "tagged_vlans"}},
 	"netbox_wireless_lan":             {together: []string{"scope_type", "scope_id"}},
@@ -518,6 +518,8 @@ var (
 		"netbox_journal_entry.comments":                       "NetBox requires it",
 		"netbox_module.status":                                keptByPlan,
 		"netbox_power_feed.mark_connected":                    keptByPlan,
+		"netbox_rack.cooling_capability":                      "depends on who set it, see TestAccCoolingAttributes",
+		"netbox_rack.cooling_capacity":                        "depends on who set it, see TestAccCoolingAttributes",
 		"netbox_rack.desc_units":                              fromRackType,
 		"netbox_rack.form_factor":                             fromRackType,
 		"netbox_rack.outer_unit":                              fromRackType,

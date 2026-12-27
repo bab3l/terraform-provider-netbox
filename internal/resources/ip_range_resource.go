@@ -80,8 +80,8 @@ func (r *IPRangeResource) Schema(ctx context.Context, req resource.SchemaRequest
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"start_address": nbschema.IPAddressAttribute("The starting IP address of the range (e.g., 192.168.1.10)."),
-			"end_address":   nbschema.IPAddressAttribute("The ending IP address of the range (e.g., 192.168.1.20)."),
+			"start_address": nbschema.IPAddressAttribute("The first IP address of the range, such as `10.0.0.10`. With a prefix length (`10.0.0.10/24`), addresses that NetBox allocates from the range get it too. Without one, NetBox stores `/32`, or `/128` for IPv6. Both addresses need the same prefix length."),
+			"end_address":   nbschema.IPAddressAttribute("The last IP address of the range, such as `10.0.0.20`. With a prefix length (`10.0.0.20/24`), addresses that NetBox allocates from the range get it too. Without one, NetBox stores `/32`, or `/128` for IPv6. Both addresses need the same prefix length."),
 			"size": schema.Int64Attribute{
 				MarkdownDescription: "The number of IP addresses in the range (computed).",
 				Computed:            true,
@@ -263,11 +263,12 @@ func (r *IPRangeResource) Read(ctx context.Context, req resource.ReadRequest, re
 		data.CustomFields = planSet
 	}
 
-	// Only preserve the original addresses if they were set in the state (i.e., not during import)
-	if !startAddressBeforeMapping.IsNull() && !startAddressBeforeMapping.IsUnknown() {
+	// Only preserve the original addresses if they were set in the state (i.e., not during import).
+	// With a prefix length, they can be compared with the API's.
+	if !startAddressBeforeMapping.IsNull() && !hasPrefixLength(startAddressBeforeMapping) {
 		data.StartAddress = startAddressBeforeMapping
 	}
-	if !endAddressBeforeMapping.IsNull() && !endAddressBeforeMapping.IsUnknown() {
+	if !endAddressBeforeMapping.IsNull() && !hasPrefixLength(endAddressBeforeMapping) {
 		data.EndAddress = endAddressBeforeMapping
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)

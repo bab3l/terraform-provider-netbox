@@ -35,6 +35,7 @@ type VLANGroupDataSourceModel struct {
 	Slug         types.String `tfsdk:"slug"`
 	ScopeType    types.String `tfsdk:"scope_type"`
 	ScopeID      types.String `tfsdk:"scope_id"`
+	VidRanges    types.List   `tfsdk:"vid_ranges"`
 	Description  types.String `tfsdk:"description"`
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
@@ -72,6 +73,11 @@ func (d *VLANGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"scope_id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the object this VLAN Group is scoped to.",
 				Computed:            true,
+			},
+			"vid_ranges": schema.ListAttribute{
+				MarkdownDescription: "The VLAN IDs that VLANs in this group can have, as ranges such as `100-199` or single IDs such as `100`.",
+				Computed:            true,
+				ElementType:         types.StringType,
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Brief description of the VLAN Group.",
@@ -248,6 +254,15 @@ func (d *VLANGroupDataSource) mapVLANGroupToState(ctx context.Context, vlanGroup
 	} else {
 		data.ScopeID = types.StringNull()
 	}
+
+	// VLAN ID ranges
+	ranges := []string{}
+	for _, r := range utils.VLANIDRangesFromAPI(vlanGroup.VidRanges) {
+		ranges = append(ranges, r.String())
+	}
+	vidRanges, rangeDiags := types.ListValueFrom(ctx, types.StringType, ranges)
+	diags.Append(rangeDiags...)
+	data.VidRanges = vidRanges
 
 	// Description
 	if desc, ok := vlanGroup.GetDescriptionOk(); ok && desc != nil && *desc != "" {

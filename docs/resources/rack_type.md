@@ -51,6 +51,8 @@ import {
 ### Optional
 
 - `comments` (String) Additional comments or notes about the rack type. Supports Markdown formatting.
+- `cooling_capability` (String) How devices in racks of this type can be cooled. NetBox copies it to the racks of this type. Valid values: `air-only`, `hybrid`, `liquid-only`. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
+- `cooling_capacity` (Number) Cooling capacity of racks of this type in kilowatts, with at most two decimals. NetBox copies it to the racks of this type. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.7 or later.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `desc_units` (Boolean) Whether units are numbered top-to-bottom (descending). Default is false. Removing the attribute keeps the current value.
 - `description` (String) Description of the rack type.

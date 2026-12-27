@@ -86,6 +86,7 @@ output "vlan_group_managed" {
 - `scope_id` (String) The ID of the object this VLAN Group is scoped to.
 - `scope_type` (String) The type of object this VLAN Group is scoped to.
 - `tags` (List of String) Tags assigned to this VLAN Group.
+- `vid_ranges` (List of String) The VLAN IDs that VLANs in this group can have, as ranges such as `100-199` or single IDs such as `100`.
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

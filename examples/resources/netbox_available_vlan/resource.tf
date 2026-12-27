@@ -1,6 +1,9 @@
 resource "netbox_vlan_group" "campus" {
   name = "Campus"
   slug = "campus"
+
+  # netbox_available_vlan only allocates these VLAN IDs
+  vid_ranges = ["100-199", "300-399"]
 }
 
 # A VLAN with the next free VLAN ID of the group

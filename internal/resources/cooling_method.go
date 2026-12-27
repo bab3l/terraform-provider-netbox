@@ -7,7 +7,8 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
-	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -15,47 +16,96 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ resource.ResourceWithModifyPlan = &DeviceTypeResource{}
+var (
+	_ resource.ResourceWithModifyPlan = &DeviceTypeResource{}
+	_ resource.ResourceWithModifyPlan = &RackTypeResource{}
+)
 
-// v0.2.0 and older didn't read the cooling method, so devices and device types may
-// have one that their configuration doesn't. A new device without a cooling method
-// also gets the one of its device type.
-var coolingMethodManaged = managedAttribute{name: "cooling_method", newlyRead: true}
+var (
+	// A new device without a cooling method gets the one of its device type.
+	coolingMethodManaged = newLaterAttribute("cooling_method", netboxversion.Cooling)
 
-func coolingMethodAttribute(description, keeps string) schema.StringAttribute {
+	coolingCapabilityManaged = newLaterAttribute("cooling_capability", netboxversion.Cooling)
+	coolingCapacityManaged   = newLaterAttribute("cooling_capacity", netboxversion.Cooling)
+
+	// NetBox copies them from the rack type whenever it saves a rack that has one.
+	rackCoolingCapabilityManaged = laterAttribute{managedAttribute{name: "cooling_capability", newlyRead: true, inheritedFrom: "rack_type"}, netboxversion.Cooling}
+	rackCoolingCapacityManaged   = laterAttribute{managedAttribute{name: "cooling_capacity", newlyRead: true, inheritedFrom: "rack_type"}, netboxversion.Cooling}
+)
+
+func coolingMethodAttribute(description string) schema.StringAttribute {
 	return schema.StringAttribute{
-		MarkdownDescription: description + " Valid values: " + choices.List(netbox.AllowedDeviceCoolingMethodValueEnumValues) + ". " +
-			"Removing the attribute clears the cooling method if Terraform set it, and keeps one that " + keeps + "was set outside Terraform or was imported. " +
-			"Requires NetBox 4.7 or later.",
-		Optional:      true,
-		Computed:      true,
-		Validators:    []validator.String{choices.OneOf(netbox.AllowedDeviceCoolingMethodValueEnumValues)},
-		PlanModifiers: []planmodifier.String{coolingMethodManaged.planModifier()},
+		MarkdownDescription: coolingMethodManaged.describe(description + " Valid values: " + choices.List(netbox.AllowedDeviceCoolingMethodValueEnumValues) + "."),
+		Optional:            true,
+		Computed:            true,
+		Validators:          []validator.String{choices.OneOf(netbox.AllowedDeviceCoolingMethodValueEnumValues)},
+		PlanModifiers:       []planmodifier.String{coolingMethodManaged.planModifier()},
 	}
 }
 
-// requireCoolingMethod is for ModifyPlan. It refuses a configured cooling method
-// for a NetBox release without it.
-func requireCoolingMethod(ctx context.Context, client *netbox.APIClient, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.Plan.Raw.IsNull() {
-		return // destroy
+func coolingCapabilityAttribute(a laterAttribute, description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: a.describe(description + " Valid values: " + choices.List(netbox.AllowedRackCoolingCapabilityValueEnumValues) + "."),
+		Optional:            true,
+		Computed:            true,
+		Validators:          []validator.String{choices.OneOf(netbox.AllowedRackCoolingCapabilityValueEnumValues)},
+		PlanModifiers:       []planmodifier.String{a.planModifier()},
 	}
-	attribute := path.Root(coolingMethodManaged.name)
-	var configured types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, attribute, &configured)...)
-	if !resp.Diagnostics.HasError() && !configured.IsNull() {
-		netboxversion.Require(client, netboxversion.Cooling, attribute, &resp.Diagnostics)
+}
+
+func rackCoolingCapacityAttribute(a laterAttribute, description string) schema.Float64Attribute {
+	return schema.Float64Attribute{
+		MarkdownDescription: a.describe(description),
+		Optional:            true,
+		Computed:            true,
+		Validators:          []validator.Float64{float64validator.AtLeast(0)},
+		PlanModifiers:       []planmodifier.Float64{a.planModifier()},
 	}
 }
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *DeviceTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.requireOwner(ctx, req, resp)
-	requireCoolingMethod(ctx, r.client, req, resp)
+	coolingMethodManaged.requireRelease(ctx, r.client, req, resp)
 }
 
-// sendCoolingMethod returns whether a request must mention the cooling method:
-// to set it, or to clear one that was removed. The state is null for Create.
-func sendCoolingMethod(plan, state types.String) bool {
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *RackTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
+	coolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
+	coolingCapacityManaged.requireRelease(ctx, r.client, req, resp)
+}
+
+// sendCooling returns whether a request must mention an attribute: to set it, or
+// to clear one that was removed. The state is null for Create.
+func sendCooling(plan, state attr.Value) bool {
 	return utils.IsSet(plan) || plan.IsNull() && !state.IsNull()
+}
+
+func writeRackCooling(request *netbox.WritableRackRequest, plan, state *RackResourceModel) {
+	if sendCooling(plan.CoolingCapability, state.CoolingCapability) {
+		request.CoolingCapability = *netbox.NewNullableRackCoolingCapabilityValue(coolingChoice[netbox.RackCoolingCapabilityValue](plan.CoolingCapability))
+	}
+	if sendCooling(plan.CoolingCapacity, state.CoolingCapacity) {
+		request.CoolingCapacity = *netbox.NewNullableFloat64(plan.CoolingCapacity.ValueFloat64Pointer())
+	}
+}
+
+func readRackCooling(rack *netbox.Rack, data *RackResourceModel) {
+	data.CoolingCapability = coolingChoiceFromAPI(rack.CoolingCapability.Get().GetValue())
+	data.CoolingCapacity = types.Float64PointerValue(rack.CoolingCapacity.Get())
+}
+
+func writeRackTypeCooling(request *netbox.WritableRackTypeRequest, plan, state *RackTypeResourceModel) {
+	if sendCooling(plan.CoolingCapability, state.CoolingCapability) {
+		request.CoolingCapability = *netbox.NewNullableRackTypeCoolingCapabilityValue(coolingChoice[netbox.RackTypeCoolingCapabilityValue](plan.CoolingCapability))
+	}
+	if sendCooling(plan.CoolingCapacity, state.CoolingCapacity) {
+		request.CoolingCapacity = *netbox.NewNullableFloat64(plan.CoolingCapacity.ValueFloat64Pointer())
+	}
+}
+
+func readRackTypeCooling(rackType *netbox.RackType, data *RackTypeResourceModel) {
+	data.CoolingCapability = coolingChoiceFromAPI(rackType.CoolingCapability.Get().GetValue())
+	data.CoolingCapacity = types.Float64PointerValue(rackType.CoolingCapacity.Get())
 }

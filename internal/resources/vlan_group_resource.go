@@ -43,6 +43,7 @@ type VLANGroupResourceModel struct {
 	Slug         types.String `tfsdk:"slug"`
 	ScopeType    types.String `tfsdk:"scope_type"`
 	ScopeID      types.String `tfsdk:"scope_id"`
+	VidRanges    types.Set    `tfsdk:"vid_ranges"`
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
@@ -71,6 +72,8 @@ func (r *VLANGroupResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 		},
 	}
+
+	resp.Schema.Attributes["vid_ranges"] = vlanGroupRangesAttribute()
 
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("VLAN Group"))
@@ -125,6 +128,8 @@ func (r *VLANGroupResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
+	writeVLANGroupRanges(&vlanGroupRequest, data.VidRanges, types.SetNull(types.StringType))
+
 	// Create the VLAN Group via API
 	vlanGroup, httpResp, err := r.client.IpamAPI.IpamVlanGroupsCreate(ctx).VLANGroupRequest(vlanGroupRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -157,6 +162,8 @@ func (r *VLANGroupResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Map response back to state
 	r.mapVLANGroupToState(ctx, vlanGroup, &data, &resp.Diagnostics)
+	data.VidRanges = r.appliedRanges(ctx, vlanGroup.GetId(), data.VidRanges)
+	vlanGroupRangesManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -214,7 +221,10 @@ func (r *VLANGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	})
 
 	// Map response back to state
+	prior := data.VidRanges
 	r.mapVLANGroupToState(ctx, vlanGroup, &data, &resp.Diagnostics)
+	data.VidRanges = vlanGroupRangesFromAPI(vlanGroup.VidRanges, prior)
+	vlanGroupRangesManaged.recordRead(ctx, prior, data.VidRanges, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -260,6 +270,8 @@ func (r *VLANGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
+	writeVLANGroupRanges(&vlanGroupRequest, plan.VidRanges, state.VidRanges)
+
 	// Update the VLAN Group via API
 	vlanGroup, httpResp, err := r.client.IpamAPI.IpamVlanGroupsUpdate(ctx, id).VLANGroupRequest(vlanGroupRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -280,6 +292,8 @@ func (r *VLANGroupResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Map response back to state
 	r.mapVLANGroupToState(ctx, vlanGroup, &plan, &resp.Diagnostics)
+	plan.VidRanges = r.appliedRanges(ctx, vlanGroup.GetId(), plan.VidRanges)
+	vlanGroupRangesManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -379,6 +393,7 @@ func (r *VLANGroupResource) ImportState(ctx context.Context, req resource.Import
 		}
 
 		r.mapVLANGroupToState(ctx, vlanGroup, &data, &resp.Diagnostics)
+		data.VidRanges = types.SetNull(types.StringType) // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
 			return
 		}
