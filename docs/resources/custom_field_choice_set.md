@@ -41,6 +41,7 @@ import {
 - `base_choices` (String) Base choice set to inherit from: airport (IATA), country (ISO 3166) or location (UN/LOCODE) codes. Valid values: `IATA`, `ISO_3166`, `UN_LOCODE`.
 - `description` (String) Description of the custom field choice set.
 - `order_alphabetically` (Boolean) Whether to order choices alphabetically. Defaults to false. Removing the attribute keeps the current value.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 
 ### Read-Only
 

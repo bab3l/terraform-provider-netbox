@@ -42,7 +42,7 @@ func NewInterfaceResource() resource.Resource {
 
 // InterfaceResource defines the resource implementation.
 type InterfaceResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // InterfaceResourceModel describes the resource data model.
@@ -73,6 +73,7 @@ type InterfaceResourceModel struct {
 	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
 
 	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
+	OwnerModel
 }
 
 func (r *InterfaceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -176,6 +177,7 @@ func (r *InterfaceResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -238,6 +240,7 @@ func (r *InterfaceResource) Create(ctx context.Context, req resource.CreateReque
 	// Apply tags and custom fields separately (filter-to-owned pattern)
 	utils.ApplyTagsFromSlugs(ctx, r.client, interfaceReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, interfaceReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &interfaceReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -270,6 +273,7 @@ func (r *InterfaceResource) Create(ctx context.Context, req resource.CreateReque
 		"id":   iface.GetId(),
 		"name": iface.GetName(),
 	})
+	data.ownerApplied(ctx, iface.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -326,6 +330,7 @@ func (r *InterfaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 	vlanTranslationPolicyManaged.recordRead(ctx, originalVLANTranslationPolicy, data.VLANTranslationPolicy, resp.Private, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, iface.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -373,6 +378,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 		utils.ApplyTagsFromSlugs(ctx, r.client, interfaceReq, state.Tags, &resp.Diagnostics)
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, interfaceReq, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &interfaceReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -404,6 +410,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 		"id":   iface.GetId(),
 		"name": iface.GetName(),
 	})
+	data.ownerApplied(ctx, iface.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

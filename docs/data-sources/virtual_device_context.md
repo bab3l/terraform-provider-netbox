@@ -82,6 +82,8 @@ output "vdc_cpu_limit" {
 - `display_name` (String) Display name of the VDC.
 - `identifier` (Number) Numeric identifier unique to the parent device.
 - `name` (String) The name of the virtual device context.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `primary_ip4` (String) Primary IPv4 address assigned to this VDC.
 - `primary_ip6` (String) Primary IPv6 address assigned to this VDC.
 - `status` (String) Operational status of the VDC.

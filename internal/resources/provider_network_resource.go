@@ -40,7 +40,7 @@ func NewProviderNetworkResource() resource.Resource {
 
 // ProviderNetworkResource defines the resource implementation.
 type ProviderNetworkResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ProviderNetworkResourceModel describes the resource data model.
@@ -53,6 +53,7 @@ type ProviderNetworkResourceModel struct {
 	Comments        types.String `tfsdk:"comments"`
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -105,6 +106,7 @@ func (r *ProviderNetworkResource) Schema(ctx context.Context, req resource.Schem
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -146,6 +148,10 @@ func (r *ProviderNetworkResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
+	data.setOwner(ctx, r.client, &pnRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	pn, httpResp, err := r.client.CircuitsAPI.CircuitsProviderNetworksCreate(ctx).ProviderNetworkRequest(*pnRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -173,6 +179,7 @@ func (r *ProviderNetworkResource) Create(ctx context.Context, req resource.Creat
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, pn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -228,6 +235,7 @@ func (r *ProviderNetworkResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, pn.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -261,6 +269,10 @@ func (r *ProviderNetworkResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
+	data.setOwner(ctx, r.client, &pnRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	pn, httpResp, err := r.client.CircuitsAPI.CircuitsProviderNetworksUpdate(ctx, pnID).ProviderNetworkRequest(*pnRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -288,6 +300,7 @@ func (r *ProviderNetworkResource) Update(ctx context.Context, req resource.Updat
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, pn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

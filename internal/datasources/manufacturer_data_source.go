@@ -31,6 +31,7 @@ type ManufacturerDataSourceModel struct {
 	Slug         types.String `tfsdk:"slug"`
 	Description  types.String `tfsdk:"description"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *ManufacturerDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -49,6 +50,7 @@ func (d *ManufacturerDataSource) Schema(ctx context.Context, req datasource.Sche
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *ManufacturerDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -131,6 +133,7 @@ func (d *ManufacturerDataSource) Read(ctx context.Context, req datasource.ReadRe
 	// Map API response to model using helpers
 	d.mapManufacturerToState(ctx, manufacturer, &data, &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(manufacturer.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

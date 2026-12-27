@@ -37,7 +37,7 @@ func NewTenantResource() resource.Resource {
 
 // TenantResource defines the resource implementation.
 type TenantResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // TenantResourceModel describes the resource data model.
@@ -50,6 +50,7 @@ type TenantResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *TenantResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -72,6 +73,7 @@ func (r *TenantResource) Schema(ctx context.Context, req resource.SchemaRequest,
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -128,6 +130,7 @@ func (r *TenantResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	utils.ApplyCustomFields(ctx, &tenantRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &tenantRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -182,6 +185,7 @@ func (r *TenantResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, tenant.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -226,6 +230,7 @@ func (r *TenantResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, tenant.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -272,6 +277,7 @@ func (r *TenantResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, &tenantRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &tenantRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -304,6 +310,7 @@ func (r *TenantResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, tenant.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

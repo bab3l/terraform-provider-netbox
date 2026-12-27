@@ -15,3 +15,10 @@ resource "netbox_owner" "core" {
   user_ids       = [data.netbox_user.alice.id]
   user_group_ids = [12]
 }
+
+# Most objects have an owner
+resource "netbox_site" "example" {
+  name  = "Example Site"
+  slug  = "example-site"
+  owner = netbox_owner.core.id
+}

@@ -32,6 +32,7 @@ type CoolingIntakeDataSourceModel struct {
 	Description      types.String  `tfsdk:"description"`
 	Tags             types.List    `tfsdk:"tags"`
 	CustomFields     types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // NewCoolingIntakeDataSource returns a new cooling intake data source.
@@ -83,4 +84,5 @@ func mapCoolingIntakeToState(ctx context.Context, object *netbox.CoolingIntake, 
 	data.Description = utils.StringFromAPI(object.HasDescription(), object.GetDescription, data.Description)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), diags)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, object.HasCustomFields(), object.GetCustomFields(), diags)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 }

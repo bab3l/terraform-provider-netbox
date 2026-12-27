@@ -85,6 +85,8 @@ output "device_type_end_of_life" {
 - `exclude_from_utilization` (Boolean) Whether devices of this type are excluded when calculating rack utilization.
 - `is_full_depth` (Boolean) Whether the device type consumes both front and rear rack faces.
 - `manufacturer` (String) The manufacturer of this device type. Returns the manufacturer slug.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `part_number` (String) Discrete part number for this device type.
 - `subdevice_role` (String) Subdevice role (`parent`, `child`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))

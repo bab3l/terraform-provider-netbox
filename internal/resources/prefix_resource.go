@@ -43,7 +43,7 @@ func NewPrefixResource() resource.Resource {
 
 // PrefixResource defines the resource implementation.
 type PrefixResource struct {
-	client *netbox.APIClient
+	ownedResource
 	// create sends the request that creates the prefix. If nil, that is a POST to
 	// the collection of prefixes; the resource that allocates prefixes sets another.
 	create func(context.Context, netbox.WritablePrefixRequest) (*netbox.Prefix, *http.Response, error)
@@ -66,6 +66,7 @@ type PrefixResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -121,6 +122,7 @@ func (r *PrefixResource) Schema(ctx context.Context, req resource.SchemaRequest,
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -146,6 +148,7 @@ func (r *PrefixResource) Configure(ctx context.Context, req resource.ConfigureRe
 
 // ModifyPlan plans the scope attributes that the configuration leaves out.
 func (r *PrefixResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	scope.ModifyPlan(ctx, req, resp)
 }
 
@@ -164,6 +167,7 @@ func (r *PrefixResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	// Set optional fields (pass nil state since this is Create)
 	r.setOptionalFields(ctx, prefixRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &prefixRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -207,6 +211,7 @@ func (r *PrefixResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, prefix.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -271,6 +276,7 @@ func (r *PrefixResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, prefix.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -302,6 +308,7 @@ func (r *PrefixResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Set optional fields (pass state for merge-aware custom fields)
 	r.setOptionalFields(ctx, prefixRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &prefixRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -339,6 +346,7 @@ func (r *PrefixResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, prefix.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

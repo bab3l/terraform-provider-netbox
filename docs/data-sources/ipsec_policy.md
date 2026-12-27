@@ -73,6 +73,8 @@ output "policy_dpd_enabled" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the IPSec policy.
 - `display_name` (String) The display name of the IPSec policy.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `pfs_group` (Number) The Diffie-Hellman group for Perfect Forward Secrecy.
 - `proposals` (List of Number) The list of IPSec proposal IDs associated with this policy.
 - `tags` (List of String) The tags assigned to this IPSec policy.

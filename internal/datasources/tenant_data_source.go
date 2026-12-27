@@ -41,6 +41,7 @@ type TenantDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *TenantDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -63,6 +64,7 @@ func (d *TenantDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *TenantDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -140,6 +142,7 @@ func (d *TenantDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	// Map API response to model using helper
 	d.mapTenantToState(ctx, tenant, &data)
+	data.OwnerModel = ownerFromAPI(tenant.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

@@ -87,6 +87,8 @@ output "range_pool_name" {
 - `description` (String) The description of the IP range.
 - `display_name` (String) The display name of the IP range.
 - `mark_utilized` (Boolean) Whether this range is treated as fully utilized.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `role` (String) The name of the IPAM role for this IP range.
 - `role_id` (Number) The ID of the IPAM role for this IP range.
 - `size` (Number) The number of IP addresses in the range.

@@ -37,7 +37,7 @@ func NewDeviceTypeResource() resource.Resource {
 
 // DeviceTypeResource defines the resource implementation.
 type DeviceTypeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // DeviceTypeResourceModel describes the resource data model.
@@ -60,6 +60,7 @@ type DeviceTypeResourceModel struct {
 	Comments               types.String  `tfsdk:"comments"`
 	Tags                   types.Set     `tfsdk:"tags"`
 	CustomFields           types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *DeviceTypeResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -123,6 +124,7 @@ func (r *DeviceTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"description":   nbschema.DescriptionAttribute("device type"),
 			"comments":      nbschema.CommentsAttribute("device type"),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -261,6 +263,7 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	utils.ApplyCustomFields(ctx, &deviceTypeRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &deviceTypeRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -294,6 +297,7 @@ func (r *DeviceTypeResource) Create(ctx context.Context, req resource.CreateRequ
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, deviceType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -357,6 +361,7 @@ func (r *DeviceTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	coolingMethodManaged.recordRead(ctx, stateCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
+	data.ownerRead(ctx, deviceType.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -489,6 +494,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Apply custom fields with merge-aware logic
 	utils.ApplyCustomFieldsWithMerge(ctx, &deviceTypeRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &deviceTypeRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -522,6 +528,7 @@ func (r *DeviceTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, deviceType.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, deviceType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

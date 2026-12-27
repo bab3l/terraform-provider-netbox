@@ -29,6 +29,7 @@ type CoolingIntakeResourceModel struct {
 	Description    types.String  `tfsdk:"description"`
 	Tags           types.Set     `tfsdk:"tags"`
 	CustomFields   types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // NewCoolingIntakeResource returns a new cooling intake resource.
@@ -46,6 +47,8 @@ func NewCoolingIntakeResource() resource.Resource {
 		parents:      []templateParent{coolingDevice},
 		id:           func(data *CoolingIntakeResourceModel) *types.String { return &data.ID },
 		customFields: func(data *CoolingIntakeResourceModel) *types.Set { return &data.CustomFields },
+		owner:        func(data *CoolingIntakeResourceModel) *OwnerModel { return &data.OwnerModel },
+		ownerOf:      func(object *netbox.CoolingIntake) netbox.NullableBriefOwner { return object.Owner },
 		buildRequest: buildCoolingIntakeRequest,
 		mapToState:   mapCoolingIntakeToState,
 		create: func(ctx context.Context, api netbox.DcimAPI, request netbox.WritableCoolingIntakeRequest) (*netbox.CoolingIntake, *http.Response, error) {
@@ -75,6 +78,7 @@ func buildCoolingIntakeRequest(ctx context.Context, client *netbox.APIClient, pl
 	request.CoolingOutflow = *netbox.NewNullableInt64(plan.CoolingOutflow.ValueInt64Pointer())
 	utils.ApplyDescription(request, plan.Description)
 	utils.ApplyTagsFromSlugs(ctx, client, request, plan.Tags, diags)
+	plan.setOwner(ctx, client, &request.Owner, state.Owner, diags)
 	utils.ApplyCustomFieldsWithMerge(ctx, request, plan.CustomFields, state.CustomFields, diags)
 	return request
 }

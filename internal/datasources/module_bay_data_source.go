@@ -41,6 +41,7 @@ type ModuleBayDataSourceModel struct {
 	Description     types.String `tfsdk:"description"`
 	InstalledModule types.Int64  `tfsdk:"installed_module"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -98,6 +99,7 @@ func (d *ModuleBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			}, "custom_fields": nbschema.DSCustomFieldsAttribute()},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -186,6 +188,7 @@ func (d *ModuleBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	// Map response to model
 	d.mapResponseToModel(moduleBay, &data)
+	data.OwnerModel = ownerFromAPI(moduleBay.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

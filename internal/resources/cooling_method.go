@@ -65,11 +65,13 @@ func rackCoolingCapacityAttribute(a laterAttribute, description string) schema.F
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *DeviceTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	coolingMethodManaged.requireRelease(ctx, r.client, req, resp)
 }
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *RackTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	coolingCapabilityManaged.requireRelease(ctx, r.client, req, resp)
 	coolingCapacityManaged.requireRelease(ctx, r.client, req, resp)
 }

@@ -34,7 +34,7 @@ func NewRegionResource() resource.Resource {
 
 // RegionResource defines the resource implementation.
 type RegionResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RegionResourceModel describes the resource data model.
@@ -46,6 +46,7 @@ type RegionResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *RegionResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -68,6 +69,7 @@ func (r *RegionResource) Schema(ctx context.Context, req resource.SchemaRequest,
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -111,6 +113,7 @@ func (r *RegionResource) Create(ctx context.Context, req resource.CreateRequest,
 	utils.ApplyDescription(&regionRequest, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, &regionRequest, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, &regionRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &regionRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -146,6 +149,7 @@ func (r *RegionResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, region.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -186,6 +190,7 @@ func (r *RegionResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, region.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -227,6 +232,7 @@ func (r *RegionResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Apply custom fields with merge logic (preserves unmanaged fields from state)
 	utils.ApplyCustomFieldsWithMerge(ctx, &regionRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &regionRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -264,6 +270,7 @@ func (r *RegionResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, region.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

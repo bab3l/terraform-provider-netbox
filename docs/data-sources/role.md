@@ -77,6 +77,8 @@ output "role_routing_enabled" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the role.
 - `display_name` (String) The display name of the role.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `prefix_count` (Number) Number of prefixes assigned to this role.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `vlan_count` (Number) Number of VLANs assigned to this role.

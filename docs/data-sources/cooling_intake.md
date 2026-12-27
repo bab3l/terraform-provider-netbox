@@ -51,6 +51,8 @@ output "cooling_intake_cooling_outflow_id" {
 - `label` (String) Physical label of the cooling intake.
 - `max_flow` (Number) Maximum flow of coolant that the intake supports.
 - `max_flow_unit` (String) Unit of `max_flow`.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to the cooling intake.
 - `type` (String) Type of connector.
 

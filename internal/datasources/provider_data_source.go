@@ -39,6 +39,7 @@ type ProviderDataSourceModel struct {
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -61,6 +62,7 @@ func (d *ProviderDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the circuit provider."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets up the data source with the provider client.
@@ -222,5 +224,6 @@ func (d *ProviderDataSource) Read(ctx context.Context, req datasource.ReadReques
 		"id":   provider.GetId(),
 		"name": provider.GetName(),
 	})
+	data.OwnerModel = ownerFromAPI(provider.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

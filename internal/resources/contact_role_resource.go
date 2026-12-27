@@ -28,7 +28,7 @@ func NewContactRoleResource() resource.Resource {
 }
 
 type ContactRoleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // GetClient returns the API client for testing purposes.
@@ -43,6 +43,7 @@ type ContactRoleResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *ContactRoleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -58,6 +59,7 @@ func (r *ContactRoleResource) Schema(ctx context.Context, req resource.SchemaReq
 			"slug":          nbschema.SlugAttribute("contact role"),
 			"description":   nbschema.DescriptionAttribute("contact role"),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -113,6 +115,7 @@ func (r *ContactRoleResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Handle tags and custom_fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, &contactRoleRequest, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &contactRoleRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -154,6 +157,7 @@ func (r *ContactRoleResource) Create(ctx context.Context, req resource.CreateReq
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	tflog.Trace(ctx, "created a contact role resource")
+	data.ownerApplied(ctx, contactRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -192,6 +196,7 @@ func (r *ContactRoleResource) Read(ctx context.Context, req resource.ReadRequest
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, contactRole.HasTags(), contactRole.GetTags(), stateTags)
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, contactRole.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, contactRole.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -224,6 +229,7 @@ func (r *ContactRoleResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Handle tags and custom_fields with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, &contactRoleRequest, plan.Tags, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &contactRoleRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -247,6 +253,7 @@ func (r *ContactRoleResource) Update(ctx context.Context, req resource.UpdateReq
 	plan.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, contactRole.HasTags(), contactRole.GetTags(), plan.Tags)
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, plan.CustomFields, contactRole.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, contactRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

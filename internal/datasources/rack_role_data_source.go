@@ -41,6 +41,7 @@ type RackRoleDataSourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *RackRoleDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -60,6 +61,7 @@ func (d *RackRoleDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *RackRoleDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -244,6 +246,7 @@ func (d *RackRoleDataSource) Read(ctx context.Context, req datasource.ReadReques
 	// Handle custom fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, rackRole.HasCustomFields(), rackRole.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(rackRole.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

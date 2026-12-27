@@ -31,6 +31,7 @@ type PlatformDataSourceModel struct {
 	Manufacturer types.String `tfsdk:"manufacturer"`
 	Description  types.String `tfsdk:"description"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *PlatformDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -50,6 +51,7 @@ func (d *PlatformDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *PlatformDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -152,5 +154,6 @@ func (d *PlatformDataSource) Read(ctx context.Context, req datasource.ReadReques
 	// Handle custom fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, platform.HasCustomFields(), platform.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(platform.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

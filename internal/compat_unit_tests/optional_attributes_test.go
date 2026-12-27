@@ -328,10 +328,15 @@ func (tf *terraform) removalProblem(removed *tfprotov6.SchemaAttribute, state ma
 			proposed[a.Name] = state[a.Name]
 		}
 	}
+	// If the resource distinguishes who set the value, it was Terraform.
+	private, err := json.Marshal(map[string][]byte{removed.Name + "_managed": []byte("true")})
+	if err != nil {
+		return err.Error()
+	}
 	ctx := context.Background()
 	plan, err := tf.server.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
 		TypeName: tf.typeName, Config: tf.encode(tf.schema, config),
-		PriorState: tf.encode(tf.schema, state), ProposedNewState: tf.encode(tf.schema, proposed),
+		PriorState: tf.encode(tf.schema, state), ProposedNewState: tf.encode(tf.schema, proposed), PriorPrivate: private,
 	})
 	if err != nil {
 		return err.Error()
@@ -351,7 +356,7 @@ func (tf *terraform) removalProblem(removed *tfprotov6.SchemaAttribute, state ma
 	fake.mu.Unlock()
 	resp, err := tf.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
 		TypeName: tf.typeName, Config: tf.encode(tf.schema, config),
-		PriorState: tf.encode(tf.schema, state), PlannedState: plan.PlannedState,
+		PriorState: tf.encode(tf.schema, state), PlannedState: plan.PlannedState, PlannedPrivate: plan.PlannedPrivate,
 	})
 	if err != nil {
 		return err.Error()
@@ -484,14 +489,12 @@ var (
 	}
 	// notCleared keep their value when they are removed from the configuration.
 	notCleared = map[string]string{
-		"netbox_cable.bundle":                                 "depends on who set it, see TestAccLaterAttributes",
 		"netbox_circuit.status":                               keptByPlan,
 		"netbox_circuit_group_assignment.member_id":           oneRequired,
 		"netbox_circuit_group_assignment.member_type":         oneRequired,
 		"netbox_circuit_termination.termination_id":           oneRequired,
 		"netbox_circuit_termination.termination_type":         oneRequired,
 		"netbox_contact_assignment.role_id":                   "NetBox requires it",
-		"netbox_config_context.profile":                       "depends on who set it, see TestAccProfiles_assignment",
 		"netbox_custom_field.choice_set":                      "NetBox requires it for selections, and the type can't change",
 		"netbox_custom_field.related_object_type":             "NetBox requires it for objects, and the type can't change",
 		"netbox_custom_field_choice_set.order_alphabetically": keptByPlan,
@@ -499,12 +502,8 @@ var (
 		"netbox_custom_link.enabled":                          keptByPlan,
 		"netbox_custom_link.new_window":                       keptByPlan,
 		"netbox_custom_link.weight":                           keptByPlan,
-		"netbox_device.airflow":                               "depends on who set it, see TestDeviceAirflow",
-		"netbox_device.cooling_method":                        "depends on who set it, see TestAccCoolingMethod",
-		"netbox_device.local_context_data":                    "depends on who set it, see TestAccLocalContextData",
 		"netbox_device.location":                              "NetBox takes it from the rack if it isn't set",
 		"netbox_device_role.color":                            keptByPlan,
-		"netbox_device_type.cooling_method":                   "depends on who set it, see TestAccCoolingMethod",
 		"netbox_event_rule.action_object_id":                  "NetBox 4.5 and later require it",
 		"netbox_front_port.positions":                         "computed from rear_ports",
 		"netbox_front_port.rear_ports":                        oneRequired,
@@ -516,24 +515,13 @@ var (
 		"netbox_inventory_item.discovered":                    keptByPlan,
 		"netbox_inventory_item_role.color":                    keptByPlan,
 		"netbox_ipsec_policy.pfs_group":                       keptByPlan,
-		"netbox_interface.vlan_translation_policy":            "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_journal_entry.comments":                       "NetBox requires it",
 		"netbox_module.status":                                keptByPlan,
-		"netbox_module_bay.module_bay_types":                  "depends on who set it, see TestAccLaterAttributes",
-		"netbox_module_bay_template.module_bay_types":         "depends on who set it, see TestAccLaterAttributes",
-		"netbox_module_type.module_bay_types":                 "depends on who set it, see TestAccLaterAttributes",
-		"netbox_module_type.attributes":                       "depends on who set it, see TestAccModuleTypeResource_attributes",
-		"netbox_module_type.profile":                          "depends on who set it, see TestAccProfiles_assignment",
 		"netbox_power_feed.mark_connected":                    keptByPlan,
 		"netbox_rack.cooling_capability":                      "depends on who set it, see TestAccCoolingAttributes",
 		"netbox_rack.cooling_capacity":                        "depends on who set it, see TestAccCoolingAttributes",
-		"netbox_rack_type.cooling_capability":                 "depends on who set it, see TestAccCoolingAttributes",
-		"netbox_rack_type.cooling_capacity":                   "depends on who set it, see TestAccCoolingAttributes",
-		"netbox_module_type.cooling_method":                   "depends on who set it, see TestAccCoolingAttributes",
-		"netbox_vlan_group.vid_ranges":                        "depends on who set it, see TestAccVLANGroupResource_vidRanges",
 		"netbox_rack.desc_units":                              fromRackType,
 		"netbox_rack.form_factor":                             fromRackType,
-		"netbox_rack.group":                                   "depends on who set it, see TestAccLaterAttributes",
 		"netbox_rack.outer_unit":                              fromRackType,
 		"netbox_rack.starting_unit":                           fromRackType,
 		"netbox_rack.u_height":                                fromRackType,
@@ -550,9 +538,6 @@ var (
 		"netbox_service_template.port_mappings":               oneRequired,
 		"netbox_tag.color":                                    keptByPlan,
 		"netbox_tunnel_termination.role":                      keptByPlan,
-		"netbox_virtual_machine.local_context_data":           "depends on who set it, see TestAccLocalContextData",
-		"netbox_virtual_machine.virtual_machine_type":         "depends on who set it, see TestAccLaterAttributes",
-		"netbox_vm_interface.vlan_translation_policy":         "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_wireless_link.status":                         keptByPlan,
 	}
 )

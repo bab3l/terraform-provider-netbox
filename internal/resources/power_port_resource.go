@@ -41,7 +41,7 @@ func NewPowerPortResource() resource.Resource {
 
 // PowerPortResource defines the resource implementation.
 type PowerPortResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // PowerPortResourceModel describes the resource data model.
@@ -57,6 +57,7 @@ type PowerPortResourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -113,6 +114,7 @@ func (r *PowerPortResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add tags and custom_fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -177,6 +179,7 @@ func (r *PowerPortResource) Create(ctx context.Context, req resource.CreateReque
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -211,6 +214,7 @@ func (r *PowerPortResource) Create(ctx context.Context, req resource.CreateReque
 
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -267,6 +271,7 @@ func (r *PowerPortResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -331,6 +336,7 @@ func (r *PowerPortResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Apply custom fields with merge logic (preserves unmanaged fields)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -360,6 +366,7 @@ func (r *PowerPortResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

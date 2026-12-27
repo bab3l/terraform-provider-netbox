@@ -76,6 +76,8 @@ output "fhrp_group_preempt" {
 - `description` (String) A description of the FHRP group.
 - `display_name` (String) The display name of the FHRP group.
 - `name` (String) The name of the FHRP group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

@@ -78,6 +78,7 @@ import {
 - `export_targets` (Set of String) Set of route target IDs to export.
 - `identifier` (Number) Numeric identifier unique to the parent L2VPN.
 - `import_targets` (Set of String) Set of route target IDs to import.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID of the tenant this L2VPN belongs to.
 

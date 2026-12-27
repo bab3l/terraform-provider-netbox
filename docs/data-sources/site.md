@@ -86,6 +86,8 @@ output "site_datacenter_tier" {
 - `facility` (String) Local facility identifier or description.
 - `group` (String) Name of the site group.
 - `group_id` (String) ID of the site group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `region` (String) Name of the region where this site is located.
 - `region_id` (String) ID of the region where this site is located.
 - `status` (String) Operational status of the site (`planned`, `staging`, `active`, `decommissioning`, `retired`).

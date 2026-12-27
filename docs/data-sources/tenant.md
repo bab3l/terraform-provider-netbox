@@ -89,6 +89,8 @@ output "tenant_active" {
 - `display_name` (String) Display name of the tenant.
 - `group` (String) Name of the tenant group that this tenant belongs to.
 - `group_id` (String) ID of the tenant group that this tenant belongs to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

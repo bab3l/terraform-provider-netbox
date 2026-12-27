@@ -74,6 +74,8 @@ output "config_context_note" {
 - `device_types` (Set of Number) Set of device type IDs this config context is assigned to.
 - `is_active` (Boolean) Whether the config context is active.
 - `locations` (Set of Number) Set of location IDs this config context is assigned to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `platforms` (Set of Number) Set of platform IDs this config context is assigned to.
 - `profile` (String) The name of the config context profile (NetBox 4.4 and later).
 - `profile_id` (Number) The ID of the config context profile (NetBox 4.4 and later).

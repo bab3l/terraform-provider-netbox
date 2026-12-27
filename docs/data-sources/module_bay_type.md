@@ -50,6 +50,8 @@ output "module_bay_type_color" {
 - `description` (String) The description of the module bay type.
 - `display_name` (String) The display name of the module bay type.
 - `manufacturer` (String) The name of the manufacturer that defines the module bay type.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to the module bay type.
 
 <a id="nestedatt--custom_fields"></a>

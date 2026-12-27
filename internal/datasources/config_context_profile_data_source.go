@@ -47,6 +47,7 @@ type ConfigContextProfileDataSourceModel struct {
 	DataPath     types.String `tfsdk:"data_path"`
 	DataSynced   types.String `tfsdk:"data_synced"`
 	Tags         types.List   `tfsdk:"tags"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -83,6 +84,7 @@ func (d *ConfigContextProfileDataSource) Schema(_ context.Context, _ datasource.
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -136,6 +138,7 @@ func (d *ConfigContextProfileDataSource) Read(ctx context.Context, req datasourc
 		data.DataSynced = types.StringValue(synced.Format(time.RFC3339))
 	}
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

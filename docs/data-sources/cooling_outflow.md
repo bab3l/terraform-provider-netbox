@@ -49,6 +49,8 @@ output "cooling_outflow_cooling_intake_id" {
 - `diameter_unit` (String) Unit of `diameter`.
 - `display_name` (String) The display name of the cooling outflow.
 - `label` (String) Physical label of the cooling outflow.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to the cooling outflow.
 - `type` (String) Type of connector.
 

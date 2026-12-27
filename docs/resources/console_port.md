@@ -105,6 +105,7 @@ import {
 - `description` (String) Description of the console port.
 - `label` (String) Physical label of the console port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `speed` (Number) Console port speed in bps. Valid values: `1200`, `2400`, `4800`, `9600`, `19200`, `38400`, `57600`, `115200`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `type` (String) Console port type. Valid values: `de-9`, `db-25`, `rj-11`, `rj-12`, `rj-45`, `mini-din-8`, `usb-a`, `usb-b`, `usb-c`, `usb-mini-a`, `usb-mini-b`, `usb-micro-a`, `usb-micro-b`, `usb-micro-ab`, `other`.

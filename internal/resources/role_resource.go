@@ -42,7 +42,7 @@ func NewRoleResource() resource.Resource {
 
 // RoleResource defines the resource implementation.
 type RoleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RoleResourceModel describes the resource data model.
@@ -54,6 +54,7 @@ type RoleResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -103,6 +104,7 @@ func (r *RoleResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -145,6 +147,10 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
+	data.setOwner(ctx, r.client, &roleRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	role, httpResp, err := r.client.IpamAPI.IpamRolesCreate(ctx).RoleRequest(*roleRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -172,6 +178,7 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, role.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -227,6 +234,7 @@ func (r *RoleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, role.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -273,6 +281,10 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	plannedTags := plan.Tags
 	plannedCustomFields := plan.CustomFields
 
+	plan.setOwner(ctx, r.client, &roleRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	role, httpResp, err := r.client.IpamAPI.IpamRolesUpdate(ctx, roleID).RoleRequest(*roleRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -304,6 +316,7 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, role.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

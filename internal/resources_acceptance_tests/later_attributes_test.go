@@ -56,6 +56,12 @@ var laterAttributes = map[string]struct {
 		attribute: "group", relatedPath: "dcim/rack-groups/",
 		config: "resource \"netbox_site\" \"test\" {\n  name = %[1]q\n  slug = %[1]q\n}\n\nresource \"netbox_rack\" \"test\" {\n  name = %[1]q\n  site = netbox_site.test.id\n%[2]s}\n",
 	},
+	// TestAccOwner has the other resources with an owner.
+	"site owner": {
+		capability: netboxversion.Owners, resourceType: "netbox_site", path: "dcim/sites/",
+		attribute: "owner", relatedPath: "users/owners/",
+		config: "resource \"netbox_site\" \"test\" {\n  name = %[1]q\n  slug = %[1]q\n%[2]s}\n",
+	},
 	"cable bundle": {
 		capability: netboxversion.CableBundles, resourceType: "netbox_cable", path: "dcim/cables/",
 		attribute: "bundle", relatedPath: "dcim/cable-bundles/",
@@ -121,7 +127,11 @@ func newLaterTest(t *testing.T, name string) *laterTest {
 	}
 	for i := range l.related {
 		body := map[string]any{"name": l.relatedName(i)}
-		if tt.attribute != "bundle" {
+		switch tt.attribute {
+		case "bundle":
+		case "owner":
+			body["group"] = nil
+		default:
 			body["slug"] = l.relatedName(i)
 		}
 		l.related[i] = createInNetBox(t, tt.relatedPath, body)

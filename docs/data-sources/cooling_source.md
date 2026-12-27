@@ -48,6 +48,8 @@ output "cooling_source_cooling_capacity" {
 - `fluid_type` (String) The fluid that the cooling source supplies.
 - `location` (String) Name of the location of the cooling source.
 - `location_id` (Number) ID of the location of the cooling source.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `site` (String) Name of the site of the cooling source.
 - `status` (String) Status of the cooling source.
 - `tags` (List of String) The slugs of the tags assigned to the cooling source.

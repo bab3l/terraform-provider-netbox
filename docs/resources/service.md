@@ -132,6 +132,7 @@ import {
 - `description` (String) Description of the service.
 - `device` (String, Deprecated) The device this service runs on (ID or name). Null if the parent isn't a device. Mutually exclusive with `virtual_machine` and `parent_object_type`.
 - `ipaddresses` (List of Number) List of IP address IDs associated with this service.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `parent_object_id` (Number) The ID of the object this service belongs to. Must be set together with `parent_object_type`.
 - `parent_object_type` (String) The type of object this service belongs to: `dcim.device`, `virtualization.virtualmachine` or `ipam.fhrpgroup` (requires NetBox 4.3 or later). Must be set together with `parent_object_id`. Mutually exclusive with `device` and `virtual_machine`.
 - `port_mappings` (Set of String) The ports the service listens on, each with its protocol (`tcp`, `udp`, `sctp`), for example `["tcp/53", "udp/53"]`. Exactly one of `ports` and `port_mappings` is required. Several protocols require NetBox 4.7 or later.

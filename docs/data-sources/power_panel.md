@@ -80,6 +80,8 @@ output "power_panel_utility_company" {
 - `description` (String) A description of the power panel.
 - `display_name` (String) The display name of the power panel.
 - `location` (String) The location within the site (ID).
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

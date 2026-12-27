@@ -67,4 +67,6 @@ output "custom_link_note" {
 - `link_url` (String) Jinja2 template code for the link URL.
 - `new_window` (Boolean) Whether to open the link in a new window.
 - `object_types` (List of String) List of object types this link applies to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `weight` (Number) Weight for ordering.

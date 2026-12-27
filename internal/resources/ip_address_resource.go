@@ -41,7 +41,7 @@ func NewIPAddressResource() resource.Resource {
 
 // IPAddressResource defines the resource implementation.
 type IPAddressResource struct {
-	client *netbox.APIClient
+	ownedResource
 	// create sends the request that creates the IP address. If nil, that is a POST to
 	// the collection of IP addresses; the resource that allocates IP addresses sets another.
 	create func(context.Context, netbox.WritableIPAddressRequest) (*netbox.IPAddress, *http.Response, error)
@@ -63,6 +63,7 @@ type IPAddressResourceModel struct {
 	Comments           types.String `tfsdk:"comments"`
 	Tags               types.Set    `tfsdk:"tags"`
 	CustomFields       types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -119,6 +120,7 @@ func (r *IPAddressResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add tags and custom_fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -161,6 +163,7 @@ func (r *IPAddressResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Set optional fields (pass nil for state since this is Create)
 	r.setOptionalFields(ctx, ipRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &ipRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -209,6 +212,7 @@ func (r *IPAddressResource) Create(ctx context.Context, req resource.CreateReque
 		"address": data.Address.ValueString(),
 	})
 
+	data.ownerApplied(ctx, ipAddress.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -281,6 +285,7 @@ func (r *IPAddressResource) Read(ctx context.Context, req resource.ReadRequest, 
 		"address": data.Address.ValueString(),
 	})
 
+	data.ownerRead(ctx, ipAddress.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -311,6 +316,7 @@ func (r *IPAddressResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Set optional fields (including merge-aware custom fields)
 	r.setOptionalFields(ctx, ipRequest, &plan, &state, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &ipRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -350,6 +356,7 @@ func (r *IPAddressResource) Update(ctx context.Context, req resource.UpdateReque
 		"address": plan.Address.ValueString(),
 	})
 
+	plan.ownerApplied(ctx, ipAddress.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }

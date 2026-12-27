@@ -54,6 +54,7 @@ type DeviceTypeDataSourceModel struct {
 	Tags                   types.Set     `tfsdk:"tags"`
 	CustomFields           types.Set     `tfsdk:"custom_fields"`
 	DeviceCount            types.Int64   `tfsdk:"device_count"`
+	OwnerModel
 }
 
 func (d *DeviceTypeDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -90,6 +91,7 @@ func (d *DeviceTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 			"device_count":             nbschema.DSComputedInt64Attribute("Number of devices of this type."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *DeviceTypeDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -356,6 +358,7 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		data.DisplayName = types.StringNull()
 	}
 
+	data.OwnerModel = ownerFromAPI(deviceType.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

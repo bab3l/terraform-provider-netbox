@@ -78,6 +78,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the virtual device context.
 - `identifier` (Number) Numeric identifier unique to the parent device.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `primary_ip4` (String) Primary IPv4 address assigned to this VDC (ID).
 - `primary_ip6` (String) Primary IPv6 address assigned to this VDC (ID).
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

@@ -5,10 +5,12 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -88,7 +90,7 @@ func (d *IPAddressesDataSource) Schema(ctx context.Context, req datasource.Schem
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							MarkdownDescription: "Filter key name (e.g. `address`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `dns_name`, `description`, `tag`, `q`, `custom_field`, `custom_field_value`).",
+							MarkdownDescription: "Filter key name (e.g. `address`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `dns_name`, `description`, `tag`, `owner` (the name; NetBox 4.5 and later), `q`, `custom_field`, `custom_field_value`).",
 							Required:            true,
 						},
 						"values": schema.ListAttribute{
@@ -207,6 +209,12 @@ func (d *IPAddressesDataSource) Read(ctx context.Context, req datasource.ReadReq
 			listReq = listReq.Description(values)
 		case filterKeyTag:
 			listReq = listReq.Tag(values)
+		case filterKeyOwner:
+			// An older release ignores the filter and returns everything.
+			if !netboxversion.Require(d.client, netboxversion.Owners, path.Root("filter"), &resp.Diagnostics) {
+				return
+			}
+			listReq = listReq.Owner(values)
 		case filterKeyQ:
 			if len(values) != 1 {
 				resp.Diagnostics.AddError("Invalid filter values", "Filter `q` requires exactly one value.")

@@ -233,6 +233,7 @@ import {
 - `description` (String) Description of the IP address.
 - `dns_name` (String) Hostname or FQDN (not case-sensitive).
 - `nat_inside` (String) ID or address of the inside IP address for NAT (the IP for which this address is the outside IP).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `role` (String) The role of the IP address. Valid values are: `loopback`, `secondary`, `anycast`, `vip`, `vrrp`, `hsrp`, `glbp`, `carp`.
 - `status` (String) The status of the IP address. Valid values are: `active`, `reserved`, `deprecated`, `dhcp`, `slaac`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

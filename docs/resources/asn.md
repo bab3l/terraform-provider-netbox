@@ -76,6 +76,7 @@ import {
 - `comments` (String) Additional comments or notes about this ASN.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of this ASN.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `rir` (String) The Regional Internet Registry (RIR) that manages this ASN. Can be specified by name, slug, or ID.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) The tenant this ASN is assigned to. Can be specified by name, slug, or ID.

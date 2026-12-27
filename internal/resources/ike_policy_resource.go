@@ -39,7 +39,7 @@ func NewIKEPolicyResource() resource.Resource {
 
 // IKEPolicyResource defines the resource implementation.
 type IKEPolicyResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // IKEPolicyResourceModel describes the resource data model.
@@ -54,6 +54,7 @@ type IKEPolicyResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -115,6 +116,7 @@ func (r *IKEPolicyResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -153,6 +155,7 @@ func (r *IKEPolicyResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Set optional fields (no state during Create)
 	r.setOptionalFields(ctx, ikeRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &ikeRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -186,6 +189,7 @@ func (r *IKEPolicyResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
+	data.ownerApplied(ctx, ike.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -253,6 +257,7 @@ func (r *IKEPolicyResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 
+	data.ownerRead(ctx, ike.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -281,6 +286,7 @@ func (r *IKEPolicyResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Set optional fields with state for merge-aware custom fields
 	r.setOptionalFields(ctx, ikeRequest, &plan, &state, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &ikeRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -325,6 +331,7 @@ func (r *IKEPolicyResource) Update(ctx context.Context, req resource.UpdateReque
 		"name": plan.Name.ValueString(),
 	})
 
+	plan.ownerApplied(ctx, ike.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }

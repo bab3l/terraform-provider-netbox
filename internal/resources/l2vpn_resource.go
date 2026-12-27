@@ -38,7 +38,7 @@ func NewL2VPNResource() resource.Resource {
 
 // L2VPNResource defines the resource implementation.
 type L2VPNResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // L2VPNResourceModel describes the resource data model.
@@ -55,6 +55,7 @@ type L2VPNResourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *L2VPNResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -107,6 +108,7 @@ func (r *L2VPNResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -157,6 +159,7 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	utils.ApplyCustomFields(ctx, l2vpnRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &l2vpnRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -243,6 +246,7 @@ func (r *L2VPNResource) Create(ctx context.Context, req resource.CreateRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, l2vpn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -289,6 +293,7 @@ func (r *L2VPNResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, l2vpn.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -332,6 +337,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 	utils.ApplyDescriptiveFields(l2vpnRequest, data.Description, data.Comments)
 	utils.ApplyCustomFieldsWithMerge(ctx, l2vpnRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &l2vpnRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -419,6 +425,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, l2vpn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

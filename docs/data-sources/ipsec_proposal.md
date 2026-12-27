@@ -75,6 +75,8 @@ output "proposal_is_legacy" {
 - `description` (String) The description of the IPSec proposal.
 - `display_name` (String) The display name of the IPSec proposal.
 - `encryption_algorithm` (String) The encryption algorithm for the IPSec proposal. Values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `sa_lifetime_data` (Number) Security association lifetime in kilobytes.
 - `sa_lifetime_seconds` (Number) Security association lifetime in seconds.
 - `tags` (List of String) The tags assigned to this IPSec proposal.

@@ -35,7 +35,7 @@ func NewVirtualChassisResource() resource.Resource {
 
 // VirtualChassisResource defines the resource implementation.
 type VirtualChassisResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // VirtualChassisResourceModel describes the resource data model.
@@ -49,6 +49,7 @@ type VirtualChassisResourceModel struct {
 	MemberCount  types.Int64  `tfsdk:"member_count"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -83,6 +84,7 @@ func (r *VirtualChassisResource) Schema(ctx context.Context, req resource.Schema
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -125,6 +127,10 @@ func (r *VirtualChassisResource) Create(ctx context.Context, req resource.Create
 		"name": data.Name.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &vcRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	vc, httpResp, err := r.client.DcimAPI.DcimVirtualChassisCreate(ctx).WritableVirtualChassisRequest(*vcRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -151,6 +157,7 @@ func (r *VirtualChassisResource) Create(ctx context.Context, req resource.Create
 		"id":   vc.GetId(),
 		"name": vc.GetName(),
 	})
+	data.ownerApplied(ctx, vc.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -199,6 +206,7 @@ func (r *VirtualChassisResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, vc.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -229,6 +237,10 @@ func (r *VirtualChassisResource) Update(ctx context.Context, req resource.Update
 	tflog.Debug(ctx, "Updating virtual chassis", map[string]interface{}{
 		"id": vcID,
 	})
+	plan.setOwner(ctx, r.client, &vcRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	vc, httpResp, err := r.client.DcimAPI.DcimVirtualChassisUpdate(ctx, vcID).WritableVirtualChassisRequest(*vcRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -251,6 +263,7 @@ func (r *VirtualChassisResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, vc.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

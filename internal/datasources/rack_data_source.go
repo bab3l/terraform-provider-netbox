@@ -71,6 +71,7 @@ type RackDataSourceModel struct {
 	Tags              types.Set     `tfsdk:"tags"`
 	CustomFields      types.Set     `tfsdk:"custom_fields"`
 	DisplayName       types.String  `tfsdk:"display_name"`
+	OwnerModel
 }
 
 func (d *RackDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -125,6 +126,7 @@ func (d *RackDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the rack."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -231,6 +233,7 @@ func (d *RackDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		"id":   rack.GetId(),
 		"name": rack.GetName(),
 	})
+	data.OwnerModel = ownerFromAPI(rack.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

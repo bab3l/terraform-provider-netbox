@@ -70,6 +70,8 @@ output "reservation_end_date" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the reservation purpose.
 - `display_name` (String) The display name of the rack reservation.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rack` (String) The name of the rack.
 - `rack_id` (String) The ID of the rack.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))

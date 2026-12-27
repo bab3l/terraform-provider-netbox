@@ -41,6 +41,8 @@ output "rack_group_name" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the rack group.
 - `display_name` (String) The display name of the rack group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to the rack group.
 
 <a id="nestedatt--custom_fields"></a>

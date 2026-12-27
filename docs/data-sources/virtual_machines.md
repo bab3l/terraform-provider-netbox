@@ -127,7 +127,7 @@ data "netbox_virtual_machines" "by_q" {
 
 Required:
 
-- `name` (String) Filter key name (e.g. `name`, `name__ic`, `status`, `cluster`, `site`, `tag`, `q`, `custom_field`, `custom_field_value`).
+- `name` (String) Filter key name (e.g. `name`, `name__ic`, `status`, `cluster`, `site`, `tag`, `owner` (the name; NetBox 4.5 and later), `q`, `custom_field`, `custom_field_value`).
 - `values` (List of String) List of values for this filter.
 
 

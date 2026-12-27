@@ -42,6 +42,7 @@ type VirtualDiskDataSourceModel struct {
 	DisplayName        types.String             `tfsdk:"display_name"`
 	Tags               types.List               `tfsdk:"tags"`
 	CustomFields       []utils.CustomFieldModel `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -112,6 +113,7 @@ func (d *VirtualDiskDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -229,6 +231,7 @@ func (d *VirtualDiskDataSource) Read(ctx context.Context, req datasource.ReadReq
 		"name": data.Name.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(vd.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

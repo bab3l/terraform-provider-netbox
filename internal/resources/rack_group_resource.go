@@ -45,6 +45,7 @@ type RackGroupResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -64,6 +65,7 @@ func (r *RackGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 	}
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("rack group"))
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -105,6 +107,10 @@ func (r *RackGroupResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	tflog.Debug(ctx, "Creating rack group", map[string]interface{}{"name": data.Name.ValueString()})
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimRackGroupsCreate(ctx).RackGroupRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -116,6 +122,7 @@ func (r *RackGroupResource) Create(ctx context.Context, req resource.CreateReque
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -145,6 +152,7 @@ func (r *RackGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, object.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -166,6 +174,10 @@ func (r *RackGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	tflog.Debug(ctx, "Updating rack group", map[string]interface{}{"id": id, "name": plan.Name.ValueString()})
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimRackGroupsUpdate(ctx, id).RackGroupRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -177,6 +189,7 @@ func (r *RackGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

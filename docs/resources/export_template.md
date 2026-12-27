@@ -41,6 +41,7 @@ import {
 - `description` (String) Description of the export template.
 - `file_extension` (String) Extension to append to the rendered filename.
 - `mime_type` (String) MIME type for the rendered output. Defaults to `text/plain; charset=utf-8`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 
 ### Read-Only
 

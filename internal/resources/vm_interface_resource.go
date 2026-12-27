@@ -45,7 +45,7 @@ func NewVMInterfaceResource() resource.Resource {
 
 // VMInterfaceResource defines the resource implementation.
 type VMInterfaceResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // VMInterfaceResourceModel describes the resource data model.
@@ -69,6 +69,7 @@ type VMInterfaceResourceModel struct {
 	PrimaryMACAddress types.String `tfsdk:"primary_mac_address"`
 
 	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -143,6 +144,7 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -517,6 +519,10 @@ func (r *VMInterfaceResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
+	data.setOwner(ctx, r.client, &ifaceRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	iface, httpResp, err := r.client.VirtualizationAPI.VirtualizationInterfacesCreate(ctx).WritableVMInterfaceRequest(*ifaceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -545,6 +551,7 @@ func (r *VMInterfaceResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, iface.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -618,6 +625,7 @@ func (r *VMInterfaceResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, iface.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -656,6 +664,10 @@ func (r *VMInterfaceResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
+	plan.setOwner(ctx, r.client, &ifaceRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	iface, httpResp, err := r.client.VirtualizationAPI.VirtualizationInterfacesUpdate(ctx, ifaceIDInt).WritableVMInterfaceRequest(*ifaceRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -693,6 +705,7 @@ func (r *VMInterfaceResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, iface.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

@@ -34,7 +34,7 @@ func NewVRFResource() resource.Resource {
 
 // VRFResource defines the resource implementation.
 type VRFResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // VRFResourceModel describes the resource data model.
@@ -50,6 +50,7 @@ type VRFResourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *VRFResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -86,6 +87,7 @@ func (r *VRFResource) Schema(ctx context.Context, req resource.SchemaRequest, re
 			"description":   nbschema.DescriptionAttribute("VRF"),
 			"comments":      nbschema.CommentsAttribute("VRF"),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -128,6 +130,7 @@ func (r *VRFResource) Create(ctx context.Context, req resource.CreateRequest, re
 
 	// Set optional fields (pass nil for state since this is Create)
 	r.setOptionalFields(ctx, &vrfRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &vrfRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -162,6 +165,7 @@ func (r *VRFResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, vrf.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -228,6 +232,7 @@ func (r *VRFResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, vrf.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -265,6 +270,7 @@ func (r *VRFResource) Update(ctx context.Context, req resource.UpdateRequest, re
 
 	// Set optional fields (pass state for merge-aware custom fields handling)
 	r.setOptionalFields(ctx, &vrfRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &vrfRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -296,6 +302,7 @@ func (r *VRFResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, vrf.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

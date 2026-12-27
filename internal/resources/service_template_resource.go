@@ -41,7 +41,7 @@ func NewServiceTemplateResource() resource.Resource {
 
 // ServiceTemplateResource defines the resource implementation.
 type ServiceTemplateResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 var serviceTemplateProtocolManaged = managedAttribute{name: "protocol", reset: types.StringValue("tcp")}
@@ -66,6 +66,7 @@ type ServiceTemplateResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -107,6 +108,7 @@ func (r *ServiceTemplateResource) Schema(ctx context.Context, req resource.Schem
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -132,6 +134,7 @@ func (r *ServiceTemplateResource) Configure(ctx context.Context, req resource.Co
 
 // ModifyPlan plans the form of the ports that isn't configured.
 func (r *ServiceTemplateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	planPortMappings(ctx, r.client, req, resp)
 }
 
@@ -166,6 +169,7 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 
 	// Apply custom fields
 	utils.ApplyCustomFields(ctx, serviceTemplateRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &serviceTemplateRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -202,6 +206,7 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 		"id": serviceTemplate.GetId(),
 	})
 	recordProtocolApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, serviceTemplate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -263,6 +268,7 @@ func (r *ServiceTemplateResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 	serviceTemplateProtocolManaged.recordRead(ctx, stateProtocol, data.Protocol, resp.Private, &resp.Diagnostics)
+	data.ownerRead(ctx, serviceTemplate.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -314,6 +320,7 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 
 	// Apply custom fields with merge logic (preserves unmanaged fields from state)
 	utils.ApplyCustomFieldsWithMerge(ctx, serviceTemplateRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &serviceTemplateRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -355,6 +362,7 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 		"id": serviceTemplate.GetId(),
 	})
 	recordProtocolApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, serviceTemplate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

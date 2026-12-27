@@ -63,7 +63,7 @@ output "ip_address_objects" {
 
 Required:
 
-- `name` (String) Filter key name (e.g. `address`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `dns_name`, `description`, `tag`, `q`, `custom_field`, `custom_field_value`).
+- `name` (String) Filter key name (e.g. `address`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `dns_name`, `description`, `tag`, `owner` (the name; NetBox 4.5 and later), `q`, `custom_field`, `custom_field_value`).
 - `values` (List of String) List of values for this filter.
 
 

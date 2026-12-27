@@ -44,6 +44,7 @@ type ModuleDataSourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Comments     types.String `tfsdk:"comments"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -125,6 +126,7 @@ func (d *ModuleDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -218,6 +220,7 @@ func (d *ModuleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	// Map response to model
 	d.mapResponseToModel(module, &data)
+	data.OwnerModel = ownerFromAPI(module.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

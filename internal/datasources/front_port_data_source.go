@@ -47,6 +47,7 @@ type FrontPortDataSourceModel struct {
 	DisplayName      types.String `tfsdk:"display_name"`
 	MarkConnected    types.Bool   `tfsdk:"mark_connected"`
 	CustomFields     types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -145,6 +146,7 @@ func (d *FrontPortDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -237,6 +239,7 @@ func (d *FrontPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(port.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

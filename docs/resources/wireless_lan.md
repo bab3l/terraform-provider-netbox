@@ -91,6 +91,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the wireless LAN.
 - `group` (String) The wireless LAN group this network belongs to (ID or slug).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `scope_id` (Number) The ID of the region, site group, site or location this wireless LAN is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this wireless LAN is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later. A scope set outside Terraform is left alone if neither is configured.
 - `status` (String) Status of the wireless LAN. Valid values: `active`, `reserved`, `disabled`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Default: `active`.

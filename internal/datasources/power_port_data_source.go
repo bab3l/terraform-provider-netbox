@@ -42,6 +42,7 @@ type PowerPortDataSourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	DisplayName   types.String `tfsdk:"display_name"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -104,6 +105,7 @@ func (d *PowerPortDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -193,6 +195,7 @@ func (d *PowerPortDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	// Map response to model
 	d.mapResponseToModel(powerPort, &data)
+	data.OwnerModel = ownerFromAPI(powerPort.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

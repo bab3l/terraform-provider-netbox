@@ -92,6 +92,8 @@ output "rack_type_seismic_rated" {
 - `outer_depth` (Number) Outer dimension of rack (depth).
 - `outer_unit` (String) Unit for outer dimensions (`mm`, `in`).
 - `outer_width` (Number) Outer dimension of rack (width).
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `starting_unit` (Number) Starting unit number for the rack.
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `u_height` (Number) Height in rack units (U).

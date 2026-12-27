@@ -33,7 +33,7 @@ func NewCustomFieldChoiceSetResource() resource.Resource {
 
 // CustomFieldChoiceSetResource defines the resource implementation.
 type CustomFieldChoiceSetResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CustomFieldChoiceSetResourceModel describes the resource data model.
@@ -44,6 +44,7 @@ type CustomFieldChoiceSetResourceModel struct {
 	BaseChoices         types.String `tfsdk:"base_choices"`
 	ExtraChoices        types.List   `tfsdk:"extra_choices"`
 	OrderAlphabetically types.Bool   `tfsdk:"order_alphabetically"`
+	OwnerModel
 }
 
 // ChoicePairModel represents a key-value pair for choices.
@@ -94,6 +95,7 @@ func (r *CustomFieldChoiceSetResource) Schema(ctx context.Context, req resource.
 					},
 				},
 			},
+			"owner": ownerAttribute(),
 			"order_alphabetically": schema.BoolAttribute{
 				MarkdownDescription: "Whether to order choices alphabetically. Defaults to false. Removing the attribute keeps the current value.",
 				Optional:            true,
@@ -154,6 +156,10 @@ func (r *CustomFieldChoiceSetResource) Create(ctx context.Context, req resource.
 		request.AdditionalProperties["order_alphabetically"] = nil
 	}
 
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomFieldChoiceSetsCreate(ctx).
 		WritableCustomFieldChoiceSetRequest(*request).Execute()
 	if err != nil {
@@ -169,6 +175,7 @@ func (r *CustomFieldChoiceSetResource) Create(ctx context.Context, req resource.
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -198,6 +205,7 @@ func (r *CustomFieldChoiceSetResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 	r.mapToState(ctx, result, &data)
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -245,6 +253,10 @@ func (r *CustomFieldChoiceSetResource) Update(ctx context.Context, req resource.
 		}
 		request.AdditionalProperties["order_alphabetically"] = nil
 	}
+	data.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomFieldChoiceSetsUpdate(ctx, id).
 		WritableCustomFieldChoiceSetRequest(*request).Execute()
 	if err != nil {
@@ -256,6 +268,7 @@ func (r *CustomFieldChoiceSetResource) Update(ctx context.Context, req resource.
 		return
 	}
 	r.mapToState(ctx, result, &data)
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

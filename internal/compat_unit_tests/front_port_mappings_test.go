@@ -14,6 +14,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/datasources"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion/netboxversiontest"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
+	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -253,11 +254,13 @@ func (h *frontPortHarness) apply(prior *tfsdk.State, config map[string]attr.Valu
 	h.noError(diags)
 	if prior == nil {
 		resp := resource.CreateResponse{State: tfsdk.State{Schema: h.schema, Raw: h.null()}}
-		h.res.Create(context.Background(), resource.CreateRequest{Plan: plan}, &resp)
+		testutil.InitPrivate(&resp.Private)
+		h.res.Create(context.Background(), resource.CreateRequest{Config: tfsdk.Config(plan), Plan: plan}, &resp)
 		return resp.State, resp.Diagnostics
 	}
 	resp := resource.UpdateResponse{State: *prior}
-	h.res.Update(context.Background(), resource.UpdateRequest{Plan: plan, State: *prior}, &resp)
+	testutil.InitPrivate(&resp.Private)
+	h.res.Update(context.Background(), resource.UpdateRequest{Config: tfsdk.Config(plan), Plan: plan, State: *prior}, &resp)
 	return resp.State, resp.Diagnostics
 }
 

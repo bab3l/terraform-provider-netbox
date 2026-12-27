@@ -75,7 +75,7 @@ output "prefix_objects" {
 
 Required:
 
-- `name` (String) Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.
+- `name` (String) Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `owner` (the name; NetBox 4.5 and later), `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.
 - `values` (List of String) List of values for this filter.
 
 

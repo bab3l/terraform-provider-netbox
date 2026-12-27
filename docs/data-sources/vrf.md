@@ -87,6 +87,8 @@ output "vrf_customer_name" {
 - `enforce_unique` (Boolean) Prevent duplicate prefixes/IP addresses within this VRF.
 - `export_targets` (List of Number) List of Route Target IDs exported from this VRF.
 - `import_targets` (List of Number) List of Route Target IDs imported into this VRF.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rd` (String) Route distinguisher (RD) as defined in RFC 4364.
 - `tags` (List of String) Tags assigned to this VRF.
 - `tenant` (String) ID of the tenant this VRF belongs to.

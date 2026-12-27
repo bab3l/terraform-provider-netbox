@@ -106,6 +106,7 @@ import {
 - `feed_leg` (String) Phase leg for three-phase power. Valid values: `A`, `B`, `C`.
 - `label` (String) Physical label of the power outlet.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `power_port` (Number) The power port ID that feeds this outlet.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `type` (String) Power outlet type (e.g., `iec-60320-c13`, `nema-5-15r`, etc.).

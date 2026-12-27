@@ -109,6 +109,7 @@ import {
 - `outer_depth` (String) Outer depth of the rack.
 - `outer_unit` (String) Unit of measurement for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (String) Outer width of the rack.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `rack_type` (String) ID or model of the rack type (model/form factor definition).
 - `role` (String) ID or slug of the functional role of the rack.
 - `serial` (String) Serial number, assigned by the manufacturer.

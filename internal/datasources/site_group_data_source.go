@@ -41,6 +41,7 @@ type SiteGroupDataSourceModel struct {
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 func (d *SiteGroupDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -61,6 +62,7 @@ func (d *SiteGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *SiteGroupDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -161,6 +163,7 @@ func (d *SiteGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	// Map response to state using helper
 	d.mapSiteGroupToState(ctx, siteGroup, &data)
+	data.OwnerModel = ownerFromAPI(siteGroup.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

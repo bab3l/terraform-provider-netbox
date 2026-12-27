@@ -50,6 +50,7 @@ type VMInterfaceDataSourceModel struct {
 	PrimaryMACAddress types.String `tfsdk:"primary_mac_address"`
 
 	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -100,6 +101,7 @@ func (d *VMInterfaceDataSource) Schema(ctx context.Context, req datasource.Schem
 			"vlan_translation_policy": nbschema.DSComputedStringAttribute("ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`)."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets up the data source with the provider client.
@@ -312,5 +314,6 @@ func (d *VMInterfaceDataSource) Read(ctx context.Context, req datasource.ReadReq
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.OwnerModel = ownerFromAPI(iface.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

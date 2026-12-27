@@ -35,7 +35,7 @@ func NewLocationResource() resource.Resource {
 
 // LocationResource defines the resource implementation.
 type LocationResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // LocationResourceModel describes the resource data model.
@@ -51,6 +51,7 @@ type LocationResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *LocationResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -77,6 +78,7 @@ func (r *LocationResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -166,6 +168,7 @@ func (r *LocationResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	utils.ApplyCustomFields(ctx, locationRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &locationRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -191,6 +194,7 @@ func (r *LocationResource) Create(ctx context.Context, req resource.CreateReques
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	tflog.Trace(ctx, "created a location resource")
+	data.ownerApplied(ctx, location.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -236,6 +240,7 @@ func (r *LocationResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, location.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -323,6 +328,7 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Handle custom fields with merge-aware logic
 	utils.ApplyCustomFieldsWithMerge(ctx, locationRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &locationRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -348,6 +354,7 @@ func (r *LocationResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 	tflog.Trace(ctx, "updated a location resource")
+	plan.ownerApplied(ctx, location.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

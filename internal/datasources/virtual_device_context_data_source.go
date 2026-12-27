@@ -50,6 +50,7 @@ type VirtualDeviceContextDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -122,6 +123,7 @@ func (d *VirtualDeviceContextDataSource) Schema(ctx context.Context, req datasou
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -182,6 +184,7 @@ func (d *VirtualDeviceContextDataSource) Read(ctx context.Context, req datasourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

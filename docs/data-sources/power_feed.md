@@ -81,6 +81,8 @@ output "power_feed_redundant" {
 - `display_name` (String) The display name of the power feed.
 - `mark_connected` (Boolean) Whether the power feed is treated as connected.
 - `max_utilization` (Number) Maximum utilization percentage.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `phase` (String) Phase type.
 - `rack` (String) The rack this feed connects to (ID).
 - `status` (String) Status of the power feed.

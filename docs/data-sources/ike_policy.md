@@ -81,6 +81,8 @@ output "ike_policy_lifetime_seconds" {
 - `description` (String) The description of the IKE policy.
 - `display_name` (String) The display name of the IKE policy.
 - `mode` (String) The IKE negotiation mode. Values: `aggressive`, `main`. Only applicable for IKEv1.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `proposals` (List of Number) The list of IKE proposal IDs associated with this policy.
 - `tags` (List of String) The tags assigned to this IKE policy.
 - `version` (Number) The IKE version (IKEv1 or IKEv2). Values: `1`, `2`.

@@ -86,6 +86,8 @@ output "prefix_supernet" {
 - `display_name` (String) The display name of the prefix.
 - `is_pool` (Boolean) If true, all IP addresses within this prefix are considered usable.
 - `mark_utilized` (Boolean) If true, the prefix is treated as fully utilized.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `role` (String) The name of the role for this prefix.
 - `role_id` (Number) The ID of the role for this prefix.
 - `scope_id` (Number) The ID of the object this prefix is scoped to. Requires NetBox 4.2 or later.

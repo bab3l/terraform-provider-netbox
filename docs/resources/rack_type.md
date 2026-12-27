@@ -62,6 +62,7 @@ import {
 - `outer_depth` (Number) Outer dimension of rack (depth) in millimeters or inches.
 - `outer_unit` (String) Unit for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (Number) Outer dimension of rack (width) in millimeters or inches.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `starting_unit` (Number) Starting unit number for the rack. Default is 1. Removing the attribute keeps the current value.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `u_height` (Number) Height in rack units (U). Default is 42. Removing the attribute keeps the current value.

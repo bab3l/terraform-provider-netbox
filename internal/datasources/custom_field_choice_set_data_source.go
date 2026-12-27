@@ -37,6 +37,7 @@ type CustomFieldChoiceSetDataSourceModel struct {
 	ExtraChoices        types.List   `tfsdk:"extra_choices"`
 	OrderAlphabetically types.Bool   `tfsdk:"order_alphabetically"`
 	ChoicesCount        types.Int64  `tfsdk:"choices_count"`
+	OwnerModel
 }
 
 func (d *CustomFieldChoiceSetDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -91,6 +92,7 @@ func (d *CustomFieldChoiceSetDataSource) Schema(ctx context.Context, req datasou
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *CustomFieldChoiceSetDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -167,6 +169,7 @@ func (d *CustomFieldChoiceSetDataSource) Read(ctx context.Context, req datasourc
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

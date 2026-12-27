@@ -45,6 +45,8 @@ output "default_memory" {
 - `default_vcpus` (Number) The default number of virtual CPUs of new virtual machines.
 - `description` (String) The description of the virtual machine type.
 - `display_name` (String) The display name of the virtual machine type.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to the virtual machine type.
 
 <a id="nestedatt--custom_fields"></a>

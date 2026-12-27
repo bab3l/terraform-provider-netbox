@@ -41,6 +41,7 @@ type ConsolePortDataSourceModel struct {
 	DisplayName   types.String `tfsdk:"display_name"`
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -96,6 +97,7 @@ func (d *ConsolePortDataSource) Schema(ctx context.Context, req datasource.Schem
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -184,6 +186,7 @@ func (d *ConsolePortDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 	// Map response to model
 	d.mapResponseToModel(consolePort, &data)
+	data.OwnerModel = ownerFromAPI(consolePort.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

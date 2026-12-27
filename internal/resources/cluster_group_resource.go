@@ -28,7 +28,7 @@ func NewClusterGroupResource() resource.Resource {
 }
 
 type ClusterGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // GetClient returns the API client for testing purposes.
@@ -43,6 +43,7 @@ type ClusterGroupResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *ClusterGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -64,6 +65,7 @@ func (r *ClusterGroupResource) Schema(ctx context.Context, req resource.SchemaRe
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -108,6 +110,7 @@ func (r *ClusterGroupResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Apply tags and custom_fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, &clusterGroupRequest, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &clusterGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -154,6 +157,7 @@ func (r *ClusterGroupResource) Create(ctx context.Context, req resource.CreateRe
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	tflog.Trace(ctx, "created a cluster group resource")
+	data.ownerApplied(ctx, clusterGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -197,6 +201,7 @@ func (r *ClusterGroupResource) Read(ctx context.Context, req resource.ReadReques
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, clusterGroup.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, clusterGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -229,6 +234,7 @@ func (r *ClusterGroupResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Apply tags and custom_fields with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, &clusterGroupRequest, plan.Tags, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &clusterGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -254,6 +260,7 @@ func (r *ClusterGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, plan.CustomFields, clusterGroup.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	plan.ownerApplied(ctx, clusterGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

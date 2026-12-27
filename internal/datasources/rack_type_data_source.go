@@ -58,6 +58,7 @@ type RackTypeDataSourceModel struct {
 	Tags              types.Set     `tfsdk:"tags"`
 	CustomFields      types.Set     `tfsdk:"custom_fields"`
 	DisplayName       types.String  `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -153,6 +154,7 @@ func (d *RackTypeDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the rack type."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -278,6 +280,7 @@ func (d *RackTypeDataSource) Read(ctx context.Context, req datasource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(rackType.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

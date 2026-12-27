@@ -41,7 +41,7 @@ func NewConfigContextResource() resource.Resource {
 
 // ConfigContextResource defines the config context resource implementation.
 type ConfigContextResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ConfigContextResourceModel describes the config context resource data model.
@@ -66,6 +66,7 @@ type ConfigContextResourceModel struct {
 	TenantGroups  types.Set    `tfsdk:"tenant_groups"`
 	Tenants       types.Set    `tfsdk:"tenants"`
 	Tags          types.Set    `tfsdk:"tags"`
+	OwnerModel
 }
 
 // normalizeJSON normalizes a JSON string by unmarshaling and remarshaling it
@@ -177,6 +178,7 @@ func (r *ConfigContextResource) Schema(ctx context.Context, req resource.SchemaR
 				Optional:            true,
 				ElementType:         types.Int64Type,
 			},
+			"owner": ownerAttribute(),
 			"tags": schema.SetAttribute{
 				MarkdownDescription: "Set of tag slugs to assign this config context to. Devices/VMs with any of these tags will receive this config context.",
 				Optional:            true,
@@ -203,6 +205,7 @@ func (r *ConfigContextResource) Configure(ctx context.Context, req resource.Conf
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *ConfigContextResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	configContextProfile.requireRelease(ctx, r.client, req, resp)
 }
 
@@ -296,6 +299,11 @@ func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateR
 		request.Tags = utils.SetToStringSlice(ctx, data.Tags)
 	}
 
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Creating config context", map[string]interface{}{
 		"name": data.Name.ValueString(),
 	})
@@ -317,6 +325,7 @@ func (r *ConfigContextResource) Create(ctx context.Context, req resource.CreateR
 		"name": data.Name.ValueString(),
 	})
 	configContextProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -380,6 +389,7 @@ func (r *ConfigContextResource) Read(ctx context.Context, req resource.ReadReque
 		data.Tags = types.SetNull(types.StringType)
 	}
 
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -453,6 +463,10 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		"name": plan.Name.ValueString(),
 	})
 
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// PUT would reset a profile that was assigned outside Terraform; see partialUpdate.
 	patch := netbox.PatchedConfigContextRequest{AdditionalProperties: partialUpdate(request, &resp.Diagnostics)}
 	if resp.Diagnostics.HasError() {
@@ -490,6 +504,7 @@ func (r *ConfigContextResource) Update(ctx context.Context, req resource.UpdateR
 		"name": plan.Name.ValueString(),
 	})
 	configContextProfile.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

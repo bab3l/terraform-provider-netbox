@@ -48,6 +48,7 @@ type WirelessLinkDataSourceModel struct {
 	Comments     types.String  `tfsdk:"comments"`
 	Tags         types.Set     `tfsdk:"tags"`
 	CustomFields types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -98,6 +99,7 @@ func (d *WirelessLinkDataSource) Schema(ctx context.Context, req datasource.Sche
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -157,6 +159,7 @@ func (d *WirelessLinkDataSource) Read(ctx context.Context, req datasource.ReadRe
 
 	// Map the response to state
 	d.mapToState(ctx, result, &data)
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

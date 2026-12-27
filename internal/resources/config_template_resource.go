@@ -33,7 +33,7 @@ func NewConfigTemplateResource() resource.Resource {
 
 // ConfigTemplateResource defines the resource implementation.
 type ConfigTemplateResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ConfigTemplateResourceModel describes the resource data model.
@@ -44,6 +44,7 @@ type ConfigTemplateResourceModel struct {
 	TemplateCode types.String `tfsdk:"template_code"`
 	DataPath     types.String `tfsdk:"data_path"`
 	Tags         types.Set    `tfsdk:"tags"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -75,7 +76,8 @@ func (r *ConfigTemplateResource) Schema(ctx context.Context, req resource.Schema
 				MarkdownDescription: "Path to remote file (relative to data source root). Read-only.",
 				Computed:            true,
 			},
-			"tags": nbschema.TagsSlugAttribute(),
+			"tags":  nbschema.TagsSlugAttribute(),
+			"owner": ownerAttribute(),
 		},
 	}
 
@@ -117,6 +119,7 @@ func (r *ConfigTemplateResource) Create(ctx context.Context, req resource.Create
 	utils.ApplyDescription(apiReq, data.Description)
 
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -139,6 +142,7 @@ func (r *ConfigTemplateResource) Create(ctx context.Context, req resource.Create
 	tflog.Trace(ctx, "Created config template", map[string]interface{}{
 		"id": data.ID.ValueInt64(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -176,13 +180,15 @@ func (r *ConfigTemplateResource) Read(ctx context.Context, req resource.ReadRequ
 
 	// Map response to model
 	r.mapResponseToModel(response, &data)
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates the resource and sets the updated Terraform state on success.
 func (r *ConfigTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data ConfigTemplateResourceModel
+	var data, state ConfigTemplateResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -198,6 +204,7 @@ func (r *ConfigTemplateResource) Update(ctx context.Context, req resource.Update
 	utils.ApplyDescription(apiReq, data.Description)
 
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -217,6 +224,7 @@ func (r *ConfigTemplateResource) Update(ctx context.Context, req resource.Update
 
 	// Map response to model
 	r.mapResponseToModel(response, &data)
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

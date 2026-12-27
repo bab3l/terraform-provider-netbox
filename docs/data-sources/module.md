@@ -86,6 +86,8 @@ output "module_install_date" {
 - `module_bay` (String) The name of the module bay.
 - `module_type` (String) The model name of the module type.
 - `module_type_id` (Number) The numeric ID of the module type.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `status` (String) Operational status.
 
 <a id="nestedatt--custom_fields"></a>

@@ -45,5 +45,7 @@ resource "netbox_config_context" "example" {
 - `data_synced` (String) When the schema was last synchronized.
 - `description` (String) The description of the config context profile.
 - `display_name` (String) The display name of the config context profile.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `schema` (String) The JSON schema for the data of config contexts with this profile.
 - `tags` (List of String) The slugs of the tags assigned to the config context profile.

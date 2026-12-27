@@ -145,6 +145,7 @@ import {
 - `device_types` (Set of Number) Set of device type IDs to assign this config context to.
 - `is_active` (Boolean) Whether this config context is active. Defaults to `true`.
 - `locations` (Set of Number) Set of location IDs to assign this config context to.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `platforms` (Set of Number) Set of platform IDs to assign this config context to.
 - `profile` (String) The config context profile (`netbox_config_context_profile`), by ID or name. NetBox checks `data` against its JSON schema. Removing the attribute removes the profile if Terraform assigned it, and keeps one that was assigned outside Terraform or was imported. Requires NetBox 4.4 or later.
 - `regions` (Set of Number) Set of region IDs to assign this config context to.

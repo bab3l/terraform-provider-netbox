@@ -89,6 +89,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the VLAN.
 - `group` (String) ID or slug of the VLAN group this VLAN belongs to.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `role` (String) ID or slug of the role assigned to this VLAN.
 - `site` (String) ID or slug of the site this VLAN belongs to.
 - `status` (String) Operational status of the VLAN. Valid values: `active`, `reserved`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.

@@ -35,7 +35,7 @@ func NewFHRPGroupResource() resource.Resource {
 
 // FHRPGroupResource defines the resource implementation.
 type FHRPGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // FHRPGroupResourceModel describes the resource data model.
@@ -50,6 +50,7 @@ type FHRPGroupResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *FHRPGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -91,6 +92,7 @@ func (r *FHRPGroupResource) Schema(ctx context.Context, req resource.SchemaReque
 			"description":   nbschema.DescriptionAttribute("FHRP group"),
 			"comments":      nbschema.CommentsAttribute("FHRP group"),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -139,6 +141,7 @@ func (r *FHRPGroupResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Set optional fields
 	r.setOptionalFields(ctx, &fhrpGroupRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &fhrpGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -169,6 +172,7 @@ func (r *FHRPGroupResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, fhrpGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -222,6 +226,7 @@ func (r *FHRPGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", data.ID.ValueInt64())), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, fhrpGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -251,6 +256,7 @@ func (r *FHRPGroupResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Set optional fields with state for merge
 	r.setOptionalFields(ctx, &fhrpGroupRequest, &plan, &state, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &fhrpGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -284,6 +290,7 @@ func (r *FHRPGroupResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(fmt.Sprintf("%d", plan.ID.ValueInt64())), plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, fhrpGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

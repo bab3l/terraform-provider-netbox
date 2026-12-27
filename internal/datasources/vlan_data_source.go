@@ -52,6 +52,7 @@ type VLANDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -138,6 +139,7 @@ func (d *VLANDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -276,6 +278,7 @@ func (d *VLANDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		"name": data.Name.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(vlan.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -42,7 +42,7 @@ func NewIPRangeResource() resource.Resource {
 
 // IPRangeResource defines the resource implementation.
 type IPRangeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // IPRangeResourceModel describes the resource data model.
@@ -60,6 +60,7 @@ type IPRangeResourceModel struct {
 	MarkUtilized types.Bool   `tfsdk:"mark_utilized"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -117,6 +118,7 @@ func (r *IPRangeResource) Schema(ctx context.Context, req resource.SchemaRequest
 
 	// Add tags and custom_fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -154,6 +156,7 @@ func (r *IPRangeResource) Create(ctx context.Context, req resource.CreateRequest
 
 	// Set optional fields (pass nil state since this is a new resource)
 	r.setOptionalFields(ctx, ipRangeRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &ipRangeRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -194,6 +197,7 @@ func (r *IPRangeResource) Create(ctx context.Context, req resource.CreateRequest
 		"end_address":   data.EndAddress.ValueString(),
 	})
 
+	data.ownerApplied(ctx, ipRange.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -274,6 +278,7 @@ func (r *IPRangeResource) Read(ctx context.Context, req resource.ReadRequest, re
 		"end_address":   data.EndAddress.ValueString(),
 	})
 
+	data.ownerRead(ctx, ipRange.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -310,6 +315,7 @@ func (r *IPRangeResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Set optional fields with state for merge-aware custom fields
 	r.setOptionalFields(ctx, ipRangeRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &ipRangeRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -351,6 +357,7 @@ func (r *IPRangeResource) Update(ctx context.Context, req resource.UpdateRequest
 		"end_address":   data.EndAddress.ValueString(),
 	})
 
+	data.ownerApplied(ctx, ipRange.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

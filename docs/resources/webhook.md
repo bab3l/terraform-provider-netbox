@@ -87,6 +87,7 @@ import {
 - `description` (String) Description of the webhook.
 - `http_content_type` (String) The HTTP content type header. Defaults to `application/json`.
 - `http_method` (String) The HTTP method used when calling the webhook URL. Valid values: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`. Defaults to `POST`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `secret` (String, Sensitive) Secret key for HMAC signature. When provided, the request will include an `X-Hook-Signature` header containing a HMAC hex digest of the payload body.
 - `ssl_verification` (Boolean) Enable SSL certificate verification. Disable with caution! Defaults to `true`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

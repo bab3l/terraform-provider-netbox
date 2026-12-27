@@ -69,6 +69,8 @@ output "event_rule_actions" {
 - `last_updated` (String) The timestamp of when the event rule was last updated.
 - `name` (String) The name of the event rule.
 - `object_types` (Set of String) The object types that this event rule applies to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 
 <a id="nestedatt--custom_fields"></a>

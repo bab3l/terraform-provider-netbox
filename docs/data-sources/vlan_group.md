@@ -81,6 +81,8 @@ output "vlan_group_managed" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Brief description of the VLAN Group.
 - `display_name` (String) Display name for the VLAN Group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `scope_id` (String) The ID of the object this VLAN Group is scoped to.
 - `scope_type` (String) The type of object this VLAN Group is scoped to.
 - `tags` (List of String) Tags assigned to this VLAN Group.

@@ -38,6 +38,7 @@ type ConfigTemplateDataSourceModel struct {
 	DataSource   types.Int64  `tfsdk:"data_source"`
 	DataPath     types.String `tfsdk:"data_path"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -79,6 +80,7 @@ func (d *ConfigTemplateDataSource) Schema(ctx context.Context, req datasource.Sc
 			"display_name": nbschema.DSComputedStringAttribute("The display name of the config template."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -161,6 +163,7 @@ func (d *ConfigTemplateDataSource) Read(ctx context.Context, req datasource.Read
 
 	// Map response to model
 	d.mapResponseToModel(template, &data)
+	data.OwnerModel = ownerFromAPI(template.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

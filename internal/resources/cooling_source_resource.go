@@ -31,6 +31,7 @@ type CoolingSourceResourceModel struct {
 	Comments        types.String  `tfsdk:"comments"`
 	Tags            types.Set     `tfsdk:"tags"`
 	CustomFields    types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // NewCoolingSourceResource returns a new cooling source resource.
@@ -58,6 +59,8 @@ func NewCoolingSourceResource() resource.Resource {
 		},
 		id:           func(data *CoolingSourceResourceModel) *types.String { return &data.ID },
 		customFields: func(data *CoolingSourceResourceModel) *types.Set { return &data.CustomFields },
+		owner:        func(data *CoolingSourceResourceModel) *OwnerModel { return &data.OwnerModel },
+		ownerOf:      func(object *netbox.CoolingSource) netbox.NullableBriefOwner { return object.Owner },
 		buildRequest: buildCoolingSourceRequest,
 		mapToState:   mapCoolingSourceToState,
 		create: func(ctx context.Context, api netbox.DcimAPI, request netbox.WritableCoolingSourceRequest) (*netbox.CoolingSource, *http.Response, error) {
@@ -85,6 +88,7 @@ func buildCoolingSourceRequest(ctx context.Context, client *netbox.APIClient, pl
 	utils.ApplyDescription(request, plan.Description)
 	utils.ApplyComments(request, plan.Comments)
 	utils.ApplyTagsFromSlugs(ctx, client, request, plan.Tags, diags)
+	plan.setOwner(ctx, client, &request.Owner, state.Owner, diags)
 	utils.ApplyCustomFieldsWithMerge(ctx, request, plan.CustomFields, state.CustomFields, diags)
 	return request
 }

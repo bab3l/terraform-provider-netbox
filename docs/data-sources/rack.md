@@ -95,6 +95,8 @@ output "rack_pdu_count" {
 - `outer_depth` (String) Outer depth of the rack.
 - `outer_unit` (String) Unit of measurement for outer dimensions (`mm`, `in`).
 - `outer_width` (String) Outer width of the rack.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rack_type` (String) Model/name of the rack type.
 - `rack_type_id` (String) ID of the rack type.
 - `role` (String) Name of the functional role of the rack.
