@@ -168,9 +168,9 @@ func CheckVirtualCircuitsAndVLANTranslationDestroy(s *terraform.State) error {
 	return nil
 }
 
-// DeleteObject returns a function that deletes an object of a virtual circuit or
+// DeleteObjectOfType returns a function that deletes an object of a virtual circuit or
 // VLAN translation resource type outside Terraform.
-func DeleteObject(t *testing.T, resourceType string) func(ctx context.Context, id string) error {
+func DeleteObjectOfType(t *testing.T, resourceType string) func(ctx context.Context, id string) error {
 	t.Helper()
 	endpoint, ok := objectEndpoints[resourceType]
 	if !ok {

@@ -16,16 +16,9 @@ output "template_name" {
   value = data.netbox_service_template.by_id.name
 }
 
-output "template_by_id" {
-  value = data.netbox_service_template.by_id.protocol
-}
-
-output "template_protocol" {
-  value = data.netbox_service_template.by_name.protocol
-}
-
-output "template_ports" {
-  value = data.netbox_service_template.by_name.ports
+# The ports with their protocol, for example ["tcp/80", "tcp/443"]
+output "template_port_mappings" {
+  value = data.netbox_service_template.by_name.port_mappings
 }
 
 output "template_description" {

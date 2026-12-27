@@ -165,17 +165,9 @@ func (r *VirtualCircuitResource) Delete(ctx context.Context, req resource.Delete
 
 // ImportState imports an existing virtual circuit by ID or identity.
 func (r *VirtualCircuitResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	importObject(ctx, req, resp, func(id int64, customFields types.Set) any {
-		circuit := objectRequest("import", virtualCircuitObject, http.StatusOK,
-			r.client.CircuitsAPI.CircuitsVirtualCircuitsRetrieve(ctx, id).Execute, nil, &resp.Diagnostics)
-		if circuit == nil {
-			return nil
-		}
-		data := VirtualCircuitResourceModel{CustomFields: customFields}
-		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, circuit.HasTags(), circuit.GetTags(), data.Tags)
-		r.mapToState(ctx, circuit, &data, &resp.Diagnostics)
-		return &data
-	})
+	importObject(ctx, virtualCircuitObject, func(ctx context.Context, id int64) (*netbox.VirtualCircuit, *http.Response, error) {
+		return r.client.CircuitsAPI.CircuitsVirtualCircuitsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds a create or update request. stateCustomFields are null for
@@ -219,9 +211,6 @@ func (r *VirtualCircuitResource) buildRequest(ctx context.Context, plan *Virtual
 // lookupAccount returns the ID of a provider account. Account numbers are only
 // unique within a provider, which here is the one of the provider network.
 func (r *VirtualCircuitResource) lookupAccount(ctx context.Context, networkID int64, account string, diags *diag.Diagnostics) int64 {
-	if id, ok := utils.ParseReferenceID(account); ok {
-		return id
-	}
 	network := objectRequest("read", "provider network", http.StatusOK,
 		r.client.CircuitsAPI.CircuitsProviderNetworksRetrieve(ctx, networkID).Execute, nil, diags)
 	if network == nil {

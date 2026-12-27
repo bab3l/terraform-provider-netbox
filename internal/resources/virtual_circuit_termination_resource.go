@@ -159,17 +159,9 @@ func (r *VirtualCircuitTerminationResource) Delete(ctx context.Context, req reso
 
 // ImportState imports an existing virtual circuit termination by ID or identity.
 func (r *VirtualCircuitTerminationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	importObject(ctx, req, resp, func(id int64, customFields types.Set) any {
-		termination := objectRequest("import", virtualCircuitTerminationObject, http.StatusOK,
-			r.client.CircuitsAPI.CircuitsVirtualCircuitTerminationsRetrieve(ctx, id).Execute, nil, &resp.Diagnostics)
-		if termination == nil {
-			return nil
-		}
-		data := VirtualCircuitTerminationResourceModel{CustomFields: customFields}
-		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, termination.HasTags(), termination.GetTags(), data.Tags)
-		r.mapToState(ctx, termination, &data, &resp.Diagnostics)
-		return &data
-	})
+	importObject(ctx, virtualCircuitTerminationObject, func(ctx context.Context, id int64) (*netbox.VirtualCircuitTermination, *http.Response, error) {
+		return r.client.CircuitsAPI.CircuitsVirtualCircuitTerminationsRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds a create or update request. stateCustomFields are null for

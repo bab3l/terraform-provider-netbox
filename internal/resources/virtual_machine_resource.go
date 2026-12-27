@@ -35,6 +35,7 @@ var (
 	_ resource.ResourceWithConfigure   = &VirtualMachineResource{}
 	_ resource.ResourceWithImportState = &VirtualMachineResource{}
 	_ resource.ResourceWithIdentity    = &VirtualMachineResource{}
+	_ resource.ResourceWithModifyPlan  = &VirtualMachineResource{}
 )
 
 // NewVirtualMachineResource returns a new Virtual Machine resource.
@@ -49,25 +50,26 @@ type VirtualMachineResource struct {
 
 // VirtualMachineResourceModel describes the resource data model.
 type VirtualMachineResourceModel struct {
-	ID               types.String  `tfsdk:"id"`
-	Name             types.String  `tfsdk:"name"`
-	Status           types.String  `tfsdk:"status"`
-	Site             types.String  `tfsdk:"site"`
-	Cluster          types.String  `tfsdk:"cluster"`
-	Role             types.String  `tfsdk:"role"`
-	Tenant           types.String  `tfsdk:"tenant"`
-	Platform         types.String  `tfsdk:"platform"`
-	Device           types.String  `tfsdk:"device"`
-	Serial           types.String  `tfsdk:"serial"`
-	Vcpus            types.Float64 `tfsdk:"vcpus"`
-	Memory           types.Int64   `tfsdk:"memory"`
-	Disk             types.Int64   `tfsdk:"disk"`
-	Description      types.String  `tfsdk:"description"`
-	Comments         types.String  `tfsdk:"comments"`
-	ConfigTemplate   types.String  `tfsdk:"config_template"`
-	LocalContextData types.String  `tfsdk:"local_context_data"`
-	Tags             types.Set     `tfsdk:"tags"`
-	CustomFields     types.Set     `tfsdk:"custom_fields"`
+	ID                 types.String  `tfsdk:"id"`
+	Name               types.String  `tfsdk:"name"`
+	Status             types.String  `tfsdk:"status"`
+	Site               types.String  `tfsdk:"site"`
+	Cluster            types.String  `tfsdk:"cluster"`
+	Role               types.String  `tfsdk:"role"`
+	Tenant             types.String  `tfsdk:"tenant"`
+	Platform           types.String  `tfsdk:"platform"`
+	VirtualMachineType types.String  `tfsdk:"virtual_machine_type"`
+	Device             types.String  `tfsdk:"device"`
+	Serial             types.String  `tfsdk:"serial"`
+	Vcpus              types.Float64 `tfsdk:"vcpus"`
+	Memory             types.Int64   `tfsdk:"memory"`
+	Disk               types.Int64   `tfsdk:"disk"`
+	Description        types.String  `tfsdk:"description"`
+	Comments           types.String  `tfsdk:"comments"`
+	ConfigTemplate     types.String  `tfsdk:"config_template"`
+	LocalContextData   types.String  `tfsdk:"local_context_data"`
+	Tags               types.Set     `tfsdk:"tags"`
+	CustomFields       types.Set     `tfsdk:"custom_fields"`
 }
 
 // Metadata returns the resource type name.
@@ -94,23 +96,28 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
 			},
-			"site":     nbschema.ReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this virtual machine is located."),
-			"cluster":  nbschema.ReferenceAttributeWithDiffSuppress("cluster", "ID or name of the cluster this virtual machine belongs to."),
-			"role":     nbschema.ReferenceAttributeWithDiffSuppress("device role", "ID or slug of the device role for this virtual machine."),
-			"tenant":   nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this virtual machine is assigned to."),
-			"platform": nbschema.ReferenceAttributeWithDiffSuppress("platform", "ID or slug of the platform (operating system) running on this virtual machine."),
-			"device":   nbschema.ReferenceAttributeWithDiffSuppress("device", "ID or name of the device hosting this virtual machine."),
-			"serial":   nbschema.SerialAttribute(),
+			"site":                 nbschema.ReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this virtual machine is located."),
+			"cluster":              nbschema.ReferenceAttributeWithDiffSuppress("cluster", "ID or name of the cluster this virtual machine belongs to."),
+			"role":                 nbschema.ReferenceAttributeWithDiffSuppress("device role", "ID or slug of the device role for this virtual machine."),
+			"tenant":               nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant this virtual machine is assigned to."),
+			"platform":             virtualMachinePlatformAttribute(),
+			"virtual_machine_type": virtualMachineType.reference("ID, slug or name of the virtual machine type. NetBox gives a new virtual machine the platform, vCPUs and memory of its type if they aren't configured. It doesn't do that when the type of an existing virtual machine changes."),
+			"device":               nbschema.ReferenceAttributeWithDiffSuppress("device", "ID or name of the device hosting this virtual machine."),
+			"serial":               nbschema.SerialAttribute(),
 			"vcpus": schema.Float64Attribute{
-				MarkdownDescription: "The number of virtual CPUs allocated to this virtual machine.",
+				MarkdownDescription: "The number of virtual CPUs allocated to this virtual machine." + inheritedFromVirtualMachineType,
 				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.Float64{virtualMachineVcpusInherited.planModifier()},
 				Validators:          []validator.Float64{float64validator.AtLeast(0)},
 			},
 			"memory": schema.Int64Attribute{
-				MarkdownDescription: "The amount of memory (in MB) allocated to this virtual machine.",
+				MarkdownDescription: "The amount of memory (in MB) allocated to this virtual machine." + inheritedFromVirtualMachineType,
 				Optional:            true,
+				Computed:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
+					virtualMachineMemoryInherited.planModifier(),
 				},
 				Validators: []validator.Int64{int64validator.AtLeast(0)},
 			},
@@ -205,12 +212,20 @@ func (r *VirtualMachineResource) mapVirtualMachineToState(vm *netbox.VirtualMach
 	}
 
 	// Platform
+	if data.Platform.IsUnknown() {
+		// Taken from the virtual machine type: report the ID, as an import does.
+		data.Platform = types.StringNull()
+	}
 	if vm.Platform.IsSet() && vm.Platform.Get() != nil {
 		platformObj := vm.Platform.Get()
 		data.Platform = utils.UpdateReferenceAttribute(data.Platform, platformObj.GetName(), platformObj.GetSlug(), platformObj.GetId())
 	} else {
 		data.Platform = types.StringNull()
 	}
+
+	// Virtual machine type
+	vmType := vm.VirtualMachineType.Get()
+	data.VirtualMachineType = utils.UpdateOptionalReferenceAttribute(data.VirtualMachineType, vmType != nil, vmType.GetName(), vmType.GetSlug(), vmType.GetId())
 
 	// Device
 	if vm.Device.IsSet() && vm.Device.Get() != nil {
@@ -347,6 +362,9 @@ func (r *VirtualMachineResource) buildVirtualMachineRequest(ctx context.Context,
 		}
 		vmRequest.Platform = *netbox.NewNullableInt64(platform)
 	}
+
+	// Virtual machine type
+	setReference(ctx, r.client, &vmRequest.VirtualMachineType, data.VirtualMachineType, types.StringNull(), netboxlookup.LookupVirtualMachineType, diags)
 
 	// Device
 	if utils.IsSet(data.Device) {
@@ -499,6 +517,9 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 		vmRequest.SetPlatformNil()
 	}
 
+	// Virtual machine type
+	setReference(ctx, r.client, &vmRequest.VirtualMachineType, plan.VirtualMachineType, state.VirtualMachineType, netboxlookup.LookupVirtualMachineType, diags)
+
 	// Device
 	if utils.IsSet(plan.Device) {
 		device, deviceDiags := netboxlookup.LookupDevice(ctx, r.client, plan.Device.ValueString())
@@ -631,6 +652,8 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 	planTags := data.Tags
 	planCustomFields := data.CustomFields
 
+	planned := data
+
 	// Map response to state
 	r.mapVirtualMachineToState(vm, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
@@ -648,6 +671,10 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	virtualMachineType.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	virtualMachinePlatformInherited.recordCreated(ctx, planned.Platform, data.Platform, resp.Private, &resp.Diagnostics)
+	virtualMachineVcpusInherited.recordCreated(ctx, planned.Vcpus, data.Vcpus, resp.Private, &resp.Diagnostics)
+	virtualMachineMemoryInherited.recordCreated(ctx, planned.Memory, data.Memory, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -699,6 +726,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 	// Save state for filter-to-owned pattern
 	stateTags := data.Tags
 	originalLocalContext := data.LocalContextData
+	originalType := data.VirtualMachineType
 	stateCustomFields := data.CustomFields
 
 	// Map response to state
@@ -722,6 +750,8 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
+	virtualMachineType.recordRead(ctx, originalType, data.VirtualMachineType, resp.Private, &resp.Diagnostics)
+	forgetVirtualMachineDefaults(ctx, &VirtualMachineResourceModel{}, &data, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -819,6 +849,10 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	virtualMachineType.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	var config VirtualMachineResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	forgetVirtualMachineDefaults(ctx, &config, &plan, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -915,6 +949,7 @@ func (r *VirtualMachineResource) ImportState(ctx context.Context, req resource.I
 		}
 
 		r.mapVirtualMachineToState(vm, &data, &resp.Diagnostics)
+		data.VirtualMachineType = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -963,6 +998,7 @@ func (r *VirtualMachineResource) ImportState(ctx context.Context, req resource.I
 	data.CustomFields = types.SetNull(utils.GetCustomFieldsAttributeType().ElemType)
 
 	r.mapVirtualMachineToState(vm, &data, &resp.Diagnostics)
+	data.VirtualMachineType = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 	if resp.Diagnostics.HasError() {
 		return
 	}

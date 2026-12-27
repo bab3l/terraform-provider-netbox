@@ -44,6 +44,9 @@ func NewPrefixResource() resource.Resource {
 // PrefixResource defines the resource implementation.
 type PrefixResource struct {
 	client *netbox.APIClient
+	// create sends the request that creates the prefix. If nil, that is a POST to
+	// the collection of prefixes; the resource that allocates prefixes sets another.
+	create func(context.Context, netbox.WritablePrefixRequest) (*netbox.Prefix, *http.Response, error)
 }
 
 // PrefixResourceModel describes the resource data model.
@@ -169,7 +172,13 @@ func (r *PrefixResource) Create(ctx context.Context, req resource.CreateRequest,
 	})
 
 	// Create the prefix
-	prefix, httpResp, err := r.client.IpamAPI.IpamPrefixesCreate(ctx).WritablePrefixRequest(*prefixRequest).Execute()
+	create := r.create
+	if create == nil {
+		create = func(ctx context.Context, request netbox.WritablePrefixRequest) (*netbox.Prefix, *http.Response, error) {
+			return r.client.IpamAPI.IpamPrefixesCreate(ctx).WritablePrefixRequest(request).Execute()
+		}
+	}
+	prefix, httpResp, err := create(ctx, *prefixRequest)
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

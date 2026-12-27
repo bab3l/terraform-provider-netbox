@@ -81,7 +81,7 @@ func (r *DeviceResource) Metadata(ctx context.Context, req resource.MetadataRequ
 
 func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment.",
+		MarkdownDescription: "Manages a device in Netbox. Devices represent physical or virtual hardware in your infrastructure, such as servers, switches, routers, and other network equipment. NetBox copies the component templates of the device type, such as interfaces and front ports, when it creates the device. If the same configuration manages those templates, name them in the device's `depends_on`. Otherwise NetBox can create the device without them, or fail with a server error.",
 		Attributes: map[string]schema.Attribute{
 			"id":          nbschema.IDAttribute("device"),
 			"name":        nbschema.OptionalNameAttribute("device", 64),
@@ -403,7 +403,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
-	recordCreatedPlatform(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.recordCreated(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -480,7 +480,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordRead(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
-	forgetInheritedPlatform(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.forget(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -760,7 +760,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	var configuredPlatform types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("platform"), &configuredPlatform)...)
-	forgetInheritedPlatform(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.forget(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }

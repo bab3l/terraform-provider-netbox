@@ -82,49 +82,6 @@ func objectID(id types.String, diags *diag.Diagnostics) int64 {
 	return referencedID("id", id, diags)
 }
 
-// importObject imports an object by ID, or by an identity that also names the
-// custom fields to manage. load returns the state model of the object with these
-// custom fields and all its tags.
-func importObject(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse, load func(id int64, customFields types.Set) any) {
-	parsed, ok := utils.ParseImportIdentityCustomFields(ctx, req.Identity, &resp.Diagnostics)
-	if !ok {
-		utils.ImportStatePassthroughIDWithValidation(ctx, req, resp, path.Root("id"), true)
-		return
-	}
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	id := objectID(types.StringValue(parsed.ID), &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	elemType := utils.GetCustomFieldsAttributeType().ElemType
-	customFields := types.SetNull(elemType)
-	if parsed.HasCustomFields {
-		customFields = types.SetValueMust(elemType, []attr.Value{})
-		if len(parsed.CustomFields) > 0 {
-			var setDiags diag.Diagnostics
-			customFields, setDiags = types.SetValueFrom(ctx, elemType, parsed.CustomFields)
-			resp.Diagnostics.Append(setDiags...)
-		}
-	}
-	data := load(id, customFields)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if resp.Identity != nil {
-		names, listDiags := types.ListValueFrom(ctx, types.StringType, parsed.CustomFieldItems)
-		resp.Diagnostics.Append(listDiags...)
-		resp.Diagnostics.Append(resp.Identity.Set(ctx, &utils.ImportIdentityCustomFieldsModel{
-			ID:           types.StringValue(parsed.ID),
-			CustomFields: names,
-		})...)
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, data)...)
-}
-
 // attributeRequirement is what the server needs to accept an attribute.
 type attributeRequirement struct {
 	attribute  string

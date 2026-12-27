@@ -2,12 +2,12 @@
 page_title: "netbox_inventory_item_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types.
+  Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_inventory_item_template (Resource)
 
-Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types.
+Manages an inventory item template in NetBox. Inventory item templates define inventory items for device types. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 ## Example Usage
 

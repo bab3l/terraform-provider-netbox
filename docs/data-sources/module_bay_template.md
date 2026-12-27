@@ -65,6 +65,7 @@ output "module_bay_template_note" {
 - `device_type_id` (String) The ID of the device type this module bay template belongs to.
 - `display_name` (String) The display name of the module bay template.
 - `label` (String) Physical label of the module bay template.
+- `module_bay_types` (Set of Number) The IDs of the module bay types of the module bay template (NetBox 4.7 and later).
 - `module_type` (String) The model name of the module type this module bay template belongs to.
 - `module_type_id` (String) The ID of the module type this module bay template belongs to.
 - `name` (String) The name of the module bay template.

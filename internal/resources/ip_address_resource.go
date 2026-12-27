@@ -42,6 +42,9 @@ func NewIPAddressResource() resource.Resource {
 // IPAddressResource defines the resource implementation.
 type IPAddressResource struct {
 	client *netbox.APIClient
+	// create sends the request that creates the IP address. If nil, that is a POST to
+	// the collection of IP addresses; the resource that allocates IP addresses sets another.
+	create func(context.Context, netbox.WritableIPAddressRequest) (*netbox.IPAddress, *http.Response, error)
 }
 
 // IPAddressResourceModel describes the resource data model.
@@ -170,7 +173,13 @@ func (r *IPAddressResource) Create(ctx context.Context, req resource.CreateReque
 	})
 
 	// Create the IP address
-	ipAddress, httpResp, err := r.client.IpamAPI.IpamIpAddressesCreate(ctx).WritableIPAddressRequest(*ipRequest).Execute()
+	create := r.create
+	if create == nil {
+		create = func(ctx context.Context, request netbox.WritableIPAddressRequest) (*netbox.IPAddress, *http.Response, error) {
+			return r.client.IpamAPI.IpamIpAddressesCreate(ctx).WritableIPAddressRequest(request).Execute()
+		}
+	}
+	ipAddress, httpResp, err := create(ctx, *ipRequest)
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
 		resp.Diagnostics.AddError(

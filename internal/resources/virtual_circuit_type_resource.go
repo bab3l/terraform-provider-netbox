@@ -148,17 +148,9 @@ func (r *VirtualCircuitTypeResource) Delete(ctx context.Context, req resource.De
 
 // ImportState imports an existing virtual circuit type by ID or identity.
 func (r *VirtualCircuitTypeResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	importObject(ctx, req, resp, func(id int64, customFields types.Set) any {
-		circuitType := objectRequest("import", virtualCircuitTypeObject, http.StatusOK,
-			r.client.CircuitsAPI.CircuitsVirtualCircuitTypesRetrieve(ctx, id).Execute, nil, &resp.Diagnostics)
-		if circuitType == nil {
-			return nil
-		}
-		data := VirtualCircuitTypeResourceModel{CustomFields: customFields}
-		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, circuitType.HasTags(), circuitType.GetTags(), data.Tags)
-		r.mapToState(ctx, circuitType, &data, &resp.Diagnostics)
-		return &data
-	})
+	importObject(ctx, virtualCircuitTypeObject, func(ctx context.Context, id int64) (*netbox.VirtualCircuitType, *http.Response, error) {
+		return r.client.CircuitsAPI.CircuitsVirtualCircuitTypesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds a create or update request. stateCustomFields are null for

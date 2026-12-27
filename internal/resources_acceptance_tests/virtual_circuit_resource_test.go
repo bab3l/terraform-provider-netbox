@@ -408,7 +408,7 @@ resource "netbox_virtual_circuit_termination" "test" {
 			testutil.RunExternalDeletionTest(t, testutil.ExternalDeletionTestConfig{
 				ResourceName: resourceType,
 				Config:       func() string { return fmt.Sprintf(virtualCircuitBase+body, name) },
-				DeleteFunc:   testutil.DeleteObject(t, resourceType),
+				DeleteFunc:   testutil.DeleteObjectOfType(t, resourceType),
 				CheckDestroy: testutil.CheckVirtualCircuitsAndVLANTranslationDestroy,
 			})
 		})

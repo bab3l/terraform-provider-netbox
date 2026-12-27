@@ -1,8 +1,7 @@
 resource "netbox_service_template" "test" {
-  name        = "SSH"
-  protocol    = "tcp"
-  ports       = [22]
-  description = "Standard SSH service template"
+  name          = "SSH"
+  port_mappings = ["tcp/22"]
+  description   = "Standard SSH service template"
 
   # Partial custom fields management
   # Only specified custom fields are managed, others in NetBox preserved
@@ -29,6 +28,12 @@ resource "netbox_service_template" "test" {
     "standard",
     "ssh"
   ]
+}
+
+# Several protocols require NetBox 4.7 or later
+resource "netbox_service_template" "dns" {
+  name          = "DNS"
+  port_mappings = ["tcp/53", "udp/53"]
 }
 
 # Optional: seed owned custom fields during import

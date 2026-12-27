@@ -150,17 +150,9 @@ func (r *VLANTranslationPolicyResource) Delete(ctx context.Context, req resource
 
 // ImportState imports an existing VLAN translation policy by ID or identity.
 func (r *VLANTranslationPolicyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	importObject(ctx, req, resp, func(id int64, customFields types.Set) any {
-		policy := objectRequest("import", vlanTranslationPolicyObject, http.StatusOK,
-			r.client.IpamAPI.IpamVlanTranslationPoliciesRetrieve(ctx, id).Execute, nil, &resp.Diagnostics)
-		if policy == nil {
-			return nil
-		}
-		data := VLANTranslationPolicyResourceModel{CustomFields: customFields}
-		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, policy.HasTags(), policy.GetTags(), data.Tags)
-		r.mapToState(ctx, policy, &data, &resp.Diagnostics)
-		return &data
-	})
+	importObject(ctx, vlanTranslationPolicyObject, func(ctx context.Context, id int64) (*netbox.VLANTranslationPolicy, *http.Response, error) {
+		return r.client.IpamAPI.IpamVlanTranslationPoliciesRetrieve(ctx, id).Execute()
+	}, req, resp)
 }
 
 // buildRequest builds a create or update request. stateCustomFields are null for

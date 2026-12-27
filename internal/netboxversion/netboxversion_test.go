@@ -99,7 +99,12 @@ func TestCapabilityBoundaries(t *testing.T) {
 		{netboxversion.ContactGroups, "4.2.9", "4.3.0"},
 		{netboxversion.DecimalCustomFieldLimits, "4.3.7", "4.4.0"},
 		{netboxversion.PortMappings, "4.4.10", "4.5.0"},
+		{netboxversion.Owners, "4.4.10", "4.5.0"},
 		{netboxversion.V2Tokens, "4.4.10", "4.5.0"},
+		{netboxversion.RackGroups, "4.5.10", "4.6.0"},
+		{netboxversion.CableBundles, "4.5.10", "4.6.0"},
+		{netboxversion.VirtualMachineTypes, "4.5.10", "4.6.0"},
+		{netboxversion.ModuleBayTypes, "4.6.10", "4.7.0"},
 	} {
 		t.Run(tc.capability.String(), func(t *testing.T) {
 			if netboxversion.Supports(netboxversiontest.NewClient(t, tc.before, nil), tc.capability) {

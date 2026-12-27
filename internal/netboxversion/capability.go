@@ -80,9 +80,31 @@ var (
 	// one, although such a rule has nothing to run.
 	RequiredEventRuleAction = Capability{"event rules that always have an action object", Version{4, 5}}
 
+	// Owners: NetBox 4.5 added owners and owner groups, and an owner field on
+	// most objects.
+	Owners = Capability{"owners and owner groups", Version{4, 5}}
+
+	// ServicePortMappings: NetBox 4.7 replaced protocol and ports on services and
+	// service templates with port_mappings, which can hold several protocols.
+	ServicePortMappings = Capability{"services with several protocols", Version{4, 7}}
+
 	// V2Tokens: NetBox 4.5 added v2 API tokens (nbt_<key>.<secret>), sent with
 	// the Bearer scheme.
 	V2Tokens = Capability{"v2 API tokens", Version{4, 5}}
+
+	// RackGroups: NetBox 4.6 added rack groups, and group on racks.
+	RackGroups = Capability{"rack groups", Version{4, 6}}
+
+	// CableBundles: NetBox 4.6 added cable bundles, and bundle on cables.
+	CableBundles = Capability{"cable bundles", Version{4, 6}}
+
+	// VirtualMachineTypes: NetBox 4.6 added virtual machine types, and
+	// virtual_machine_type on virtual machines.
+	VirtualMachineTypes = Capability{"virtual machine types", Version{4, 6}}
+
+	// ModuleBayTypes: NetBox 4.7 added module bay types, and module_bay_types
+	// on module bays, module bay templates and module types.
+	ModuleBayTypes = Capability{"module bay types", Version{4, 7}}
 )
 
 // Supports reports whether the server behind client has the capability. It

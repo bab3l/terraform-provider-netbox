@@ -11,6 +11,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	lookup "github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
@@ -32,7 +33,10 @@ var (
 	_ resource.ResourceWithConfigure   = &ModuleTypeResource{}
 	_ resource.ResourceWithImportState = &ModuleTypeResource{}
 	_ resource.ResourceWithIdentity    = &ModuleTypeResource{}
+	_ resource.ResourceWithModifyPlan  = &ModuleTypeResource{}
 )
+
+var moduleTypeBayTypes = newLaterAttribute("module_bay_types", netboxversion.ModuleBayTypes)
 
 // NewModuleTypeResource returns a new resource implementing the module type resource.
 func NewModuleTypeResource() resource.Resource {
@@ -46,17 +50,18 @@ type ModuleTypeResource struct {
 
 // ModuleTypeResourceModel describes the resource data model.
 type ModuleTypeResourceModel struct {
-	ID           types.String  `tfsdk:"id"`
-	Manufacturer types.String  `tfsdk:"manufacturer"`
-	Model        types.String  `tfsdk:"model"`
-	PartNumber   types.String  `tfsdk:"part_number"`
-	Airflow      types.String  `tfsdk:"airflow"`
-	Weight       types.Float64 `tfsdk:"weight"`
-	WeightUnit   types.String  `tfsdk:"weight_unit"`
-	Description  types.String  `tfsdk:"description"`
-	Comments     types.String  `tfsdk:"comments"`
-	Tags         types.Set     `tfsdk:"tags"`
-	CustomFields types.Set     `tfsdk:"custom_fields"`
+	ID             types.String  `tfsdk:"id"`
+	Manufacturer   types.String  `tfsdk:"manufacturer"`
+	Model          types.String  `tfsdk:"model"`
+	PartNumber     types.String  `tfsdk:"part_number"`
+	ModuleBayTypes types.Set     `tfsdk:"module_bay_types"`
+	Airflow        types.String  `tfsdk:"airflow"`
+	Weight         types.Float64 `tfsdk:"weight"`
+	WeightUnit     types.String  `tfsdk:"weight_unit"`
+	Description    types.String  `tfsdk:"description"`
+	Comments       types.String  `tfsdk:"comments"`
+	Tags           types.Set     `tfsdk:"tags"`
+	CustomFields   types.Set     `tfsdk:"custom_fields"`
 }
 
 // Metadata returns the resource type name.
@@ -81,6 +86,7 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 				MarkdownDescription: "The model name/number of the module type.",
 				Required:            true,
 			},
+			"module_bay_types": moduleTypeBayTypes.idSet("IDs of the module bay types (`netbox_module_bay_type`) this module type fits in. A module bay that has module bay types too only accepts it when they have one in common."),
 			"part_number": schema.StringAttribute{
 				MarkdownDescription: "Discrete part number (optional).",
 				Optional:            true,
@@ -111,6 +117,11 @@ func (r *ModuleTypeResource) Schema(ctx context.Context, req resource.SchemaRequ
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
+}
+
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *ModuleTypeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	moduleTypeBayTypes.requireRelease(ctx, r.client, req, resp)
 }
 
 func (r *ModuleTypeResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
@@ -169,6 +180,8 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		apiReq.SetWeightUnit(weightUnit)
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, types.SetNull(types.Int64Type), &resp.Diagnostics)
+
 	// Apply common fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyComments(apiReq, data.Comments)
@@ -209,6 +222,7 @@ func (r *ModuleTypeResource) Create(ctx context.Context, req resource.CreateRequ
 		"id":    data.ID.ValueString(),
 		"model": data.Model.ValueString(),
 	})
+	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -247,7 +261,9 @@ func (r *ModuleTypeResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 
 	// Map response to model
+	prior := data.ModuleBayTypes
 	r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
+	moduleTypeBayTypes.recordRead(ctx, prior, data.ModuleBayTypes, resp.Private, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -315,6 +331,8 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 		apiReq.SetWeightUnit(empty)
 	}
 
+	setIDs(ctx, &apiReq.ModuleBayTypes, data.ModuleBayTypes, state.ModuleBayTypes, &resp.Diagnostics)
+
 	// Set common fields with merge-aware custom fields (description, comments, tags, custom_fields)
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyComments(apiReq, data.Comments)
@@ -349,6 +367,7 @@ func (r *ModuleTypeResource) Update(ctx context.Context, req resource.UpdateRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	moduleTypeBayTypes.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -431,6 +450,7 @@ func (r *ModuleTypeResource) ImportState(ctx context.Context, req resource.Impor
 		}
 
 		r.mapResponseToModel(ctx, response, &data, &resp.Diagnostics)
+		data.ModuleBayTypes = types.SetNull(types.Int64Type) // Read adds it, and records that Terraform didn't set it.
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, response.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -510,6 +530,8 @@ func (r *ModuleTypeResource) mapResponseToModel(ctx context.Context, moduleType 
 	} else {
 		data.Comments = types.StringNull()
 	}
+
+	data.ModuleBayTypes = idsFromAPI(moduleType.GetModuleBayTypes(), data.ModuleBayTypes)
 
 	// Populate tags - filter to only those managed in config
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, moduleType.HasTags(), moduleType.GetTags(), data.Tags)

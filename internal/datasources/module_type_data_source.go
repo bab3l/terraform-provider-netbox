@@ -39,6 +39,7 @@ type ModuleTypeDataSourceModel struct {
 	Airflow        types.String  `tfsdk:"airflow"`
 	Weight         types.Float64 `tfsdk:"weight"`
 	WeightUnit     types.String  `tfsdk:"weight_unit"`
+	ModuleBayTypes types.Set     `tfsdk:"module_bay_types"`
 	Description    types.String  `tfsdk:"description"`
 	Comments       types.String  `tfsdk:"comments"`
 	CustomFields   types.Set     `tfsdk:"custom_fields"`
@@ -92,6 +93,11 @@ func (d *ModuleTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 			"weight_unit": schema.StringAttribute{
 				MarkdownDescription: "Unit for weight measurement.",
 				Computed:            true,
+			},
+			"module_bay_types": schema.SetAttribute{
+				MarkdownDescription: "The IDs of the module bay types of the module type (NetBox 4.7 and later).",
+				Computed:            true,
+				ElementType:         types.Int64Type,
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "A description of the module type.",
@@ -247,6 +253,8 @@ func (d *ModuleTypeDataSource) mapResponseToModel(moduleType *netbox.ModuleType,
 	} else {
 		data.WeightUnit = types.StringNull()
 	}
+
+	data.ModuleBayTypes = moduleBayTypeIDs(moduleType.GetModuleBayTypes())
 
 	// Map description
 	if desc, ok := moduleType.GetDescriptionOk(); ok && desc != nil && *desc != "" {

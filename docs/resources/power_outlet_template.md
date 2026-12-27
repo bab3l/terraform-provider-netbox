@@ -2,12 +2,12 @@
 page_title: "netbox_power_outlet_template Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages a power outlet template in NetBox. Power outlet templates define the default power outlets that will be created on new devices of a specific device type or modules of a module type.
+  Manages a power outlet template in NetBox. Power outlet templates define the default power outlets that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a netbox_device or netbox_module in the same configuration needs depends_on to wait for it.
 ---
 
 # netbox_power_outlet_template (Resource)
 
-Manages a power outlet template in NetBox. Power outlet templates define the default power outlets that will be created on new devices of a specific device type or modules of a module type.
+Manages a power outlet template in NetBox. Power outlet templates define the default power outlets that will be created on new devices of a specific device type or modules of a module type. NetBox copies the template only when it creates a device or module, so a `netbox_device` or `netbox_module` in the same configuration needs `depends_on` to wait for it.
 
 
 

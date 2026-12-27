@@ -13,6 +13,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
+// testTagLine gives an object the tag of the test's configuration.
+const testTagLine = "  tags = [netbox_tag.test.slug]\n"
+
 // The API of VLAN translation policies has comments since NetBox 4.5, and the
 // API of policies and rules has tags and custom fields since NetBox 4.7.1
 // (netbox-community/netbox#23125).
@@ -57,7 +60,7 @@ resource "netbox_vlan_translation_policy" "test" {
 		checks = append(checks, resource.TestCheckResourceAttr(address, "comments", "Handover"))
 	}
 	if vlanTranslationHasTags(t) {
-		full += "  tags = [netbox_tag.test.slug]\n"
+		full += testTagLine
 		checks = append(checks, resource.TestCheckTypeSetElemAttr(address, "tags.*", name))
 	}
 
@@ -115,7 +118,7 @@ resource "netbox_vlan_translation_rule" "test" {
 		resource.TestCheckResourceAttr(address, "description", "Voice"),
 	}
 	if vlanTranslationHasTags(t) {
-		full += "  tags = [netbox_tag.test.slug]\n"
+		full += testTagLine
 		checks = append(checks, resource.TestCheckTypeSetElemAttr(address, "tags.*", name))
 	}
 
@@ -159,7 +162,7 @@ resource "netbox_vlan_translation_rule" "test" {
 }
 `, name)
 				},
-				DeleteFunc:   testutil.DeleteObject(t, resourceType),
+				DeleteFunc:   testutil.DeleteObjectOfType(t, resourceType),
 				CheckDestroy: testutil.CheckVirtualCircuitsAndVLANTranslationDestroy,
 			})
 		})
