@@ -89,6 +89,7 @@ import {
 - `group` (String) ID or slug of the site group.
 - `latitude` (Number) GPS latitude coordinate in decimal format (xx.yyyyyy).
 - `longitude` (Number) GPS longitude coordinate in decimal format (xx.yyyyyy).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `physical_address` (String) Physical address of the site.
 - `region` (String) ID or slug of the region where this site is located.
 - `shipping_address` (String) Shipping address for the site (if different from physical address).

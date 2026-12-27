@@ -53,6 +53,7 @@ type VirtualMachineTypeResourceModel struct {
 	Comments        types.String  `tfsdk:"comments"`
 	Tags            types.Set     `tfsdk:"tags"`
 	CustomFields    types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -83,6 +84,7 @@ func (r *VirtualMachineTypeResource) Schema(_ context.Context, _ resource.Schema
 	}
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("virtual machine type"))
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -124,6 +126,10 @@ func (r *VirtualMachineTypeResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 	tflog.Debug(ctx, "Creating virtual machine type", map[string]interface{}{"name": data.Name.ValueString()})
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachineTypesCreate(ctx).VirtualMachineTypeRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -135,6 +141,7 @@ func (r *VirtualMachineTypeResource) Create(ctx context.Context, req resource.Cr
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -164,6 +171,7 @@ func (r *VirtualMachineTypeResource) Read(ctx context.Context, req resource.Read
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, object.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -185,6 +193,10 @@ func (r *VirtualMachineTypeResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 	tflog.Debug(ctx, "Updating virtual machine type", map[string]interface{}{"id": id, "name": plan.Name.ValueString()})
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachineTypesUpdate(ctx, id).VirtualMachineTypeRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -196,6 +208,7 @@ func (r *VirtualMachineTypeResource) Update(ctx context.Context, req resource.Up
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

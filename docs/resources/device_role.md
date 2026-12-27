@@ -80,6 +80,7 @@ import {
 - `config_template` (String) ID or name of the config template assigned to this device role.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the device role.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `vm_role` (Boolean) Whether virtual machines may be assigned to this role. Set to true to allow VMs to use this role, false otherwise. Defaults to true.
 

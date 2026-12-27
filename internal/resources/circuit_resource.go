@@ -44,7 +44,7 @@ func NewCircuitResource() resource.Resource {
 
 // CircuitResource defines the circuit resource implementation.
 type CircuitResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CircuitResourceModel describes the circuit resource data model.
@@ -63,6 +63,7 @@ type CircuitResourceModel struct {
 	Comments        types.String `tfsdk:"comments"`
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -146,6 +147,7 @@ func (r *CircuitResource) Schema(ctx context.Context, req resource.SchemaRequest
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -189,6 +191,10 @@ func (r *CircuitResource) Create(ctx context.Context, req resource.CreateRequest
 		"type":     data.Type.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &createReq.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Create the circuit
 	circuit, httpResp, err := r.client.CircuitsAPI.CircuitsCircuitsCreate(ctx).WritableCircuitRequest(*createReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -210,6 +216,7 @@ func (r *CircuitResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, circuit.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -264,6 +271,7 @@ func (r *CircuitResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, circuit.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -296,6 +304,10 @@ func (r *CircuitResource) Update(ctx context.Context, req resource.UpdateRequest
 		"cid": data.Cid.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &updateReq.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Update the circuit
 	circuit, httpResp, err := r.client.CircuitsAPI.CircuitsCircuitsUpdate(ctx, id).WritableCircuitRequest(*updateReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -317,6 +329,7 @@ func (r *CircuitResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, circuit.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

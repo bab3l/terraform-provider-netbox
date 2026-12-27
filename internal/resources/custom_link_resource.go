@@ -30,7 +30,7 @@ func NewCustomLinkResource() resource.Resource {
 
 // CustomLinkResource defines the resource implementation.
 type CustomLinkResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CustomLinkResourceModel describes the resource data model.
@@ -45,6 +45,7 @@ type CustomLinkResourceModel struct {
 	GroupName   types.String `tfsdk:"group_name"`
 	ButtonClass types.String `tfsdk:"button_class"`
 	NewWindow   types.Bool   `tfsdk:"new_window"`
+	OwnerModel
 }
 
 func (r *CustomLinkResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -92,6 +93,7 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 					int64validator.Between(0, 32767),
 				},
 			},
+			"owner": ownerAttribute(),
 			"group_name": schema.StringAttribute{
 				MarkdownDescription: "Links with the same group name will appear as a dropdown menu.",
 				Optional:            true,
@@ -178,6 +180,10 @@ func (r *CustomLinkResource) Create(ctx context.Context, req resource.CreateRequ
 		request.SetNewWindow(data.NewWindow.ValueBool())
 	}
 
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomLinksCreate(ctx).
 		CustomLinkRequest(*request).Execute()
 
@@ -196,6 +202,7 @@ func (r *CustomLinkResource) Create(ctx context.Context, req resource.CreateRequ
 		"name": data.Name.ValueString(),
 	})
 
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -229,13 +236,15 @@ func (r *CustomLinkResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 
 	r.mapToState(ctx, result, &data)
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CustomLinkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data CustomLinkResourceModel
+	var data, state CustomLinkResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -301,6 +310,10 @@ func (r *CustomLinkResource) Update(ctx context.Context, req resource.UpdateRequ
 		request.SetNewWindow(false)
 	}
 
+	data.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomLinksUpdate(ctx, id).
 		CustomLinkRequest(*request).Execute()
 
@@ -314,6 +327,7 @@ func (r *CustomLinkResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	r.mapToState(ctx, result, &data)
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

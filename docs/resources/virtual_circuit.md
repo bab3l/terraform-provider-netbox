@@ -94,6 +94,7 @@ import {
 - `comments` (String) Additional comments or notes about the virtual circuit. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the virtual circuit.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `provider_account` (String) ID or account number of the provider account. It must belong to the provider of the provider network.
 - `status` (String) Operational status of the virtual circuit. Valid values: `planned`, `provisioning`, `active`, `offline`, `deprovisioning`, `decommissioned`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

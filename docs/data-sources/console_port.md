@@ -67,6 +67,8 @@ output "console_port_management_vlan" {
 - `display_name` (String) The display name of the console port.
 - `label` (String) Physical label of the console port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `speed` (Number) Console port speed in bps.
 - `type` (String) Console port type.
 

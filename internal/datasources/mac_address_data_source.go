@@ -52,6 +52,7 @@ type MACAddressDataSourceModel struct {
 	Comments           types.String `tfsdk:"comments"`
 	Tags               types.List   `tfsdk:"tags"`
 	CustomFields       types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -106,6 +107,7 @@ func (d *MACAddressDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -154,6 +156,7 @@ func (d *MACAddressDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	data.Comments = utils.StringFromAPI(mac.HasComments(), mac.GetComments, data.Comments)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, mac.HasTags(), mac.GetTags(), &resp.Diagnostics)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, mac.HasCustomFields(), mac.GetCustomFields(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(mac.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

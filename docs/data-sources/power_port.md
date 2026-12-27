@@ -82,6 +82,8 @@ output "power_port_monitored" {
 - `label` (String) Physical label of the power port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
 - `maximum_draw` (Number) Maximum power draw in watts.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `type` (String) Power port type.
 
 <a id="nestedatt--custom_fields"></a>

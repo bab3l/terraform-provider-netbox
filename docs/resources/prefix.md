@@ -94,6 +94,7 @@ import {
 - `description` (String) Description of the prefix.
 - `is_pool` (Boolean) If true, all IP addresses within this prefix are considered usable. Defaults to false.
 - `mark_utilized` (Boolean) If true, treat the prefix as fully utilized. Defaults to false.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `role` (String) The name or ID of the role for this prefix.
 - `scope_id` (Number) The ID of the region, site group, site or location this prefix is scoped to. Must be used together with `scope_type`. Requires NetBox 4.2 or later.
 - `scope_type` (String) The type of object this prefix is scoped to: `dcim.region`, `dcim.sitegroup`, `dcim.site` or `dcim.location`. Must be used together with `scope_id`. Requires NetBox 4.2 or later.

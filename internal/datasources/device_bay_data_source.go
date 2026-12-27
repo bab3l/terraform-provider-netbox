@@ -43,6 +43,7 @@ type DeviceBayDataSourceModel struct {
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
 	DisplayName     types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -87,6 +88,7 @@ func (d *DeviceBayDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the device bay."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -192,6 +194,7 @@ func (d *DeviceBayDataSource) Read(ctx context.Context, req datasource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(db.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

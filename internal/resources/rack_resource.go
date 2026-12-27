@@ -42,7 +42,7 @@ func NewRackResource() resource.Resource {
 
 // RackResource defines the resource implementation.
 type RackResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 var (
@@ -85,6 +85,7 @@ type RackResourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *RackResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -208,6 +209,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -217,6 +219,7 @@ var _ resource.ResourceWithModifyPlan = &RackResource{}
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *RackResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	rackGroup.requireRelease(ctx, r.client, req, resp)
 }
 
@@ -435,6 +438,10 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
+	data.setOwner(ctx, r.client, &rackRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Create the rack via API
 	rack, httpResp, err := r.client.DcimAPI.DcimRacksCreate(ctx).WritableRackRequest(*rackRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -474,6 +481,7 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 	for _, attribute := range rackManaged {
 		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	}
+	data.ownerApplied(ctx, rack.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -530,6 +538,7 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, rack.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -771,6 +780,10 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
+	data.setOwner(ctx, r.client, &rackRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Update the rack via API
 	rack, httpResp, err := r.client.DcimAPI.DcimRacksUpdate(ctx, rackID).WritableRackRequest(*rackRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -798,6 +811,7 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	for _, attribute := range rackManaged {
 		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	}
+	data.ownerApplied(ctx, rack.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

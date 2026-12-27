@@ -79,6 +79,7 @@ import {
 - `group` (String, Deprecated) ID or slug of the contact group this contact belongs to. Null if it belongs to more than one. Setting it removes the contact from any other group. Mutually exclusive with `groups`.
 - `groups` (Set of String) IDs or slugs of the contact groups this contact belongs to. More than one group requires NetBox 4.3 or later. Mutually exclusive with `group`.
 - `link` (String) URL link associated with the contact (e.g., a personal website or profile page).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `phone` (String) Phone number of the contact.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `title` (String) Job title or role of the contact.

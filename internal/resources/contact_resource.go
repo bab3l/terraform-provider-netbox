@@ -30,7 +30,7 @@ func NewContactResource() resource.Resource {
 
 // ContactResource defines the contact resource implementation.
 type ContactResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ContactResourceModel describes the contact resource data model.
@@ -47,6 +47,7 @@ type ContactResourceModel struct {
 	Description types.String `tfsdk:"description"`
 	Comments    types.String `tfsdk:"comments"`
 	Tags        types.Set    `tfsdk:"tags"`
+	OwnerModel
 }
 
 func (r *ContactResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -76,7 +77,8 @@ func (r *ContactResource) Schema(ctx context.Context, req resource.SchemaRequest
 				Computed:            true,
 			},
 
-			"tags": nbschema.TagsSlugAttribute(),
+			"tags":  nbschema.TagsSlugAttribute(),
+			"owner": ownerAttribute(),
 			"title": schema.StringAttribute{
 				MarkdownDescription: "Job title or role of the contact.",
 				Optional:            true,
@@ -197,6 +199,7 @@ func (r *ContactResource) Create(ctx context.Context, req resource.CreateRequest
 
 	// Handle tags
 	utils.ApplyTagsFromSlugs(ctx, r.client, contactRequest, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &contactRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -223,6 +226,7 @@ func (r *ContactResource) Create(ctx context.Context, req resource.CreateRequest
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, contact.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -255,6 +259,7 @@ func (r *ContactResource) Read(ctx context.Context, req resource.ReadRequest, re
 	r.mapContactToState(contact, &data)
 	// Apply filter-to-owned pattern for tags
 	data.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, contact.HasTags(), contact.GetTags(), stateTags)
+	data.ownerRead(ctx, contact.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -323,6 +328,7 @@ func (r *ContactResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Handle tags (tags use replace-all semantics)
 	utils.ApplyTagsFromSlugs(ctx, r.client, contactRequest, plan.Tags, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &contactRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -347,6 +353,7 @@ func (r *ContactResource) Update(ctx context.Context, req resource.UpdateRequest
 		"id":   plan.ID.ValueString(),
 		"name": plan.Name.ValueString(),
 	})
+	plan.ownerApplied(ctx, contact.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

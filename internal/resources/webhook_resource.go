@@ -34,7 +34,7 @@ func NewWebhookResource() resource.Resource {
 
 // WebhookResource defines the webhook resource implementation.
 type WebhookResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // WebhookResourceModel describes the webhook resource data model.
@@ -52,6 +52,7 @@ type WebhookResourceModel struct {
 	CAFilePath        types.String `tfsdk:"ca_file_path"`
 	Tags              types.Set    `tfsdk:"tags"`
 	CustomFields      types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *WebhookResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -66,6 +67,7 @@ func (r *WebhookResource) Schema(ctx context.Context, req resource.SchemaRequest
 			"name":          nbschema.NameAttribute("webhook", 150),
 			"description":   nbschema.DescriptionAttribute("webhook"),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 			"payload_url": schema.StringAttribute{
 				MarkdownDescription: "The URL that will be called when the webhook is triggered. Jinja2 template processing is supported.",
@@ -205,6 +207,10 @@ func (r *WebhookResource) Create(ctx context.Context, req resource.CreateRequest
 	utils.ApplyTagsFromSlugs(ctx, r.client, webhookRequest, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, webhookRequest, data.CustomFields, &resp.Diagnostics)
 
+	data.setOwner(ctx, r.client, &webhookRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	webhook, httpResp, err := r.client.ExtrasAPI.ExtrasWebhooksCreate(ctx).WebhookRequest(*webhookRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -235,6 +241,7 @@ func (r *WebhookResource) Create(ctx context.Context, req resource.CreateRequest
 		"name": data.Name.ValueString(),
 	})
 
+	data.ownerApplied(ctx, webhook.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -274,6 +281,7 @@ func (r *WebhookResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
+	data.ownerRead(ctx, webhook.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -355,6 +363,7 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 	// Handle tags and custom fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, webhookRequest, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, webhookRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &webhookRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -384,6 +393,7 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		"name": data.Name.ValueString(),
 	})
 
+	data.ownerApplied(ctx, webhook.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

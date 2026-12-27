@@ -41,7 +41,7 @@ func NewWirelessLinkResource() resource.Resource {
 
 // WirelessLinkResource defines the resource implementation.
 type WirelessLinkResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // WirelessLinkResourceModel describes the resource data model.
@@ -61,6 +61,7 @@ type WirelessLinkResourceModel struct {
 	Comments     types.String  `tfsdk:"comments"`
 	Tags         types.Set     `tfsdk:"tags"`
 	CustomFields types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -149,6 +150,7 @@ func (r *WirelessLinkResource) Schema(ctx context.Context, req resource.SchemaRe
 	// Add common metadata attributes (tags, custom_fields)
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonMetadataAttributes())
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -283,6 +285,7 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 	utils.ApplyComments(request, data.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, request, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, request, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -318,6 +321,7 @@ func (r *WirelessLinkResource) Create(ctx context.Context, req resource.CreateRe
 	tflog.Debug(ctx, "Created wireless link", map[string]interface{}{
 		"id": data.ID.ValueString(),
 	})
+	data.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -370,6 +374,7 @@ func (r *WirelessLinkResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, result.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -500,6 +505,7 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	utils.ApplyComments(request, plan.Comments)
 	utils.ApplyTagsFromSlugs(ctx, r.client, request, plan.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFieldsWithMerge(ctx, request, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -532,6 +538,7 @@ func (r *WirelessLinkResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, result.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

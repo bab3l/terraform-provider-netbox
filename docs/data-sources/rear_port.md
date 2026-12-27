@@ -81,6 +81,8 @@ output "rear_port_managed" {
 - `display_name` (String) The display name of the rear port.
 - `label` (String) Physical label of the rear port.
 - `mark_connected` (Boolean) Whether the port is marked as connected.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `positions` (Number) Number of front ports that may be mapped to this rear port.
 - `type` (String) The type of rear port.
 

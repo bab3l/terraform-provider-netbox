@@ -40,6 +40,7 @@ type WebhookDataSourceModel struct {
 	CAFilePath        types.String `tfsdk:"ca_file_path"`
 	Tags              types.List   `tfsdk:"tags"`
 	CustomFields      types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *WebhookDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -69,6 +70,7 @@ func (d *WebhookDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *WebhookDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -139,6 +141,7 @@ func (d *WebhookDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	// Map API response to state
 	d.mapWebhookToState(ctx, webhook, &data, &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(webhook.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

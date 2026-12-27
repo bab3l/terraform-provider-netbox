@@ -41,6 +41,7 @@ import {
 
 - `description` (String) Description of the platform.
 - `manufacturer` (String) Reference to the manufacturer (ID or slug).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 
 ### Read-Only
 

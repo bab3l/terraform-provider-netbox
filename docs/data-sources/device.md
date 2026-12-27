@@ -86,6 +86,8 @@ output "device_warranty_expiry" {
 - `latitude` (Number) GPS latitude coordinate in decimal format.
 - `location` (String) The location within the site. Returns the location slug.
 - `longitude` (Number) GPS longitude coordinate in decimal format.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `platform` (String) The platform running on this device. Returns the platform slug.
 - `position` (Number) Position in the rack (in rack units from the bottom).
 - `rack` (String) The rack where this device is mounted. Returns the rack name.

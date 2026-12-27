@@ -43,7 +43,7 @@ func NewPowerFeedResource() resource.Resource {
 
 // PowerFeedResource defines the resource implementation.
 type PowerFeedResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // PowerFeedResourceModel describes the resource data model.
@@ -65,6 +65,7 @@ type PowerFeedResourceModel struct {
 	Comments       types.String `tfsdk:"comments"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -148,6 +149,7 @@ func (r *PowerFeedResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -269,6 +271,7 @@ func (r *PowerFeedResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -313,6 +316,7 @@ func (r *PowerFeedResource) Create(ctx context.Context, req resource.CreateReque
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -371,6 +375,7 @@ func (r *PowerFeedResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -532,6 +537,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -570,6 +576,7 @@ func (r *PowerFeedResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
+	plan.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

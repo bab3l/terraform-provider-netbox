@@ -92,6 +92,8 @@ output "link_is_active" {
 - `distance_unit` (String) Unit for distance.
 - `interface_a` (String) ID of the first interface (A-side) of the wireless link.
 - `interface_b` (String) ID of the second interface (B-side) of the wireless link.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `ssid` (String) The SSID (network name) for the wireless link.
 - `status` (String) Connection status of the wireless link.
 - `tags` (Set of String) Tags associated with this wireless link.

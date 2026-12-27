@@ -42,6 +42,7 @@ type RouteTargetDataSourceModel struct {
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -92,6 +93,7 @@ func (d *RouteTargetDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -193,6 +195,7 @@ func (d *RouteTargetDataSource) Read(ctx context.Context, req datasource.ReadReq
 		"name": data.Name.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(rt.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

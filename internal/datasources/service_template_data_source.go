@@ -43,6 +43,7 @@ type ServiceTemplateDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -99,6 +100,7 @@ func (d *ServiceTemplateDataSource) Schema(ctx context.Context, req datasource.S
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -188,6 +190,7 @@ func (d *ServiceTemplateDataSource) Read(ctx context.Context, req datasource.Rea
 
 	// Map response to state
 	d.mapResponseToState(ctx, serviceTemplate, &data, &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(serviceTemplate.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

@@ -48,6 +48,8 @@ output "virtual_circuit_type_id" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the virtual circuit type.
 - `display_name` (String) The display name of the virtual circuit type.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The slugs of the tags assigned to this virtual circuit type.
 
 <a id="nestedatt--custom_fields"></a>

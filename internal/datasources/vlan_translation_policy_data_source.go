@@ -41,6 +41,7 @@ type VLANTranslationPolicyDataSourceModel struct {
 	DisplayName  types.String                     `tfsdk:"display_name"`
 	Tags         types.List                       `tfsdk:"tags"`
 	CustomFields types.Set                        `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // vlanTranslationPolicyRuleModel describes a rule in the data source's rules.
@@ -89,6 +90,7 @@ func (d *VLANTranslationPolicyDataSource) Schema(_ context.Context, _ datasource
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Read refreshes the Terraform state with the latest data.
@@ -119,6 +121,7 @@ func (d *VLANTranslationPolicyDataSource) Read(ctx context.Context, req datasour
 	data.DisplayName = types.StringValue(policy.GetDisplay())
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, policy.HasTags(), policy.GetTags(), &resp.Diagnostics)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, policy.HasCustomFields(), policy.GetCustomFields(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(policy.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

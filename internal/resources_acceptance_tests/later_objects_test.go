@@ -173,7 +173,7 @@ func TestAccLaterObjects_full(t *testing.T) {
 					{
 						Config:           config(name+"-2", 1),
 						ConfigPlanChecks: expectAction(address, plancheck.ResourceActionUpdate),
-						// The provider has no attribute for the owner, and must keep it.
+						// It isn't in the configuration, so the update must keep it.
 						PreConfig: patchAPI(t, &path, map[string]any{"owner": owner}),
 						Check: resource.ComposeTestCheckFunc(check(name+"-2", 1), func(*terraform.State) error {
 							_, got, err := netboxAPI("GET", path, nil)

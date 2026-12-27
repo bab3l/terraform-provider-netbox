@@ -88,6 +88,8 @@ output "tunnel_is_encrypted" {
 - `group_id` (String) ID of the tunnel group.
 - `ipsec_profile` (String) Name of the IPSec profile.
 - `ipsec_profile_id` (String) ID of the IPSec profile.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `status` (String) Operational status of the tunnel (`planned`, `active`, `disabled`).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant.

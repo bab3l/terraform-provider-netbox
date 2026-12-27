@@ -13,6 +13,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion/netboxversiontest"
 	"github.com/bab3l/terraform-provider-netbox/internal/provider"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
+	"github.com/bab3l/terraform-provider-netbox/internal/testutil"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
@@ -204,9 +205,10 @@ func TestCustomFieldLimitsByNetBoxVersion(t *testing.T) {
 			plan := customFieldPlan(t, tc.minimum, tc.maximum)
 
 			planResp := &fwresource.ModifyPlanResponse{Plan: plan}
-			r.(fwresource.ResourceWithModifyPlan).ModifyPlan(ctx, fwresource.ModifyPlanRequest{Plan: plan}, planResp)
+			r.(fwresource.ResourceWithModifyPlan).ModifyPlan(ctx, fwresource.ModifyPlanRequest{Config: tfsdk.Config(plan), Plan: plan}, planResp)
 			updateResp := &fwresource.UpdateResponse{State: tfsdk.State(plan)}
-			r.Update(ctx, fwresource.UpdateRequest{Plan: plan}, updateResp)
+			testutil.InitPrivate(&updateResp.Private)
+			r.Update(ctx, fwresource.UpdateRequest{Config: tfsdk.Config(plan), Plan: plan, State: tfsdk.State(plan)}, updateResp)
 
 			if len(tc.wantErrors) > 0 {
 				if sent != nil {

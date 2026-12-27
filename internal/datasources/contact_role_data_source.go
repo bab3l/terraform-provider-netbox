@@ -31,6 +31,7 @@ type ContactRoleDataSourceModel struct {
 	Description  types.String             `tfsdk:"description"`
 	DisplayName  types.String             `tfsdk:"display_name"`
 	CustomFields []utils.CustomFieldModel `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *ContactRoleDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -50,6 +51,7 @@ func (d *ContactRoleDataSource) Schema(ctx context.Context, req datasource.Schem
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *ContactRoleDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -168,5 +170,6 @@ func (d *ContactRoleDataSource) Read(ctx context.Context, req datasource.ReadReq
 		data.CustomFields = nil
 	}
 
+	data.OwnerModel = ownerFromAPI(contactRole.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

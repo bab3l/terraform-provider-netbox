@@ -94,6 +94,8 @@ output "interface_is_management" {
 - `mac_address` (String) The address of the interface's primary MAC address.
 - `mode` (String) The 802.1Q mode of the interface (`access`, `tagged`, `tagged-all`, `q-in-q`).
 - `mtu` (Number) The Maximum Transmission Unit (MTU) size for the interface.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent` (String) The parent interface (for sub-interfaces).
 - `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
 - `tagged_vlans` (List of String) Tagged VLANs assigned to this interface.

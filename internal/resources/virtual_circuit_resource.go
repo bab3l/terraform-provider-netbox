@@ -53,6 +53,7 @@ type VirtualCircuitResourceModel struct {
 	Comments        types.String `tfsdk:"comments"`
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -77,6 +78,7 @@ func (r *VirtualCircuitResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"status":           nbschema.StatusAttribute("Operational status of the virtual circuit. Valid values: " + choices.ExtensibleList(netbox.AllowedVirtualCircuitStatusValueEnumValues) + ". Defaults to `active`."),
 			"tenant":           nbschema.ReferenceAttribute("tenant", "ID, name or slug of the tenant that the virtual circuit belongs to."),
 			"tags":             nbschema.TagsSlugAttribute(),
+			"owner":            ownerAttribute(),
 			"custom_fields":    nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -87,6 +89,7 @@ func (r *VirtualCircuitResource) Schema(_ context.Context, _ resource.SchemaRequ
 func (r *VirtualCircuitResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	requireInPlan(ctx, r.client, req, &resp.Diagnostics,
 		attributeRequirement{"cid", netboxversion.VirtualCircuits},
+		attributeRequirement{"owner", netboxversion.Owners},
 	)
 }
 
@@ -101,6 +104,10 @@ func (r *VirtualCircuitResource) Create(ctx context.Context, req resource.Create
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.setOwner(ctx, r.client, &circuitRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	circuit := objectRequest("create", virtualCircuitObject, http.StatusCreated,
 		r.client.CircuitsAPI.CircuitsVirtualCircuitsCreate(ctx).WritableVirtualCircuitRequest(*circuitRequest).Execute, nil, &resp.Diagnostics)
 	if circuit == nil {
@@ -108,6 +115,7 @@ func (r *VirtualCircuitResource) Create(ctx context.Context, req resource.Create
 	}
 	r.mapToState(ctx, circuit, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, circuit.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -126,6 +134,7 @@ func (r *VirtualCircuitResource) Read(ctx context.Context, req resource.ReadRequ
 	}
 	r.mapToState(ctx, circuit, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, circuit.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -142,6 +151,10 @@ func (r *VirtualCircuitResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.setOwner(ctx, r.client, &circuitRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	circuit := objectRequest("update", virtualCircuitObject, http.StatusOK,
 		r.client.CircuitsAPI.CircuitsVirtualCircuitsUpdate(ctx, id).WritableVirtualCircuitRequest(*circuitRequest).Execute, nil, &resp.Diagnostics)
 	if circuit == nil {
@@ -149,6 +162,7 @@ func (r *VirtualCircuitResource) Update(ctx context.Context, req resource.Update
 	}
 	r.mapToState(ctx, circuit, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, circuit.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

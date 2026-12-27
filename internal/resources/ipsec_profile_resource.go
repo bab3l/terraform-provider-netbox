@@ -39,7 +39,7 @@ func NewIPSecProfileResource() resource.Resource {
 
 // IPSecProfileResource defines the resource implementation.
 type IPSecProfileResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // IPSecProfileResourceModel describes the resource data model.
@@ -53,6 +53,7 @@ type IPSecProfileResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -100,6 +101,7 @@ func (r *IPSecProfileResource) Schema(ctx context.Context, req resource.SchemaRe
 
 	// Add tags and custom_fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -150,6 +152,7 @@ func (r *IPSecProfileResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Set optional fields
 	r.setOptionalFields(ctx, ipsecRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &ipsecRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -183,6 +186,7 @@ func (r *IPSecProfileResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
+	data.ownerApplied(ctx, ipsec.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -273,6 +277,7 @@ func (r *IPSecProfileResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
+	data.ownerRead(ctx, ipsec.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -314,6 +319,7 @@ func (r *IPSecProfileResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Set optional fields with state for merge-aware custom fields
 	r.setOptionalFields(ctx, ipsecRequest, &plan, &state, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &ipsecRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -358,6 +364,7 @@ func (r *IPSecProfileResource) Update(ctx context.Context, req resource.UpdateRe
 		"name": plan.Name.ValueString(),
 	})
 
+	plan.ownerApplied(ctx, ipsec.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }

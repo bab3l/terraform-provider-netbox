@@ -41,7 +41,7 @@ func NewSiteResource() resource.Resource {
 
 // SiteResource defines the resource implementation.
 type SiteResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // SiteResourceModel describes the resource data model.
@@ -66,6 +66,7 @@ type SiteResourceModel struct {
 	Comments        types.String  `tfsdk:"comments"`
 	Tags            types.Set     `tfsdk:"tags"`
 	CustomFields    types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *SiteResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -138,6 +139,7 @@ func (r *SiteResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -235,6 +237,7 @@ func (r *SiteResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	// Apply custom fields
 	utils.ApplyCustomFields(ctx, &siteRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &siteRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -288,6 +291,7 @@ func (r *SiteResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
+	data.ownerApplied(ctx, site.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -333,6 +337,7 @@ func (r *SiteResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
+	data.ownerRead(ctx, site.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -442,6 +447,7 @@ func (r *SiteResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	// Apply custom fields with merge logic (preserves unmanaged fields from state)
 	utils.ApplyCustomFieldsWithMerge(ctx, &siteRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &siteRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -469,6 +475,7 @@ func (r *SiteResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
+	plan.ownerApplied(ctx, site.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

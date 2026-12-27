@@ -38,7 +38,7 @@ func NewVLANResource() resource.Resource {
 
 // VLANResource defines the resource implementation.
 type VLANResource struct {
-	client *netbox.APIClient
+	ownedResource
 	// create sends the request that creates the VLAN. If nil, that is a POST to
 	// the collection of VLANs; the resource that allocates VLANs sets another.
 	create func(context.Context, netbox.WritableVLANRequest) (*netbox.VLAN, *http.Response, error)
@@ -58,6 +58,7 @@ type VLANResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *VLANResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -98,6 +99,7 @@ func (r *VLANResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -147,6 +149,7 @@ func (r *VLANResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	// Set optional fields (pass nil state since this is Create)
 	r.setOptionalFields(ctx, &vlanRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &vlanRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -188,6 +191,7 @@ func (r *VLANResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, vlan.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -254,6 +258,7 @@ func (r *VLANResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, vlan.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -297,6 +302,7 @@ func (r *VLANResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	// Set optional fields (pass state for merge-aware custom fields)
 	r.setOptionalFields(ctx, &vlanRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &vlanRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -335,6 +341,7 @@ func (r *VLANResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, vlan.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

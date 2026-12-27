@@ -18,6 +18,7 @@ var _ resource.ResourceWithModifyPlan = &DeviceResource{}
 // location the framework's default is right: keep the current value, or make it
 // unknown when the device changes, because the same apply may move the rack too.
 func (r *DeviceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	if req.Plan.Raw.IsNull() {
 		return
 	}

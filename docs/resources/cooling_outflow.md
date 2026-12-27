@@ -101,6 +101,7 @@ import {
 - `diameter` (Number) Inner diameter of the connection, with at most two decimals. Requires `diameter_unit`.
 - `diameter_unit` (String) Unit of `diameter`. Valid values: `mm`, `cm`, `in`. Requires `diameter`.
 - `label` (String) Physical label of the cooling outflow.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `type` (String) Type of connector. Valid values: `uqd`, `uqdb`, `qdc`, `camlock`, `npt`, `bsp`, `proprietary`.
 

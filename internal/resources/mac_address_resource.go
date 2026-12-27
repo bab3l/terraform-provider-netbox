@@ -43,7 +43,7 @@ func NewMACAddressResource() resource.Resource {
 
 // MACAddressResource defines the resource implementation.
 type MACAddressResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // MACAddressResourceModel describes the resource data model.
@@ -56,6 +56,7 @@ type MACAddressResourceModel struct {
 	Comments           types.String `tfsdk:"comments"`
 	Tags               types.Set    `tfsdk:"tags"`
 	CustomFields       types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -110,6 +111,7 @@ func (r *MACAddressResource) Schema(_ context.Context, _ resource.SchemaRequest,
 
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("MAC address"))
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -150,6 +152,10 @@ func (r *MACAddressResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	tflog.Debug(ctx, "Creating MAC address", map[string]interface{}{"mac_address": data.MACAddress.ValueString()})
+	data.setOwner(ctx, r.client, &macRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	mac, httpResp, err := r.client.DcimAPI.DcimMacAddressesCreate(ctx).MACAddressRequest(*macRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -162,6 +168,7 @@ func (r *MACAddressResource) Create(ctx context.Context, req resource.CreateRequ
 
 	r.mapToState(ctx, mac, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, mac.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -197,6 +204,7 @@ func (r *MACAddressResource) Read(ctx context.Context, req resource.ReadRequest,
 		data.CustomFields = originalCustomFields
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, mac.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -219,6 +227,10 @@ func (r *MACAddressResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	tflog.Debug(ctx, "Updating MAC address", map[string]interface{}{"id": id, "mac_address": plan.MACAddress.ValueString()})
+	plan.setOwner(ctx, r.client, &macRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	mac, httpResp, err := r.client.DcimAPI.DcimMacAddressesUpdate(ctx, id).MACAddressRequest(*macRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -231,6 +243,7 @@ func (r *MACAddressResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	r.mapToState(ctx, mac, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, mac.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

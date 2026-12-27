@@ -38,6 +38,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the IPSec proposal.
 - `encryption_algorithm` (String) The encryption algorithm for the IPSec proposal. Optional. Valid values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `sa_lifetime_data` (Number) Security association lifetime in kilobytes. Optional.
 - `sa_lifetime_seconds` (Number) Security association lifetime in seconds. Optional.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

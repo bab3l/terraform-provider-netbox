@@ -39,6 +39,7 @@ type FHRPGroupDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Comments     types.String `tfsdk:"comments"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -87,6 +88,7 @@ func (d *FHRPGroupDataSource) Schema(ctx context.Context, req datasource.SchemaR
 				Computed:            true,
 			}, "custom_fields": nbschema.DSCustomFieldsAttribute()},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -232,6 +234,7 @@ func (d *FHRPGroupDataSource) Read(ctx context.Context, req datasource.ReadReque
 		"group_id": data.GroupID.ValueInt32(),
 	})
 
+	data.OwnerModel = ownerFromAPI(fhrpGroup.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

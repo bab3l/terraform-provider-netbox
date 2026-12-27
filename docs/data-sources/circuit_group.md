@@ -78,6 +78,8 @@ output "circuit_group_total_capacity" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the circuit group.
 - `display_name` (String) The display name of the circuit group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (Attributes Set) Tags assigned to this resource. (see [below for nested schema](#nestedatt--tags))
 - `tenant` (String) Name of the tenant.
 - `tenant_id` (String) ID of the tenant.

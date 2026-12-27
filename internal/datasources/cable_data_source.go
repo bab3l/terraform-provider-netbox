@@ -50,6 +50,7 @@ type CableDataSourceModel struct {
 	DisplayName   types.String  `tfsdk:"display_name"`
 	Tags          types.Set     `tfsdk:"tags"`
 	CustomFields  types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // TerminationDataSourceModel represents a cable termination point.
@@ -109,6 +110,7 @@ func (d *CableDataSource) Schema(ctx context.Context, req datasource.SchemaReque
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *CableDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -172,6 +174,7 @@ func (d *CableDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

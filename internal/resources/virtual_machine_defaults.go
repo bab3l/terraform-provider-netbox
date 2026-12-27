@@ -39,5 +39,6 @@ func forgetVirtualMachineDefaults(ctx context.Context, config, current *VirtualM
 
 // ModifyPlan refuses attributes that the NetBox release doesn't have.
 func (r *VirtualMachineResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	virtualMachineType.requireRelease(ctx, r.client, req, resp)
 }

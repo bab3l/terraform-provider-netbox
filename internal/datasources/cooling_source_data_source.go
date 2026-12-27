@@ -31,6 +31,7 @@ type CoolingSourceDataSourceModel struct {
 	Comments        types.String  `tfsdk:"comments"`
 	Tags            types.List    `tfsdk:"tags"`
 	CustomFields    types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // NewCoolingSourceDataSource returns a new cooling source data source.
@@ -80,4 +81,5 @@ func mapCoolingSourceToState(ctx context.Context, object *netbox.CoolingSource, 
 	data.Comments = utils.StringFromAPI(object.HasComments(), object.GetComments, data.Comments)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), diags)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, object.HasCustomFields(), object.GetCustomFields(), diags)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 }

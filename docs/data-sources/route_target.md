@@ -68,6 +68,8 @@ output "route_target_import_enabled" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the route target.
 - `display_name` (String) The display name of the route target.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The tags assigned to this route target.
 - `tenant` (String) The ID of the tenant that owns this route target.
 - `tenant_name` (String) The name of the tenant that owns this route target.

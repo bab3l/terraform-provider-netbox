@@ -63,6 +63,7 @@ import {
 
 - `comments` (String) Additional comments or notes about the config context profile. Supports Markdown formatting.
 - `description` (String) Description of the config context profile.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `schema` (String) The JSON schema for the `data` of config contexts with this profile, serialized as JSON. NetBox 4.5 and older require it to define `properties`. NetBox doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox. Requires NetBox 4.5 or later: the API of NetBox 4.4 doesn't save tags on config context profiles.
 

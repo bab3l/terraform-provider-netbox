@@ -52,6 +52,7 @@ type PowerFeedDataSourceModel struct {
 	Comments       types.String `tfsdk:"comments"`
 	Tags           types.Set    `tfsdk:"tags"`
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -135,6 +136,7 @@ func (d *PowerFeedDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -241,6 +243,7 @@ func (d *PowerFeedDataSource) Read(ctx context.Context, req datasource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(pf.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

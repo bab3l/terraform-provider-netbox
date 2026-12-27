@@ -52,6 +52,7 @@ type InventoryItemDataSourceModel struct {
 	DisplayName      types.String `tfsdk:"display_name"`
 	Tags             types.Set    `tfsdk:"tags"`
 	CustomFields     types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -159,6 +160,7 @@ func (d *InventoryItemDataSource) Schema(ctx context.Context, req datasource.Sch
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -356,5 +358,6 @@ func (d *InventoryItemDataSource) Read(ctx context.Context, req datasource.ReadR
 	// Handle custom fields - datasources return ALL fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, item.HasCustomFields(), item.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(item.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -40,7 +40,7 @@ func NewASNResource() resource.Resource {
 
 // ASNResource defines the resource implementation.
 type ASNResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ASNResourceModel describes the resource data model.
@@ -53,6 +53,7 @@ type ASNResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -93,6 +94,7 @@ func (r *ASNResource) Schema(ctx context.Context, req resource.SchemaRequest, re
 				Optional:            true,
 			},
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -136,6 +138,10 @@ func (r *ASNResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 
+	data.setOwner(ctx, r.client, &asnRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	asn, httpResp, err := r.client.IpamAPI.IpamAsnsCreate(ctx).ASNRequest(*asnRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -157,6 +163,7 @@ func (r *ASNResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, asn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -209,6 +216,7 @@ func (r *ASNResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, asn.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -248,6 +256,10 @@ func (r *ASNResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 
+	data.setOwner(ctx, r.client, &asnRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	asn, httpResp, err := r.client.IpamAPI.IpamAsnsUpdate(ctx, asnID).ASNRequest(*asnRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -269,6 +281,7 @@ func (r *ASNResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, asn.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

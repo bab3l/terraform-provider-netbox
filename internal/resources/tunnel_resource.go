@@ -39,7 +39,7 @@ func NewTunnelResource() resource.Resource {
 
 // TunnelResource defines the resource implementation.
 type TunnelResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // TunnelResourceModel describes the resource data model.
@@ -56,6 +56,7 @@ type TunnelResourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.Set    `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *TunnelResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -108,6 +109,7 @@ func (r *TunnelResource) Schema(ctx context.Context, req resource.SchemaRequest,
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -208,6 +210,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	// Handle custom fields
 	utils.ApplyCustomFields(ctx, tunnelRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &tunnelRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -266,6 +269,7 @@ func (r *TunnelResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, tunnel.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -387,6 +391,7 @@ func (r *TunnelResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 
+	data.ownerRead(ctx, tunnel.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -498,6 +503,7 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 	// Handle custom fields - merge-aware
 	utils.ApplyCustomFieldsWithMerge(ctx, tunnelRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &tunnelRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -549,6 +555,7 @@ func (r *TunnelResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
+	data.ownerApplied(ctx, tunnel.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

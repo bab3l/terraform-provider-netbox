@@ -37,7 +37,7 @@ func NewInventoryItemResource() resource.Resource {
 
 // InventoryItemResource defines the resource implementation.
 type InventoryItemResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // InventoryItemResourceModel describes the resource data model.
@@ -56,6 +56,7 @@ type InventoryItemResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -113,6 +114,7 @@ func (r *InventoryItemResource) Schema(ctx context.Context, req resource.SchemaR
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -220,6 +222,7 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
 	utils.ApplyDescription(apiReq, data.Description)
 	utils.ApplyTagsFromSlugs(ctx, r.client, apiReq, data.Tags, &resp.Diagnostics)
 	utils.ApplyCustomFields(ctx, apiReq, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -250,6 +253,7 @@ func (r *InventoryItemResource) Create(ctx context.Context, req resource.CreateR
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -303,6 +307,7 @@ func (r *InventoryItemResource) Read(ctx context.Context, req resource.ReadReque
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, response.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -415,6 +420,7 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 
 	// Apply custom fields with merge logic (preserves unmanaged fields from state)
 	utils.ApplyCustomFieldsWithMerge(ctx, apiReq, data.CustomFields, state.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &apiReq.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -439,6 +445,7 @@ func (r *InventoryItemResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, response.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

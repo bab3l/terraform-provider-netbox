@@ -51,6 +51,7 @@ type IPAddressDataSourceModel struct {
 	Comments           types.String `tfsdk:"comments"`
 	Tags               types.List   `tfsdk:"tags"`
 	CustomFields       types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -129,6 +130,7 @@ func (d *IPAddressDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -230,6 +232,7 @@ func (d *IPAddressDataSource) Read(ctx context.Context, req datasource.ReadReque
 		"address": data.Address.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(ipAddress.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -41,6 +41,7 @@ import {
 - `comments` (String) Additional comments or notes about the IPSec policy. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the IPSec policy.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `pfs_group` (Number) The Diffie-Hellman group for Perfect Forward Secrecy. Optional. Valid values: `1`, `2`, `5`, `14` to `34`. Removing the attribute keeps the current value, because NetBox can't clear it.
 - `proposals` (Set of Number) A set of IPSec proposal IDs to associate with this policy.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

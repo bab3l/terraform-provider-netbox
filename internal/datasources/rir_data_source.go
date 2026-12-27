@@ -41,6 +41,7 @@ type RIRDataSourceModel struct {
 	Tags         types.List   `tfsdk:"tags"`
 	DisplayName  types.String `tfsdk:"display_name"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -88,6 +89,7 @@ func (d *RIRDataSource) Schema(ctx context.Context, req datasource.SchemaRequest
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -214,6 +216,7 @@ func (d *RIRDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		"name": data.Name.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(rir.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

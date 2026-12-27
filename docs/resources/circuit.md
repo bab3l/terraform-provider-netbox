@@ -93,6 +93,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the circuit.
 - `install_date` (String) The date when the circuit was installed, in YYYY-MM-DD format.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `provider_account` (String) The provider account for this circuit. Can be specified by account or ID (scoped to the provider).
 - `status` (String) The operational status of the circuit. Valid values are: `planned`, `provisioning`, `active`, `offline`, `deprovisioning`, `decommissioned`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active` for a new circuit. Removing the attribute keeps the current status.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

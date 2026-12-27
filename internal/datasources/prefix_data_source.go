@@ -58,6 +58,7 @@ type PrefixDataSourceModel struct {
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -158,6 +159,7 @@ func (d *PrefixDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -260,6 +262,7 @@ func (d *PrefixDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		"prefix": data.Prefix.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(prefix.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

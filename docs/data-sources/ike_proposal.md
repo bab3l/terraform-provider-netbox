@@ -84,6 +84,8 @@ output "ike_proposal_is_standard" {
 - `display_name` (String) The display name of the IKE proposal.
 - `encryption_algorithm` (String) The encryption algorithm for the IKE proposal. Values: `aes-128-cbc`, `aes-128-gcm`, `aes-192-cbc`, `aes-192-gcm`, `aes-256-cbc`, `aes-256-gcm`, `3des-cbc`, `des-cbc`.
 - `group` (Number) The Diffie-Hellman group for the IKE proposal.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `sa_lifetime` (Number) Security association lifetime in seconds.
 - `tags` (List of String) The tags assigned to this IKE proposal.
 

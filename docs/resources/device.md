@@ -130,6 +130,7 @@ import {
 - `location` (String) ID or slug of the location within the site where this device is installed. If not set, this is the ID of the rack's location, which NetBox assigns to racked devices.
 - `longitude` (Number) GPS longitude coordinate in decimal format (xx.yyyyyy).
 - `name` (String) Name of the device.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `platform` (String) ID or slug of the platform (operating system/software) running on this device. NetBox gives a new device without this attribute the default platform of its device type, which is then kept. Any other platform is removed from the device if the attribute isn't configured.
 - `position` (Number) Position in the rack (in rack units from the bottom). Must be a positive number.
 - `rack` (String) ID or name of the rack where this device is mounted.

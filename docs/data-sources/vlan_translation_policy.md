@@ -44,6 +44,8 @@ output "remote_vlan_ids" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the VLAN translation policy.
 - `display_name` (String) The display name of the VLAN translation policy.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rules` (Attributes List) The rules of the VLAN translation policy, ordered by local VLAN ID. (see [below for nested schema](#nestedatt--rules))
 - `tags` (List of String) The slugs of the tags assigned to this VLAN translation policy.
 

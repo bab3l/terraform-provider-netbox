@@ -33,7 +33,7 @@ func NewModuleTypeProfileResource() resource.Resource {
 
 // ModuleTypeProfileResource defines the resource implementation.
 type ModuleTypeProfileResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ModuleTypeProfileResourceModel describes the resource data model.
@@ -45,6 +45,7 @@ type ModuleTypeProfileResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -64,6 +65,7 @@ func (r *ModuleTypeProfileResource) Schema(_ context.Context, _ resource.SchemaR
 	}
 	maps.Copy(resp.Schema.Attributes, nbschema.CommonDescriptiveAttributes("module type profile"))
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -89,7 +91,8 @@ func (r *ModuleTypeProfileResource) Configure(_ context.Context, req resource.Co
 }
 
 // ModifyPlan refuses NetBox releases without module type profiles.
-func (r *ModuleTypeProfileResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+func (r *ModuleTypeProfileResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	requireRelease(r.client, netboxversion.ModuleTypeProfiles, "name", req, resp)
 }
 
@@ -105,6 +108,10 @@ func (r *ModuleTypeProfileResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 	tflog.Debug(ctx, "Creating module type profile", map[string]interface{}{"name": data.Name.ValueString()})
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimModuleTypeProfilesCreate(ctx).ModuleTypeProfileRequest(*request).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -116,6 +123,7 @@ func (r *ModuleTypeProfileResource) Create(ctx context.Context, req resource.Cre
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -145,6 +153,7 @@ func (r *ModuleTypeProfileResource) Read(ctx context.Context, req resource.ReadR
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, object.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -170,6 +179,10 @@ func (r *ModuleTypeProfileResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.setOwner(ctx, r.client, &patch.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := r.client.DcimAPI.DcimModuleTypeProfilesPartialUpdate(ctx, id).PatchedModuleTypeProfileRequest(patch).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -181,6 +194,7 @@ func (r *ModuleTypeProfileResource) Update(ctx context.Context, req resource.Upd
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

@@ -68,6 +68,8 @@ output "webhook_content_type" {
 - `display_name` (String) Display name for the webhook.
 - `http_content_type` (String) The HTTP content type header.
 - `http_method` (String) The HTTP method used when calling the webhook URL.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `payload_url` (String) The URL that will be called when the webhook is triggered.
 - `ssl_verification` (Boolean) Whether SSL certificate verification is enabled.
 - `tags` (List of String) Tags assigned to this webhook.

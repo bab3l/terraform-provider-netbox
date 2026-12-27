@@ -38,7 +38,7 @@ func NewAggregateResource() resource.Resource {
 
 // AggregateResource defines the resource implementation.
 type AggregateResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // AggregateResourceModel describes the resource data model.
@@ -52,6 +52,7 @@ type AggregateResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -87,6 +88,7 @@ func (r *AggregateResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -132,6 +134,10 @@ func (r *AggregateResource) Create(ctx context.Context, req resource.CreateReque
 		"prefix": data.Prefix.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &createReq.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call API to create aggregate
 	aggregate, httpResp, err := r.client.IpamAPI.IpamAggregatesCreate(ctx).WritableAggregateRequest(*createReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -150,6 +156,7 @@ func (r *AggregateResource) Create(ctx context.Context, req resource.CreateReque
 	})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, aggregate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -213,6 +220,7 @@ func (r *AggregateResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, aggregate.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -253,6 +261,10 @@ func (r *AggregateResource) Update(ctx context.Context, req resource.UpdateReque
 		"id": id,
 	})
 
+	data.setOwner(ctx, r.client, &updateReq.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call API to update aggregate
 	aggregate, httpResp, err := r.client.IpamAPI.IpamAggregatesUpdate(ctx, id).WritableAggregateRequest(*updateReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -271,6 +283,7 @@ func (r *AggregateResource) Update(ctx context.Context, req resource.UpdateReque
 	})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, aggregate.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

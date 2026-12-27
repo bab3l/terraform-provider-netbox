@@ -42,6 +42,7 @@ type DeviceRoleDataSourceModel struct {
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 func (d *DeviceRoleDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -63,6 +64,7 @@ func (d *DeviceRoleDataSource) Schema(ctx context.Context, req datasource.Schema
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the device role."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *DeviceRoleDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -268,6 +270,7 @@ func (d *DeviceRoleDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		data.DisplayName = types.StringNull()
 	}
 
+	data.OwnerModel = ownerFromAPI(deviceRole.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

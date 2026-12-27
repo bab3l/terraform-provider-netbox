@@ -39,6 +39,7 @@ type RegionDataSourceModel struct {
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
 	DisplayName  types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 func (d *RegionDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -60,6 +61,7 @@ func (d *RegionDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"display_name":  nbschema.DSComputedStringAttribute("The display name of the region."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *RegionDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -156,6 +158,7 @@ func (d *RegionDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	// Map response to state using helper
 	d.mapRegionToState(ctx, region, &data)
+	data.OwnerModel = ownerFromAPI(region.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

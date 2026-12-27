@@ -42,6 +42,7 @@ type RearPortDataSourceModel struct {
 	MarkConnected types.Bool   `tfsdk:"mark_connected"`
 	DisplayName   types.String `tfsdk:"display_name"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -105,6 +106,7 @@ func (d *RearPortDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -193,6 +195,7 @@ func (d *RearPortDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 	// Map response to model
 	d.mapResponseToModel(port, &data)
+	data.OwnerModel = ownerFromAPI(port.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

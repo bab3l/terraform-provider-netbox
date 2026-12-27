@@ -52,6 +52,7 @@ type WirelessLANDataSourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -141,6 +142,7 @@ func (d *WirelessLANDataSource) Schema(ctx context.Context, req datasource.Schem
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -325,5 +327,6 @@ func (d *WirelessLANDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Handle custom fields - datasources return ALL fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, wlan.HasCustomFields(), wlan.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(wlan.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

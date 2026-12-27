@@ -38,7 +38,7 @@ func NewRIRResource() resource.Resource {
 
 // RIRResource defines the resource implementation.
 type RIRResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RIRResourceModel describes the resource data model.
@@ -50,6 +50,7 @@ type RIRResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -85,6 +86,7 @@ func (r *RIRResource) Schema(ctx context.Context, req resource.SchemaRequest, re
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -123,6 +125,7 @@ func (r *RIRResource) Create(ctx context.Context, req resource.CreateRequest, re
 
 	// Set optional fields
 	r.setOptionalFields(ctx, rirRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &rirRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -158,6 +161,7 @@ func (r *RIRResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, rir.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -225,6 +229,7 @@ func (r *RIRResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, rir.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -260,6 +265,7 @@ func (r *RIRResource) Update(ctx context.Context, req resource.UpdateRequest, re
 
 	// Set optional fields with state for merge-aware custom fields
 	r.setOptionalFields(ctx, rirRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &rirRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -295,6 +301,7 @@ func (r *RIRResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, rir.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

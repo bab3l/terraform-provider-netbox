@@ -78,6 +78,7 @@ import {
 - `description` (String) Description of the cooling source.
 - `fluid_type` (String) The fluid that the cooling source supplies. Valid values: `water`, `water-glycol`, `dielectric`, `refrigerant`.
 - `location` (String) The location of the cooling source (ID, name or slug). It must be in the same site.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `status` (String) Status of the cooling source. Valid values: `offline`, `active`, `planned`, `failed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Default: `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 

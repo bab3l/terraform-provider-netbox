@@ -39,6 +39,7 @@ type CircuitGroupDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *CircuitGroupDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -61,6 +62,7 @@ func (d *CircuitGroupDataSource) Schema(ctx context.Context, req datasource.Sche
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *CircuitGroupDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -180,6 +182,7 @@ func (d *CircuitGroupDataSource) Read(ctx context.Context, req datasource.ReadRe
 
 	// Map response to state
 	d.mapResponseToState(ctx, group, &data, resp)
+	data.OwnerModel = ownerFromAPI(group.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

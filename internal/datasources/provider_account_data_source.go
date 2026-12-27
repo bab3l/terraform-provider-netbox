@@ -43,6 +43,7 @@ type ProviderAccountDataSourceModel struct {
 	Tags            types.List   `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
 	DisplayName     types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -98,6 +99,7 @@ func (d *ProviderAccountDataSource) Schema(ctx context.Context, req datasource.S
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets the client for the data source.
@@ -196,6 +198,7 @@ func (d *ProviderAccountDataSource) Read(ctx context.Context, req datasource.Rea
 		"account": data.Account.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(providerAccount.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

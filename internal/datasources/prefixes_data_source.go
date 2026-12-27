@@ -5,11 +5,13 @@ import (
 	"fmt"
 
 	"github.com/bab3l/go-netbox"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	"github.com/bab3l/terraform-provider-netbox/internal/scope"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
@@ -101,7 +103,7 @@ func (d *PrefixesDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							MarkdownDescription: "Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.",
+							MarkdownDescription: "Filter key name (e.g. `prefix`, `status`, `role`, `tenant`, `tenant_id`, `vrf`, `vrf_id`, `site`, `site_id`, `scope_type`, `scope_id`, `description`, `tag`, `owner` (the name; NetBox 4.5 and later), `within`, `contains`, `q`, `custom_field`, `custom_field_value`). `scope_type` takes a single value.",
 							Required:            true,
 						},
 						"values": schema.ListAttribute{
@@ -219,6 +221,12 @@ func (d *PrefixesDataSource) Read(ctx context.Context, req datasource.ReadReques
 			listReq = listReq.Description(values)
 		case filterKeyTag:
 			listReq = listReq.Tag(values)
+		case filterKeyOwner:
+			// An older release ignores the filter and returns everything.
+			if !netboxversion.Require(d.client, netboxversion.Owners, path.Root("filter"), &resp.Diagnostics) {
+				return
+			}
+			listReq = listReq.Owner(values)
 		case "within":
 			if len(values) != 1 {
 				resp.Diagnostics.AddError("Invalid filter values", "Filter `within` requires exactly one value.")

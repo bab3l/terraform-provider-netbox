@@ -30,6 +30,7 @@ type CoolingOutflowDataSourceModel struct {
 	Description     types.String  `tfsdk:"description"`
 	Tags            types.List    `tfsdk:"tags"`
 	CustomFields    types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // NewCoolingOutflowDataSource returns a new cooling outflow data source.
@@ -77,4 +78,5 @@ func mapCoolingOutflowToState(ctx context.Context, object *netbox.CoolingOutflow
 	data.Description = utils.StringFromAPI(object.HasDescription(), object.GetDescription, data.Description)
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, object.HasTags(), object.GetTags(), diags)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, object.HasCustomFields(), object.GetCustomFields(), diags)
+	data.OwnerModel = ownerFromAPI(object.Owner)
 }

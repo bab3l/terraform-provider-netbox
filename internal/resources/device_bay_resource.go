@@ -35,7 +35,7 @@ func NewDeviceBayResource() resource.Resource {
 
 // DeviceBayResource defines the resource implementation.
 type DeviceBayResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // DeviceBayResourceModel describes the resource data model.
@@ -48,6 +48,7 @@ type DeviceBayResourceModel struct {
 	InstalledDevice types.String `tfsdk:"installed_device"`
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -69,6 +70,7 @@ func (r *DeviceBayResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 			"installed_device": nbschema.ReferenceAttributeWithDiffSuppress("device", "The child device installed in this bay. Accepts ID or name."),
 			"tags":             nbschema.TagsSlugAttribute(),
+			"owner":            ownerAttribute(),
 			"custom_fields":    nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -118,6 +120,10 @@ func (r *DeviceBayResource) Create(ctx context.Context, req resource.CreateReque
 		"name":   data.Name.ValueString(),
 		"device": data.Device.ValueString(),
 	})
+	data.setOwner(ctx, r.client, &dbRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	db, httpResp, err := r.client.DcimAPI.DcimDeviceBaysCreate(ctx).DeviceBayRequest(*dbRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -141,6 +147,7 @@ func (r *DeviceBayResource) Create(ctx context.Context, req resource.CreateReque
 		"id":   db.GetId(),
 		"name": db.GetName(),
 	})
+	data.ownerApplied(ctx, db.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -186,6 +193,7 @@ func (r *DeviceBayResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, db.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -215,6 +223,10 @@ func (r *DeviceBayResource) Update(ctx context.Context, req resource.UpdateReque
 	tflog.Debug(ctx, "Updating device bay", map[string]interface{}{
 		"id": dbID,
 	})
+	data.setOwner(ctx, r.client, &dbRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	db, httpResp, err := r.client.DcimAPI.DcimDeviceBaysUpdate(ctx, dbID).DeviceBayRequest(*dbRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -234,6 +246,7 @@ func (r *DeviceBayResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, db.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

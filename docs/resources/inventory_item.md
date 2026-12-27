@@ -114,6 +114,7 @@ import {
 - `discovered` (Boolean) Whether this item was automatically discovered.
 - `label` (String) Physical label on the inventory item.
 - `manufacturer` (String) The manufacturer of the inventory item (ID or slug).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `parent` (String) Parent inventory item (ID) for nested items.
 - `part_id` (String) Manufacturer-assigned part identifier.
 - `role` (String) The functional role of the inventory item (ID or slug).

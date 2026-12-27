@@ -28,7 +28,7 @@ type coolingObject[Model, Object any] struct {
 	// parents are the numeric attributes that narrow a search by name.
 	parents    []string
 	attributes map[string]schema.Attribute
-	// tagged objects have tags and custom fields.
+	// tagged objects have tags, custom fields and an owner.
 	tagged bool
 
 	key        func(*Model) (id, name types.String)
@@ -76,6 +76,7 @@ func (d *coolingDataSource[Model, Object]) Schema(_ context.Context, _ datasourc
 			ElementType:         types.StringType,
 		}
 		attributes["custom_fields"] = nbschema.DSCustomFieldsAttribute()
+		addOwnerAttributes(attributes)
 	}
 	for _, parent := range d.parents {
 		object := coolingParents[parent]

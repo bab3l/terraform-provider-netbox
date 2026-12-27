@@ -40,7 +40,7 @@ func NewRackTypeResource() resource.Resource {
 
 // RackTypeResource defines the resource implementation.
 type RackTypeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RackTypeResourceModel describes the resource data model.
@@ -65,6 +65,7 @@ type RackTypeResourceModel struct {
 	Comments      types.String  `tfsdk:"comments"`
 	Tags          types.Set     `tfsdk:"tags"`
 	CustomFields  types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -149,6 +150,7 @@ func (r *RackTypeResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -192,6 +194,10 @@ func (r *RackTypeResource) Create(ctx context.Context, req resource.CreateReques
 	tflog.Debug(ctx, "Creating rack type", map[string]interface{}{
 		"model": data.Model.ValueString(),
 	})
+	data.setOwner(ctx, r.client, &rackTypeRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	rackType, httpResp, err := r.client.DcimAPI.DcimRackTypesCreate(ctx).WritableRackTypeRequest(*rackTypeRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -218,6 +224,7 @@ func (r *RackTypeResource) Create(ctx context.Context, req resource.CreateReques
 		"id":    rackType.GetId(),
 		"model": rackType.GetModel(),
 	})
+	data.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -272,6 +279,7 @@ func (r *RackTypeResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, rackType.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -301,6 +309,10 @@ func (r *RackTypeResource) Update(ctx context.Context, req resource.UpdateReques
 	tflog.Debug(ctx, "Updating rack type", map[string]interface{}{
 		"id": rackTypeID,
 	})
+	plan.setOwner(ctx, r.client, &rackTypeRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	rackType, httpResp, err := r.client.DcimAPI.DcimRackTypesUpdate(ctx, rackTypeID).WritableRackTypeRequest(*rackTypeRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -329,6 +341,7 @@ func (r *RackTypeResource) Update(ctx context.Context, req resource.UpdateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, rackType.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

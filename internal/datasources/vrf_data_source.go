@@ -42,6 +42,7 @@ type VRFDataSourceModel struct {
 	Comments      types.String `tfsdk:"comments"`
 	Tags          types.List   `tfsdk:"tags"`
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *VRFDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -104,6 +105,7 @@ func (d *VRFDataSource) Schema(ctx context.Context, req datasource.SchemaRequest
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *VRFDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -203,6 +205,7 @@ func (d *VRFDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(vrf.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

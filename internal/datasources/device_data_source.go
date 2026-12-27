@@ -59,6 +59,7 @@ type DeviceDataSourceModel struct {
 	Tags          types.Set     `tfsdk:"tags"`
 	CustomFields  types.Set     `tfsdk:"custom_fields"`
 	DisplayName   types.String  `tfsdk:"display_name"`
+	OwnerModel
 }
 
 func (d *DeviceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -100,6 +101,7 @@ func (d *DeviceDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"display_name":   nbschema.DSComputedStringAttribute("The display name of the device."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *DeviceDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -220,6 +222,7 @@ func (d *DeviceDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	// Map the device to the data source model
 	d.mapDeviceToDataSource(ctx, device, &data, resp)
 
+	data.OwnerModel = ownerFromAPI(device.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

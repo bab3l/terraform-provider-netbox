@@ -127,6 +127,7 @@ import {
 - `label` (String) Physical label of the cooling intake.
 - `max_flow` (Number) Maximum flow of coolant that the intake supports, with at most two decimals. Requires `max_flow_unit`.
 - `max_flow_unit` (String) Unit of `max_flow`. Valid values: `lpm`, `m3ph`, `gpm`. Requires `max_flow`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `type` (String) Type of connector. Valid values: `uqd`, `uqdb`, `qdc`, `camlock`, `npt`, `bsp`, `proprietary`.
 

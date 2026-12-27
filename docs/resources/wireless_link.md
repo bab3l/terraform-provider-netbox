@@ -172,6 +172,7 @@ import {
 - `description` (String) Description of the wireless link.
 - `distance` (Number) Distance of the wireless link.
 - `distance_unit` (String) Unit for distance. Valid values: `km`, `m`, `mi`, `ft`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `ssid` (String) The SSID (network name) for the wireless link.
 - `status` (String) Connection status. Valid values: `connected`, `planned`, `decommissioning`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

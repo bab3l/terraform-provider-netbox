@@ -29,7 +29,7 @@ func NewTenantGroupResource() resource.Resource {
 }
 
 type TenantGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // GetClient returns the API client for testing purposes.
@@ -45,6 +45,7 @@ type TenantGroupResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *TenantGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -67,6 +68,7 @@ func (r *TenantGroupResource) Schema(ctx context.Context, req resource.SchemaReq
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -123,6 +125,7 @@ func (r *TenantGroupResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Apply tags and custom_fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, &tenantGroupRequest, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &tenantGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -170,6 +173,7 @@ func (r *TenantGroupResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, tenantGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -214,6 +218,7 @@ func (r *TenantGroupResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, tenantGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -263,6 +268,7 @@ func (r *TenantGroupResource) Update(ctx context.Context, req resource.UpdateReq
 	} else if utils.IsSet(state.Tags) {
 		utils.ApplyTagsFromSlugs(ctx, r.client, &tenantGroupRequest, state.Tags, &resp.Diagnostics)
 	}
+	plan.setOwner(ctx, r.client, &tenantGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -290,6 +296,7 @@ func (r *TenantGroupResource) Update(ctx context.Context, req resource.UpdateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, tenantGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

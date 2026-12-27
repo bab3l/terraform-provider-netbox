@@ -77,6 +77,8 @@ output "contact_group_budget_code" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the contact group.
 - `display_name` (String) The display name of the contact group.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent` (String) Name of the parent contact group.
 - `parent_id` (String) ID of the parent contact group.
 

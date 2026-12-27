@@ -36,6 +36,7 @@ type CustomLinkDataSourceModel struct {
 	GroupName   types.String `tfsdk:"group_name"`
 	ButtonClass types.String `tfsdk:"button_class"`
 	NewWindow   types.Bool   `tfsdk:"new_window"`
+	OwnerModel
 }
 
 func (d *CustomLinkDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -91,6 +92,7 @@ func (d *CustomLinkDataSource) Schema(ctx context.Context, req datasource.Schema
 			},
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *CustomLinkDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -165,6 +167,7 @@ func (d *CustomLinkDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		"id":   data.ID.ValueString(),
 		"name": data.Name.ValueString(),
 	})
+	data.OwnerModel = ownerFromAPI(result.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

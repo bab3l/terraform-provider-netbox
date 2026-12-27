@@ -31,6 +31,7 @@ type ClusterGroupDataSourceModel struct {
 	Description  types.String             `tfsdk:"description"`
 	DisplayName  types.String             `tfsdk:"display_name"`
 	CustomFields []utils.CustomFieldModel `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *ClusterGroupDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -48,6 +49,7 @@ func (d *ClusterGroupDataSource) Schema(ctx context.Context, req datasource.Sche
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *ClusterGroupDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -166,5 +168,6 @@ func (d *ClusterGroupDataSource) Read(ctx context.Context, req datasource.ReadRe
 		data.CustomFields = nil
 	}
 
+	data.OwnerModel = ownerFromAPI(clusterGroup.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

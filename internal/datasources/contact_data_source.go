@@ -41,6 +41,7 @@ type ContactDataSourceModel struct {
 	Tags         types.Set                `tfsdk:"tags"`
 	DisplayName  types.String             `tfsdk:"display_name"`
 	CustomFields []utils.CustomFieldModel `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (d *ContactDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -79,6 +80,7 @@ func (d *ContactDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *ContactDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -161,6 +163,7 @@ func (d *ContactDataSource) Read(ctx context.Context, req datasource.ReadRequest
 
 	// Map API response to state
 	d.mapContactToState(ctx, contact, &data)
+	data.OwnerModel = ownerFromAPI(contact.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

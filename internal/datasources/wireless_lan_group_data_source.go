@@ -41,6 +41,7 @@ type WirelessLANGroupDataSourceModel struct {
 	ParentName   types.String `tfsdk:"parent_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -94,6 +95,7 @@ func (d *WirelessLANGroupDataSource) Schema(ctx context.Context, req datasource.
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -222,5 +224,6 @@ func (d *WirelessLANGroupDataSource) Read(ctx context.Context, req datasource.Re
 	// Handle custom fields - datasources return ALL fields
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, group.HasCustomFields(), group.GetCustomFields(), &resp.Diagnostics)
 
+	data.OwnerModel = ownerFromAPI(group.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

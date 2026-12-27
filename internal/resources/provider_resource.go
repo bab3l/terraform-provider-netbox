@@ -35,7 +35,7 @@ func NewProviderResource() resource.Resource {
 
 // ProviderResource defines the resource implementation for circuit providers.
 type ProviderResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ProviderResourceModel describes the resource data model.
@@ -47,6 +47,7 @@ type ProviderResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -70,6 +71,7 @@ func (r *ProviderResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -156,6 +158,7 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 
 	// Handle custom fields
 	utils.ApplyCustomFields(ctx, &providerRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &providerRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -187,6 +190,7 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, provider.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -236,6 +240,7 @@ func (r *ProviderResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, provider.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -285,6 +290,7 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Handle custom fields - merge-aware for updates
 	utils.ApplyCustomFieldsWithMerge(ctx, &providerRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &providerRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -316,6 +322,7 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, provider.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

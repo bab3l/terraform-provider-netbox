@@ -42,7 +42,7 @@ func NewClusterResource() resource.Resource {
 
 // ClusterResource defines the resource implementation.
 type ClusterResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ClusterResourceModel describes the resource data model.
@@ -59,6 +59,7 @@ type ClusterResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -107,6 +108,7 @@ func (r *ClusterResource) Schema(ctx context.Context, req resource.SchemaRequest
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -132,6 +134,7 @@ func (r *ClusterResource) Configure(ctx context.Context, req resource.ConfigureR
 
 // ModifyPlan plans the scope attributes that the configuration leaves out.
 func (r *ClusterResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	scope.ModifyPlan(ctx, req, resp)
 }
 
@@ -302,6 +305,10 @@ func (r *ClusterResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
+	data.setOwner(ctx, r.client, &clusterRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	cluster, httpResp, err := r.client.VirtualizationAPI.VirtualizationClustersCreate(ctx).WritableClusterRequest(*clusterRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -332,6 +339,7 @@ func (r *ClusterResource) Create(ctx context.Context, req resource.CreateRequest
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, cluster.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, cluster.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -395,6 +403,7 @@ func (r *ClusterResource) Read(ctx context.Context, req resource.ReadRequest, re
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, cluster.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, cluster.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -430,6 +439,10 @@ func (r *ClusterResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
+	plan.setOwner(ctx, r.client, &clusterRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call the API
 	cluster, httpResp, err := r.client.VirtualizationAPI.VirtualizationClustersUpdate(ctx, clusterIDInt).WritableClusterRequest(*clusterRequest).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -460,6 +473,7 @@ func (r *ClusterResource) Update(ctx context.Context, req resource.UpdateRequest
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, planCustomFields, cluster.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	plan.ownerApplied(ctx, cluster.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

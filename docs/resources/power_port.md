@@ -107,6 +107,7 @@ import {
 - `label` (String) Physical label of the power port.
 - `mark_connected` (Boolean) Treat as if a cable is connected.
 - `maximum_draw` (Number) Maximum power draw in watts.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `type` (String) Power port type (e.g., `iec-60320-c14`, `nema-5-15p`, etc.).
 

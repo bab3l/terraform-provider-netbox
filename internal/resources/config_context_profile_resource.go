@@ -33,7 +33,7 @@ func NewConfigContextProfileResource() resource.Resource {
 
 // ConfigContextProfileResource defines the resource implementation.
 type ConfigContextProfileResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ConfigContextProfileResourceModel describes the resource data model.
@@ -44,6 +44,7 @@ type ConfigContextProfileResourceModel struct {
 	Description types.String `tfsdk:"description"`
 	Comments    types.String `tfsdk:"comments"`
 	Tags        types.Set    `tfsdk:"tags"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -65,6 +66,7 @@ func (r *ConfigContextProfileResource) Schema(_ context.Context, _ resource.Sche
 	tags := nbschema.TagsSlugAttribute()
 	tags.MarkdownDescription += " Requires NetBox 4.5 or later: the API of NetBox 4.4 doesn't save tags on config context profiles."
 	resp.Schema.Attributes["tags"] = tags
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 }
 
 // Configure adds the provider configured client to the resource.
@@ -86,6 +88,7 @@ func (r *ConfigContextProfileResource) Configure(_ context.Context, req resource
 // ModifyPlan refuses NetBox releases without config context profiles, and tags
 // that the release wouldn't save.
 func (r *ConfigContextProfileResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	requireRelease(r.client, netboxversion.ConfigContextProfiles, "name", req, resp)
 	if req.Plan.Raw.IsNull() || resp.Diagnostics.HasError() {
 		return
@@ -109,6 +112,10 @@ func (r *ConfigContextProfileResource) Create(ctx context.Context, req resource.
 		return
 	}
 	tflog.Debug(ctx, "Creating config context profile", map[string]interface{}{"name": data.Name.ValueString()})
+	data.setOwner(ctx, r.client, &request.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	object, httpResp, err := utils.DecodeTagSlugs(r.client.ExtrasAPI.ExtrasConfigContextProfilesCreate(ctx).ConfigContextProfileRequest(*request).Execute())
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
@@ -119,6 +126,7 @@ func (r *ConfigContextProfileResource) Create(ctx context.Context, req resource.
 		return
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
+	data.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -147,13 +155,15 @@ func (r *ConfigContextProfileResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
+	data.ownerRead(ctx, object.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates the resource and sets the updated Terraform state on success.
 func (r *ConfigContextProfileResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan ConfigContextProfileResourceModel
+	var plan, state ConfigContextProfileResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -163,6 +173,10 @@ func (r *ConfigContextProfileResource) Update(ctx context.Context, req resource.
 		return
 	}
 	request := r.buildRequest(ctx, &plan, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	plan.setOwner(ctx, r.client, &request.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -181,6 +195,7 @@ func (r *ConfigContextProfileResource) Update(ctx context.Context, req resource.
 		return
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
+	plan.ownerApplied(ctx, object.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

@@ -86,6 +86,8 @@ output "item_warranty_months" {
 - `label` (String) Physical label on the inventory item.
 - `manufacturer_id` (Number) The ID of the manufacturer.
 - `manufacturer_name` (String) The name of the manufacturer.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent_id` (Number) The ID of the parent inventory item.
 - `part_id` (String) Manufacturer-assigned part identifier.
 - `role_id` (Number) The ID of the inventory item role.

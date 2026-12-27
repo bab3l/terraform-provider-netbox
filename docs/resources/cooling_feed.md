@@ -85,6 +85,7 @@ import {
 - `description` (String) Description of the cooling feed.
 - `max_flow` (Number) Maximum flow of coolant that the loop supports, with at most two decimals. Requires `max_flow_unit`.
 - `max_flow_unit` (String) Unit of `max_flow`. Valid values: `lpm`, `m3ph`, `gpm`. Requires `max_flow`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `rack` (String) The rack the feed serves (ID or name). It must be in the site of the cooling source.
 - `status` (String) Status of the cooling feed. Valid values: `offline`, `active`, `planned`, `failed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Default: `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.

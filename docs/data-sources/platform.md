@@ -78,6 +78,8 @@ output "platform_support_level" {
 - `description` (String) Detailed description of the platform.
 - `display_name` (String) The display name of the platform.
 - `manufacturer` (String) Name or ID of the manufacturer for this platform.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 
 <a id="nestedatt--custom_fields"></a>
 ### Nested Schema for `custom_fields`

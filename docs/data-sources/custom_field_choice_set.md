@@ -60,6 +60,8 @@ output "choice_set_description" {
 - `description` (String) Description of the choice set.
 - `extra_choices` (Attributes List) List of extra choices. (see [below for nested schema](#nestedatt--extra_choices))
 - `order_alphabetically` (Boolean) Whether choices are ordered alphabetically.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 
 <a id="nestedatt--extra_choices"></a>
 ### Nested Schema for `extra_choices`

@@ -33,7 +33,7 @@ func NewRackRoleResource() resource.Resource {
 
 // RackRoleResource defines the resource implementation.
 type RackRoleResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // RackRoleResourceModel describes the resource data model.
@@ -45,6 +45,7 @@ type RackRoleResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *RackRoleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -67,6 +68,7 @@ func (r *RackRoleResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -126,6 +128,7 @@ func (r *RackRoleResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	utils.ApplyCustomFields(ctx, &rackRoleRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &rackRoleRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -170,6 +173,7 @@ func (r *RackRoleResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, rackRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -227,6 +231,7 @@ func (r *RackRoleResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, rackRole.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -280,6 +285,7 @@ func (r *RackRoleResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, &rackRoleRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &rackRoleRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -309,6 +315,7 @@ func (r *RackRoleResource) Update(ctx context.Context, req resource.UpdateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, rackRole.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

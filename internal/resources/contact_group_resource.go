@@ -29,7 +29,7 @@ func NewContactGroupResource() resource.Resource {
 }
 
 type ContactGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // GetClient returns the API client for testing purposes.
@@ -46,6 +46,7 @@ type ContactGroupResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *ContactGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -65,6 +66,7 @@ func (r *ContactGroupResource) Schema(ctx context.Context, req resource.SchemaRe
 				MarkdownDescription: "The numeric ID of the parent contact group.",
 			},
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -127,6 +129,7 @@ func (r *ContactGroupResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Apply tags and custom_fields
 	utils.ApplyTagsFromSlugs(ctx, r.client, &contactGroupRequest, data.Tags, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &contactGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -173,6 +176,7 @@ func (r *ContactGroupResource) Create(ctx context.Context, req resource.CreateRe
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	tflog.Trace(ctx, "created a contact group resource")
+	data.ownerApplied(ctx, contactGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -216,6 +220,7 @@ func (r *ContactGroupResource) Read(ctx context.Context, req resource.ReadReques
 	data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, stateCustomFields, contactGroup.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, contactGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -261,6 +266,7 @@ func (r *ContactGroupResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Apply tags and custom_fields with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, &contactGroupRequest, plan.Tags, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &contactGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -288,6 +294,7 @@ func (r *ContactGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	plan.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, plan.CustomFields, contactGroup.GetCustomFields(), &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
+	plan.ownerApplied(ctx, contactGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

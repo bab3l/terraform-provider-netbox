@@ -61,6 +61,8 @@ output "service_template_note" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this service template. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the service template.
 - `display_name` (String) Display name of the service template.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `port_mappings` (Set of String) The ports the service template listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.
 - `ports` (List of Number, Deprecated) List of port numbers the service template listens on. Null if `port_mappings` has several protocols.
 - `protocol` (String, Deprecated) Protocol used by the service template (`tcp`, `udp`, `sctp`). Null if `port_mappings` has several protocols.

@@ -41,6 +41,8 @@ output "cpu_attributes" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the module type profile.
 - `display_name` (String) The display name of the module type profile.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `schema` (String) The JSON schema of the attributes that module types with this profile can have.
 - `tags` (List of String) The slugs of the tags assigned to the module type profile.
 

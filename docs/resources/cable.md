@@ -184,6 +184,7 @@ resource "netbox_cable" "planned" {
 - `label` (String) Physical label attached to the cable.
 - `length` (Number) Length of the cable.
 - `length_unit` (String) Unit for cable length. Valid values: `km`, `m`, `cm`, `mi`, `ft`, `in`.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `status` (String) Connection status. Valid values: `connected`, `planned`, `decommissioning`. Defaults to `connected`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID of the tenant that owns this cable.

@@ -45,6 +45,7 @@ type IPSecProposalDataSourceModel struct {
 	Comments                types.String `tfsdk:"comments"`
 	Tags                    types.List   `tfsdk:"tags"`
 	CustomFields            types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -103,6 +104,7 @@ func (d *IPSecProposalDataSource) Schema(ctx context.Context, req datasource.Sch
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -200,6 +202,7 @@ func (d *IPSecProposalDataSource) Read(ctx context.Context, req datasource.ReadR
 	// Map the result to state
 	d.mapIPSecProposalToState(ipsec, &data)
 
+	data.OwnerModel = ownerFromAPI(ipsec.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -42,7 +42,7 @@ func NewDeviceResource() resource.Resource {
 
 // DeviceResource defines the resource implementation.
 type DeviceResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // DeviceResourceModel describes the resource data model.
@@ -74,6 +74,7 @@ type DeviceResourceModel struct {
 	LocalContextData types.String  `tfsdk:"local_context_data"`
 	Tags             types.Set     `tfsdk:"tags"`
 	CustomFields     types.Set     `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *DeviceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -163,6 +164,7 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 
 	// Add tags and custom fields
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -362,6 +364,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	utils.ApplyCustomFields(ctx, &deviceRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &deviceRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -412,6 +415,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	devicePlatformInherited.recordCreated(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	data.ownerApplied(ctx, device.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -491,6 +495,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	devicePlatformInherited.forget(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordRead(ctx, originalCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
+	data.ownerRead(ctx, device.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -722,6 +727,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	utils.ApplyCustomFieldsWithMerge(ctx, &deviceRequest, plan.CustomFields, state.CustomFields, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &deviceRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -776,6 +782,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	devicePlatformInherited.forget(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	plan.ownerApplied(ctx, device.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

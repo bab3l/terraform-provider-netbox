@@ -39,6 +39,7 @@ type ExportTemplateDataSourceModel struct {
 	MimeType      types.String `tfsdk:"mime_type"`
 	FileExtension types.String `tfsdk:"file_extension"`
 	AsAttachment  types.Bool   `tfsdk:"as_attachment"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -65,6 +66,7 @@ func (d *ExportTemplateDataSource) Schema(ctx context.Context, req datasource.Sc
 			"as_attachment":  nbschema.DSComputedBoolAttribute("Whether to download file as attachment."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -155,6 +157,7 @@ func (d *ExportTemplateDataSource) Read(ctx context.Context, req datasource.Read
 
 	// Map response to state
 	d.mapResponseToState(ctx, exportTemplate, &data, resp)
+	data.OwnerModel = ownerFromAPI(exportTemplate.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

@@ -37,6 +37,10 @@ type coolingObject[Model, Request, Object any] struct {
 	id func(*Model) *types.String
 	// customFields is nil for objects without tags and custom fields.
 	customFields func(*Model) *types.Set
+	// owner and ownerOf return the owner in the model and in the object from the
+	// API. They are set if customFields is.
+	owner   func(*Model) *OwnerModel
+	ownerOf func(*Object) netbox.NullableBriefOwner
 	// buildRequest gets an empty state for Create.
 	buildRequest func(ctx context.Context, client *netbox.APIClient, plan, state *Model, diags *diag.Diagnostics) *Request
 	mapToState   func(ctx context.Context, object *Object, data *Model, diags *diag.Diagnostics)
@@ -87,6 +91,7 @@ func (r *coolingResource[Model, Request, Object]) Schema(_ context.Context, _ re
 	maps.Copy(attributes, nbschema.DescriptionOnlyAttributes(r.name))
 	if r.customFields != nil {
 		attributes["tags"] = nbschema.TagsSlugAttribute()
+		attributes["owner"] = ownerAttribute()
 		attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 	}
 	maps.Copy(attributes, r.attributes)
@@ -146,6 +151,7 @@ func (r *coolingResource[Model, Request, Object]) Create(ctx context.Context, re
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	if r.customFields != nil {
+		r.owner(&data).ownerApplied(ctx, r.ownerOf(object), req.Config, resp.Private, &resp.Diagnostics)
 		utils.SetIdentityCustomFields(ctx, resp.Identity, *r.id(&data), *r.customFields(&data), &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -173,6 +179,7 @@ func (r *coolingResource[Model, Request, Object]) Read(ctx context.Context, req 
 	}
 	r.mapToState(ctx, object, &data, &resp.Diagnostics)
 	if r.customFields != nil {
+		r.owner(&data).ownerRead(ctx, r.ownerOf(object), resp.Private, &resp.Diagnostics)
 		utils.SetIdentityCustomFields(ctx, resp.Identity, *r.id(&data), *r.customFields(&data), &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -203,6 +210,7 @@ func (r *coolingResource[Model, Request, Object]) Update(ctx context.Context, re
 	}
 	r.mapToState(ctx, object, &plan, &resp.Diagnostics)
 	if r.customFields != nil {
+		r.owner(&plan).ownerApplied(ctx, r.ownerOf(object), req.Config, resp.Private, &resp.Diagnostics)
 		utils.SetIdentityCustomFields(ctx, resp.Identity, *r.id(&plan), *r.customFields(&plan), &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

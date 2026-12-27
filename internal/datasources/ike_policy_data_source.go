@@ -44,6 +44,7 @@ type IKEPolicyDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -99,6 +100,7 @@ func (d *IKEPolicyDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -196,6 +198,7 @@ func (d *IKEPolicyDataSource) Read(ctx context.Context, req datasource.ReadReque
 	// Map the result to state
 	d.mapIKEPolicyToState(ike, &data)
 
+	data.OwnerModel = ownerFromAPI(ike.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -82,6 +82,8 @@ output "location_climate_controlled" {
 - `description` (String) Detailed description of the location.
 - `display_name` (String) The display name of the location.
 - `facility` (String) Local facility identifier or description.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `parent` (String) Name of the parent location.
 - `parent_id` (String) ID of the parent location.
 - `site` (String) Name of the site where this location resides.

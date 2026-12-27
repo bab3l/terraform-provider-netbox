@@ -56,6 +56,7 @@ type InterfaceDataSourceModel struct {
 	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
 
 	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
+	OwnerModel
 }
 
 func (d *InterfaceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -101,6 +102,7 @@ func (d *InterfaceDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"vlan_translation_policy": nbschema.DSComputedStringAttribute("ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`)."),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 func (d *InterfaceDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
@@ -224,6 +226,7 @@ func (d *InterfaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	// Map the interface to the data source model
 	d.mapInterfaceToDataSource(ctx, iface, &data, resp)
+	data.OwnerModel = ownerFromAPI(iface.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
