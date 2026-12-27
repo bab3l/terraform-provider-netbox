@@ -335,3 +335,42 @@ resource "netbox_contact" "test" {
 		},
 	})
 }
+
+// Setting, changing and removing title, and importing it.
+func TestAccContactResource_title(t *testing.T) {
+	t.Parallel()
+	testutil.TestAccPreCheck(t)
+
+	name := testutil.RandomName("test-contact-title")
+	cleanup := testutil.NewCleanupResource(t)
+	cleanup.RegisterContactCleanup(name)
+
+	config := func(title string) string {
+		return fmt.Sprintf("resource \"netbox_contact\" \"test\" {\n  name = %q\n%s}\n", name, title)
+	}
+	importStep := resource.TestStep{
+		ResourceName:      "netbox_contact.test",
+		ImportState:       true,
+		ImportStateVerify: true,
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testutil.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("  title = \"Engineer\"\n"),
+				Check:  resource.TestCheckResourceAttr("netbox_contact.test", "title", "Engineer"),
+			},
+			importStep,
+			{
+				Config: config("  title = \"Manager\"\n"),
+				Check:  resource.TestCheckResourceAttr("netbox_contact.test", "title", "Manager"),
+			},
+			{
+				Config: config(""),
+				Check:  resource.TestCheckNoResourceAttr("netbox_contact.test", "title"),
+			},
+			importStep,
+		},
+	})
+}

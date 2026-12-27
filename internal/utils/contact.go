@@ -21,24 +21,3 @@ func ContactGroupsFromAPI(contact *netbox.Contact) []ContactGroupRef {
 	}
 	return groups
 }
-
-// ContactTitle returns a contact's title, or "" if it has none. go-netbox v0.7.0
-// does not declare the field, so it is an additional property there; other
-// releases declare it. ToMap has it in either case.
-func ContactTitle(contact interface {
-	ToMap() (map[string]interface{}, error)
-}) string {
-	properties, err := contact.ToMap()
-	if err != nil {
-		return ""
-	}
-	switch title := properties["title"].(type) {
-	case string:
-		return title
-	case *string:
-		if title != nil {
-			return *title
-		}
-	}
-	return ""
-}
