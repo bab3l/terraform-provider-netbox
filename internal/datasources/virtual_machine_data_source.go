@@ -32,26 +32,27 @@ type VirtualMachineDataSource struct {
 
 // VirtualMachineDataSourceModel describes the data source data model.
 type VirtualMachineDataSourceModel struct {
-	ID               types.String  `tfsdk:"id"`
-	Name             types.String  `tfsdk:"name"`
-	Status           types.String  `tfsdk:"status"`
-	Site             types.String  `tfsdk:"site"`
-	Cluster          types.String  `tfsdk:"cluster"`
-	Role             types.String  `tfsdk:"role"`
-	Tenant           types.String  `tfsdk:"tenant"`
-	Platform         types.String  `tfsdk:"platform"`
-	Device           types.String  `tfsdk:"device"`
-	Serial           types.String  `tfsdk:"serial"`
-	Vcpus            types.Float64 `tfsdk:"vcpus"`
-	Memory           types.Int64   `tfsdk:"memory"`
-	Disk             types.Int64   `tfsdk:"disk"`
-	Description      types.String  `tfsdk:"description"`
-	Comments         types.String  `tfsdk:"comments"`
-	ConfigTemplate   types.String  `tfsdk:"config_template"`
-	LocalContextData types.String  `tfsdk:"local_context_data"`
-	DisplayName      types.String  `tfsdk:"display_name"`
-	Tags             types.List    `tfsdk:"tags"`
-	CustomFields     types.Set     `tfsdk:"custom_fields"`
+	ID                 types.String  `tfsdk:"id"`
+	Name               types.String  `tfsdk:"name"`
+	Status             types.String  `tfsdk:"status"`
+	Site               types.String  `tfsdk:"site"`
+	Cluster            types.String  `tfsdk:"cluster"`
+	Role               types.String  `tfsdk:"role"`
+	Tenant             types.String  `tfsdk:"tenant"`
+	Platform           types.String  `tfsdk:"platform"`
+	VirtualMachineType types.String  `tfsdk:"virtual_machine_type"`
+	Device             types.String  `tfsdk:"device"`
+	Serial             types.String  `tfsdk:"serial"`
+	Vcpus              types.Float64 `tfsdk:"vcpus"`
+	Memory             types.Int64   `tfsdk:"memory"`
+	Disk               types.Int64   `tfsdk:"disk"`
+	Description        types.String  `tfsdk:"description"`
+	Comments           types.String  `tfsdk:"comments"`
+	ConfigTemplate     types.String  `tfsdk:"config_template"`
+	LocalContextData   types.String  `tfsdk:"local_context_data"`
+	DisplayName        types.String  `tfsdk:"display_name"`
+	Tags               types.List    `tfsdk:"tags"`
+	CustomFields       types.Set     `tfsdk:"custom_fields"`
 }
 
 // Metadata returns the data source type name.
@@ -64,24 +65,25 @@ func (d *VirtualMachineDataSource) Schema(ctx context.Context, req datasource.Sc
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Use this data source to get information about a virtual machine in Netbox. Virtual machines represent virtualized compute instances. You can identify the virtual machine using `id` or `name`.",
 		Attributes: map[string]schema.Attribute{
-			"id":                 nbschema.DSIDAttribute("virtual machine"),
-			"name":               nbschema.DSNameAttribute("virtual machine"),
-			"status":             nbschema.DSComputedStringAttribute("The status of the virtual machine (" + choices.List(netbox.AllowedVirtualMachineStatusValueEnumValues) + ")."),
-			"site":               nbschema.DSComputedStringAttribute("The site where this virtual machine is located."),
-			"cluster":            nbschema.DSComputedStringAttribute("The cluster this virtual machine belongs to."),
-			"role":               nbschema.DSComputedStringAttribute("The device role for this virtual machine."),
-			"tenant":             nbschema.DSComputedStringAttribute("The tenant this virtual machine is assigned to."),
-			"platform":           nbschema.DSComputedStringAttribute("The platform (operating system) running on this virtual machine."),
-			"device":             nbschema.DSComputedStringAttribute("The device hosting this virtual machine."),
-			"serial":             nbschema.DSComputedStringAttribute("The serial number assigned to this virtual machine."),
-			"vcpus":              nbschema.DSComputedFloat64Attribute("The number of virtual CPUs allocated to this virtual machine."),
-			"memory":             nbschema.DSComputedInt64Attribute("The amount of memory (in MB) allocated to this virtual machine."),
-			"disk":               nbschema.DSComputedInt64Attribute("The total disk space (in MB) allocated to this virtual machine."),
-			"description":        nbschema.DSComputedStringAttribute("Detailed description of the virtual machine."),
-			"comments":           nbschema.DSComputedStringAttribute("Additional comments or notes about the virtual machine."),
-			"config_template":    nbschema.DSComputedStringAttribute("The config template assigned to this virtual machine."),
-			"local_context_data": nbschema.DSComputedStringAttribute("Local config context data for this virtual machine, serialized as JSON."),
-			"display_name":       nbschema.DSComputedStringAttribute("Display name of the virtual machine."),
+			"id":                   nbschema.DSIDAttribute("virtual machine"),
+			"name":                 nbschema.DSNameAttribute("virtual machine"),
+			"status":               nbschema.DSComputedStringAttribute("The status of the virtual machine (" + choices.List(netbox.AllowedVirtualMachineStatusValueEnumValues) + ")."),
+			"site":                 nbschema.DSComputedStringAttribute("The site where this virtual machine is located."),
+			"cluster":              nbschema.DSComputedStringAttribute("The cluster this virtual machine belongs to."),
+			"role":                 nbschema.DSComputedStringAttribute("The device role for this virtual machine."),
+			"tenant":               nbschema.DSComputedStringAttribute("The tenant this virtual machine is assigned to."),
+			"platform":             nbschema.DSComputedStringAttribute("The platform (operating system) running on this virtual machine."),
+			"virtual_machine_type": nbschema.DSComputedStringAttribute("The name of the type of this virtual machine (NetBox 4.6 and later)."),
+			"device":               nbschema.DSComputedStringAttribute("The device hosting this virtual machine."),
+			"serial":               nbschema.DSComputedStringAttribute("The serial number assigned to this virtual machine."),
+			"vcpus":                nbschema.DSComputedFloat64Attribute("The number of virtual CPUs allocated to this virtual machine."),
+			"memory":               nbschema.DSComputedInt64Attribute("The amount of memory (in MB) allocated to this virtual machine."),
+			"disk":                 nbschema.DSComputedInt64Attribute("The total disk space (in MB) allocated to this virtual machine."),
+			"description":          nbschema.DSComputedStringAttribute("Detailed description of the virtual machine."),
+			"comments":             nbschema.DSComputedStringAttribute("Additional comments or notes about the virtual machine."),
+			"config_template":      nbschema.DSComputedStringAttribute("The config template assigned to this virtual machine."),
+			"local_context_data":   nbschema.DSComputedStringAttribute("Local config context data for this virtual machine, serialized as JSON."),
+			"display_name":         nbschema.DSComputedStringAttribute("Display name of the virtual machine."),
 			"tags": schema.ListAttribute{
 				MarkdownDescription: "Tags assigned to this virtual machine.",
 				Computed:            true,
@@ -230,6 +232,12 @@ func (d *VirtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		data.Tenant = types.StringValue(vm.Tenant.Get().GetName())
 	} else {
 		data.Tenant = types.StringNull()
+	}
+
+	// Virtual machine type
+	data.VirtualMachineType = types.StringNull()
+	if vmType := vm.VirtualMachineType.Get(); vmType != nil {
+		data.VirtualMachineType = types.StringValue(vmType.GetName())
 	}
 
 	// Platform

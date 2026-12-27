@@ -409,7 +409,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
-	recordCreatedPlatform(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.recordCreated(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -488,7 +488,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
 	deviceAirflowManaged.recordRead(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
-	forgetInheritedPlatform(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.forget(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordRead(ctx, originalCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -773,7 +773,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	var configuredPlatform types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("platform"), &configuredPlatform)...)
-	forgetInheritedPlatform(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
+	devicePlatformInherited.forget(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

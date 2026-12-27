@@ -45,6 +45,8 @@ type RackDataSourceModel struct {
 	Status        types.String `tfsdk:"status"`
 	Role          types.String `tfsdk:"role"`
 	RoleID        types.String `tfsdk:"role_id"`
+	Group         types.String `tfsdk:"group"`
+	GroupID       types.String `tfsdk:"group_id"`
 	Serial        types.String `tfsdk:"serial"`
 	AssetTag      types.String `tfsdk:"asset_tag"`
 	RackType      types.String `tfsdk:"rack_type"`
@@ -89,6 +91,8 @@ func (d *RackDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 			"tenant_id":    nbschema.DSComputedStringAttribute("ID of the tenant that owns this rack."),
 			"role":         nbschema.DSComputedStringAttribute("Name of the functional role of the rack."),
 			"role_id":      nbschema.DSComputedStringAttribute("ID of the functional role of the rack."),
+			"group":        nbschema.DSComputedStringAttribute("Name of the rack group of the rack (NetBox 4.6 and later)."),
+			"group_id":     nbschema.DSComputedStringAttribute("ID of the rack group of the rack (NetBox 4.6 and later)."),
 			"rack_type":    nbschema.DSComputedStringAttribute("Model/name of the rack type."),
 			"rack_type_id": nbschema.DSComputedStringAttribute("ID of the rack type."),
 			// Status and physical attributes
@@ -266,6 +270,13 @@ func mapRackDataSourceToState(ctx context.Context, rack *netbox.Rack, data *Rack
 		}
 	} else {
 		data.Status = types.StringNull()
+	}
+
+	// Map group (optional)
+	data.Group, data.GroupID = types.StringNull(), types.StringNull()
+	if group := rack.Group.Get(); group != nil {
+		data.Group = types.StringValue(group.GetName())
+		data.GroupID = types.StringValue(fmt.Sprintf("%d", group.GetId()))
 	}
 
 	// Map role (optional)

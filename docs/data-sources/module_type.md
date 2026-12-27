@@ -76,12 +76,16 @@ output "module_type_compatible_chassis" {
 ### Read-Only
 
 - `airflow` (String) Airflow direction.
+- `attributes` (String) The attributes that the profile defines, as a JSON object (NetBox 4.3 and later).
 - `comments` (String) Additional comments or notes.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the module type.
 - `display_name` (String) The display name of the module type.
 - `manufacturer` (String) The name of the manufacturer.
+- `module_bay_types` (Set of Number) The IDs of the module bay types of the module type (NetBox 4.7 and later).
 - `part_number` (String) Discrete part number (optional).
+- `profile` (String) The name of the module type profile (NetBox 4.3 and later).
+- `profile_id` (Number) The ID of the module type profile (NetBox 4.3 and later).
 - `weight` (Number) Weight of the module.
 - `weight_unit` (String) Unit for weight measurement.
 

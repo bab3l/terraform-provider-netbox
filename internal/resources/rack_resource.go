@@ -12,6 +12,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/bab3l/terraform-provider-netbox/internal/validators"
@@ -50,7 +51,7 @@ var (
 	// Without a plan modifier: NetBox requires the unit while there is a weight.
 	rackWeightUnitManaged = managedAttribute{name: "weight_unit"}
 
-	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged}
+	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged, rackGroup.managedAttribute}
 )
 
 // RackResourceModel describes the resource data model.
@@ -63,6 +64,7 @@ type RackResourceModel struct {
 	Tenant        types.String `tfsdk:"tenant"`
 	Status        types.String `tfsdk:"status"`
 	Role          types.String `tfsdk:"role"`
+	Group         types.String `tfsdk:"group"`
 	Serial        types.String `tfsdk:"serial"`
 	AssetTag      types.String `tfsdk:"asset_tag"`
 	RackType      types.String `tfsdk:"rack_type"`
@@ -97,6 +99,7 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"name":      nbschema.NameAttribute("rack", 100),
 			"site":      nbschema.RequiredReferenceAttributeWithDiffSuppress("site", "ID or slug of the site where this rack is located. Required."),
 			"location":  nbschema.ReferenceAttributeWithDiffSuppress("location", "ID or slug of the location within the site (e.g., building, floor, room)."),
+			"group":     rackGroup.reference("ID, slug or name of the rack group this rack belongs to."),
 			"tenant":    nbschema.ReferenceAttributeWithDiffSuppress("tenant", "ID or slug of the tenant that owns this rack."),
 			"status":    nbschema.StatusAttribute("Operational status of the rack. Valid values: " + choices.ExtensibleList(netbox.AllowedRackStatusValueEnumValues) + ". Defaults to `active`."),
 			"role":      nbschema.ReferenceAttributeWithDiffSuppress("rack role", "ID or slug of the functional role of the rack."),
@@ -208,6 +211,15 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
+var rackGroup = newLaterAttribute("group", netboxversion.RackGroups)
+
+var _ resource.ResourceWithModifyPlan = &RackResource{}
+
+// ModifyPlan refuses attributes that the NetBox release doesn't have.
+func (r *RackResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	rackGroup.requireRelease(ctx, r.client, req, resp)
+}
+
 func (r *RackResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = nbschema.ImportIdentityWithCustomFieldsSchema()
 }
@@ -288,6 +300,8 @@ func (r *RackResource) buildRackRequest(ctx context.Context, data *RackResourceM
 		}
 		rackRequest.Role = *netbox.NewNullableInt64(roleRef)
 	}
+
+	setReference(ctx, r.client, &rackRequest.Group, data.Group, types.StringNull(), netboxlookup.LookupRackGroup, &resp.Diagnostics)
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -505,6 +519,7 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	mapRackToState(ctx, rack, &data)
 	rackFormFactorManaged.recordRead(ctx, prior.FormFactor, data.FormFactor, resp.Private, &resp.Diagnostics)
 	rackDescUnitsManaged.recordRead(ctx, prior.DescUnits, data.DescUnits, resp.Private, &resp.Diagnostics)
+	rackGroup.recordRead(ctx, prior.Group, data.Group, resp.Private, &resp.Diagnostics)
 	rackWeightUnitManaged.recordRead(ctx, prior.WeightUnit, data.WeightUnit, resp.Private, &resp.Diagnostics)
 
 	// Map custom fields - only populate fields that are in plan (owned by this resource)
@@ -571,6 +586,8 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 		// Explicitly set to nil when removed from config
 		rackRequest.SetRoleNil()
 	}
+
+	setReference(ctx, r.client, &rackRequest.Group, data.Group, state.Group, netboxlookup.LookupRackGroup, &resp.Diagnostics)
 
 	// Handle rack_type relationship
 	if !data.RackType.IsNull() {
@@ -871,6 +888,7 @@ func (r *RackResource) ImportState(ctx context.Context, req resource.ImportState
 		}
 
 		mapRackToState(ctx, rack, &data)
+		data.Group = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, rack.GetCustomFields(), &resp.Diagnostics)
 		} else {
@@ -944,6 +962,10 @@ func mapRackToState(ctx context.Context, rack *netbox.Rack, data *RackResourceMo
 	} else {
 		data.Role = types.StringNull()
 	}
+
+	// Map group
+	group := rack.Group.Get()
+	data.Group = utils.UpdateOptionalReferenceAttribute(data.Group, group != nil, group.GetName(), group.GetSlug(), group.GetId())
 
 	// Map serial
 	if serial := rack.GetSerial(); serial != "" {

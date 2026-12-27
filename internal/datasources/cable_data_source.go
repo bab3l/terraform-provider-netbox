@@ -39,6 +39,8 @@ type CableDataSourceModel struct {
 	Status        types.String  `tfsdk:"status"`
 	Tenant        types.String  `tfsdk:"tenant"`
 	TenantID      types.String  `tfsdk:"tenant_id"`
+	Bundle        types.String  `tfsdk:"bundle"`
+	BundleID      types.String  `tfsdk:"bundle_id"`
 	Label         types.String  `tfsdk:"label"`
 	Color         types.String  `tfsdk:"color"`
 	Length        types.Float64 `tfsdk:"length"`
@@ -91,6 +93,8 @@ func (d *CableDataSource) Schema(ctx context.Context, req datasource.SchemaReque
 			"status":    nbschema.DSComputedStringAttribute("Connection status."),
 			"tenant":    nbschema.DSComputedStringAttribute("Name of the tenant that owns this cable."),
 			"tenant_id": nbschema.DSComputedStringAttribute("ID of the tenant that owns this cable."),
+			"bundle":    nbschema.DSComputedStringAttribute("Name of the cable bundle of the cable (NetBox 4.6 and later)."),
+			"bundle_id": nbschema.DSComputedStringAttribute("ID of the cable bundle of the cable (NetBox 4.6 and later)."),
 			"label":     nbschema.DSComputedStringAttribute("Physical label attached to the cable."),
 			"color":     nbschema.DSComputedStringAttribute("Color of the cable (hex code)."),
 			"length": schema.Float64Attribute{
@@ -217,6 +221,13 @@ func (d *CableDataSource) mapResponseToState(ctx context.Context, result *netbox
 	} else {
 		data.Tenant = types.StringNull()
 		data.TenantID = types.StringNull()
+	}
+
+	// Bundle
+	data.Bundle, data.BundleID = types.StringNull(), types.StringNull()
+	if bundle := result.Bundle.Get(); bundle != nil {
+		data.Bundle = types.StringValue(bundle.GetName())
+		data.BundleID = types.StringValue(fmt.Sprintf("%d", bundle.GetId()))
 	}
 
 	// Label

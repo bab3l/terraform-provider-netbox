@@ -286,7 +286,11 @@ type optionalAttributesOf struct {
 
 var tagged = map[string]any{"value": "tagged", "label": "Tagged"}
 
+// servicePorts has only the field of NetBox 4.7 that protocol and ports follow from.
+var servicePorts = map[string]any{"port_mappings": []any{"tcp/80", "udp/53"}}
+
 var optionalAttributes = map[string]optionalAttributesOf{
+	"netbox_available_prefix":         {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_circuit_group_assignment": {omit: []string{"circuit_id"}},
 	"netbox_circuit_termination":      {object: map[string]any{"term_side": "A"}, omit: []string{"site", "provider_network"}},
 	"netbox_cluster":                  {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
@@ -296,9 +300,11 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_front_port_template":      {omit: []string{"rear_port", "rear_port_position"}},
 	"netbox_interface":                {object: map[string]any{"mode": tagged}, together: []string{"mode", "tagged_vlans"}},
 	"netbox_notification_group":       {fields: map[string]string{"group_ids": "groups", "user_ids": "users"}},
+	"netbox_owner":                    {fields: map[string]string{"user_group_ids": "user_groups", "user_ids": "users"}},
 	"netbox_prefix":                   {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
 	"netbox_rack":                     {object: map[string]any{"width": map[string]any{"value": 19, "label": "19 inches"}}},
-	"netbox_service":                  {omit: []string{"device", "virtual_machine"}},
+	"netbox_service":                  {object: servicePorts, omit: []string{"device", "virtual_machine", "protocol", "ports"}},
+	"netbox_service_template":         {object: servicePorts, omit: []string{"protocol", "ports"}},
 	"netbox_tunnel_termination":       {object: map[string]any{"outside_ip": map[string]any{"id": 1, "url": "", "display": "1", "address": "192.0.2.1/32"}}},
 	"netbox_vlan_group":               {together: []string{"scope_type", "scope_id"}},
 	"netbox_virtual_machine":          {object: map[string]any{"virtual_disk_count": 0}}, // Otherwise NetBox calculates the disk.
@@ -450,18 +456,22 @@ func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttrib
 var (
 	// notImported aren't in the state after an import.
 	notImported = map[string]string{
-		"netbox_fhrp_group.auth_key":      secret,
-		"netbox_ike_policy.preshared_key": secret,
-		"netbox_virtual_machine.site":     "NetBox takes it from the cluster if it isn't set",
-		"netbox_webhook.secret":           secret,
-		"netbox_wireless_lan.auth_psk":    secret,
+		"netbox_available_ip_address.ip_range_id": notStored,
+		"netbox_available_ip_address.prefix_id":   notStored,
+		"netbox_fhrp_group.auth_key":              secret,
+		"netbox_ike_policy.preshared_key":         secret,
+		"netbox_virtual_machine.site":             "NetBox takes it from the cluster if it isn't set",
+		"netbox_webhook.secret":                   secret,
+		"netbox_wireless_lan.auth_psk":            secret,
 	}
 	// changesNotShown don't show in a plan when they change outside Terraform.
 	changesNotShown = map[string]string{
-		"netbox_fhrp_group.auth_key":      secret,
-		"netbox_ike_policy.preshared_key": secret,
-		"netbox_webhook.secret":           secret,
-		"netbox_wireless_lan.auth_psk":    secret,
+		"netbox_available_ip_address.ip_range_id": notStored,
+		"netbox_available_ip_address.prefix_id":   notStored,
+		"netbox_fhrp_group.auth_key":              secret,
+		"netbox_ike_policy.preshared_key":         secret,
+		"netbox_webhook.secret":                   secret,
+		"netbox_wireless_lan.auth_psk":            secret,
 	}
 	// notKept change, or can't be tested, when another attribute is updated and
 	// they aren't configured.
@@ -474,12 +484,14 @@ var (
 	}
 	// notCleared keep their value when they are removed from the configuration.
 	notCleared = map[string]string{
+		"netbox_cable.bundle":                                 "depends on who set it, see TestAccLaterAttributes",
 		"netbox_circuit.status":                               keptByPlan,
 		"netbox_circuit_group_assignment.member_id":           oneRequired,
 		"netbox_circuit_group_assignment.member_type":         oneRequired,
 		"netbox_circuit_termination.termination_id":           oneRequired,
 		"netbox_circuit_termination.termination_type":         oneRequired,
 		"netbox_contact_assignment.role_id":                   "NetBox requires it",
+		"netbox_config_context.profile":                       "depends on who set it, see TestAccProfiles_assignment",
 		"netbox_custom_field.choice_set":                      "NetBox requires it for selections, and the type can't change",
 		"netbox_custom_field.related_object_type":             "NetBox requires it for objects, and the type can't change",
 		"netbox_custom_field_choice_set.order_alphabetically": keptByPlan,
@@ -504,11 +516,18 @@ var (
 		"netbox_inventory_item.discovered":                    keptByPlan,
 		"netbox_inventory_item_role.color":                    keptByPlan,
 		"netbox_ipsec_policy.pfs_group":                       keptByPlan,
+		"netbox_interface.vlan_translation_policy":            "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_journal_entry.comments":                       "NetBox requires it",
 		"netbox_module.status":                                keptByPlan,
+		"netbox_module_bay.module_bay_types":                  "depends on who set it, see TestAccLaterAttributes",
+		"netbox_module_bay_template.module_bay_types":         "depends on who set it, see TestAccLaterAttributes",
+		"netbox_module_type.module_bay_types":                 "depends on who set it, see TestAccLaterAttributes",
+		"netbox_module_type.attributes":                       "depends on who set it, see TestAccModuleTypeResource_attributes",
+		"netbox_module_type.profile":                          "depends on who set it, see TestAccProfiles_assignment",
 		"netbox_power_feed.mark_connected":                    keptByPlan,
 		"netbox_rack.desc_units":                              fromRackType,
 		"netbox_rack.form_factor":                             fromRackType,
+		"netbox_rack.group":                                   "depends on who set it, see TestAccLaterAttributes",
 		"netbox_rack.outer_unit":                              fromRackType,
 		"netbox_rack.starting_unit":                           fromRackType,
 		"netbox_rack.u_height":                                fromRackType,
@@ -521,16 +540,20 @@ var (
 		"netbox_rack_type.width":                              keptByPlan,
 		"netbox_service.parent_object_id":                     oneRequired,
 		"netbox_service.parent_object_type":                   oneRequired,
-		"netbox_service_template.protocol":                    keptByPlan,
+		"netbox_service.port_mappings":                        oneRequired,
+		"netbox_service_template.port_mappings":               oneRequired,
 		"netbox_tag.color":                                    keptByPlan,
 		"netbox_tunnel_termination.role":                      keptByPlan,
 		"netbox_virtual_machine.local_context_data":           "depends on who set it, see TestAccLocalContextData",
+		"netbox_virtual_machine.virtual_machine_type":         "depends on who set it, see TestAccLaterAttributes",
+		"netbox_vm_interface.vlan_translation_policy":         "depends on who set it, see TestInterfaceVLANTranslationPolicy",
 		"netbox_wireless_link.status":                         keptByPlan,
 	}
 )
 
 const (
-	secret = "a secret, which the provider doesn't read back"
+	secret    = "a secret, which the provider doesn't read back"
+	notStored = "NetBox doesn't store where an address was allocated from; an import ID can include it"
 	// The attributes are computed without a default, so Terraform fills in the
 	// value from the state. A default would change objects whose value was set
 	// outside Terraform.

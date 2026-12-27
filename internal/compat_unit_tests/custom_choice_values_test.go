@@ -101,6 +101,13 @@ func TestCustomChoiceValues(t *testing.T) {
 			references: []string{"/api/circuits/providers/", circuitTypes},
 		},
 		{
+			typeName: "netbox_virtual_circuit", attribute: "status", path: "/api/circuits/virtual-circuits/",
+			dataSource: datasources.NewVirtualCircuitDataSource,
+			config:     attributes{"cid": "a", "provider_network": "1", "type": "1"},
+			object:     map[string]any{"cid": "a", "provider_network": reference("n"), "type": reference("t")},
+			references: []string{"/api/circuits/provider-networks/", "/api/circuits/virtual-circuit-types/"},
+		},
+		{
 			typeName: "netbox_circuit_group_assignment", attribute: "priority", path: "/api/circuits/circuit-group-assignments/",
 			dataSource: datasources.NewCircuitGroupAssignmentDataSource,
 			config:     attributes{"group_id": "1", "member_type": "circuits.circuit", "member_id": 1},

@@ -205,7 +205,7 @@ func coolingConfig(resourceType, name string, index int) string {
 			config += fmt.Sprintf("  label = \"Label %d\"\n", index)
 		}
 		if !object.template {
-			config += "  tags = [netbox_tag.test.slug]\n"
+			config += testTagLine
 		}
 	}
 	// The object keeps the tag when the attribute is removed, and NetBox may fail

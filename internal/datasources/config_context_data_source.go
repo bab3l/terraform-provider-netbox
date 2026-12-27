@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/bab3l/go-netbox"
+	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -32,6 +33,8 @@ type ConfigContextDataSourceModel struct {
 	Description   types.String `tfsdk:"description"`
 	Weight        types.Int64  `tfsdk:"weight"`
 	IsActive      types.Bool   `tfsdk:"is_active"`
+	ProfileID     types.Int64  `tfsdk:"profile_id"`
+	Profile       types.String `tfsdk:"profile"`
 	Data          types.String `tfsdk:"data"`
 	Regions       types.Set    `tfsdk:"regions"`
 	SiteGroups    types.Set    `tfsdk:"site_groups"`
@@ -78,6 +81,8 @@ func (d *ConfigContextDataSource) Schema(ctx context.Context, req datasource.Sch
 				MarkdownDescription: "Whether the config context is active.",
 				Computed:            true,
 			},
+			"profile_id": nbschema.DSComputedInt64Attribute("The ID of the config context profile (NetBox 4.4 and later)."),
+			"profile":    nbschema.DSComputedStringAttribute("The name of the config context profile (NetBox 4.4 and later)."),
 			"data": schema.StringAttribute{
 				MarkdownDescription: "The JSON configuration data.",
 				Computed:            true,
@@ -265,6 +270,12 @@ func mapConfigContextDataSourceResponse(ctx context.Context, result *netbox.Conf
 		data.IsActive = types.BoolValue(result.GetIsActive())
 	} else {
 		data.IsActive = types.BoolNull()
+	}
+
+	data.ProfileID, data.Profile = types.Int64Null(), types.StringNull()
+	if profile := result.Profile.Get(); profile != nil {
+		data.ProfileID = types.Int64Value(profile.GetId())
+		data.Profile = types.StringValue(profile.GetName())
 	}
 
 	// Data field - serialize JSON back to string

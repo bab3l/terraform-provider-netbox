@@ -89,7 +89,7 @@ output "interface_objects" {
 ### Read-Only
 
 - `ids` (List of String) List of interface IDs that match the query.
-- `interfaces` (Attributes List) List of matching interfaces as objects containing `id`, `name`, `mac_address` and `primary_mac_address`. (see [below for nested schema](#nestedatt--interfaces))
+- `interfaces` (Attributes List) List of matching interfaces as objects containing `id`, `name`, `mac_address`, `primary_mac_address` and `vlan_translation_policy`. (see [below for nested schema](#nestedatt--interfaces))
 - `names` (List of String) List of interface names that match the query.
 
 <a id="nestedblock--filter"></a>
@@ -97,7 +97,7 @@ output "interface_objects" {
 
 Required:
 
-- `name` (String) Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `q`, `custom_field`, `custom_field_value`).
+- `name` (String) Filter key name (e.g. `name`, `name__ic`, `device`, `device_id`, `site`, `site_id`, `type`, `enabled`, `tag`, `q`, `vlan_translation_policy`, `vlan_translation_policy_id`, `custom_field`, `custom_field_value`).
 - `values` (List of String) List of values for this filter.
 
 
@@ -110,3 +110,4 @@ Read-Only:
 - `mac_address` (String) The address of the interface's primary MAC address.
 - `name` (String) Interface name.
 - `primary_mac_address` (String) ID of the interface's primary MAC address (a `netbox_mac_address`).
+- `vlan_translation_policy` (String) ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`).

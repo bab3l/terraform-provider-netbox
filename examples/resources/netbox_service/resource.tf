@@ -31,8 +31,7 @@ resource "netbox_device" "test" {
 
 resource "netbox_service" "test" {
   name               = "SSH"
-  protocol           = "tcp"
-  ports              = [22]
+  port_mappings      = ["tcp/22"]
   parent_object_type = "dcim.device"
   parent_object_id   = netbox_device.test.id
   description        = "SSH service for remote administration"
@@ -77,10 +76,17 @@ resource "netbox_fhrp_group" "test" {
 
 resource "netbox_service" "fhrp" {
   name               = "HTTPS"
-  protocol           = "tcp"
-  ports              = [443]
+  port_mappings      = ["tcp/443"]
   parent_object_type = "ipam.fhrpgroup"
   parent_object_id   = netbox_fhrp_group.test.id
+}
+
+# A service with several protocols (requires NetBox 4.7 or later)
+resource "netbox_service" "dns" {
+  name               = "DNS"
+  port_mappings      = ["tcp/53", "udp/53"]
+  parent_object_type = "dcim.device"
+  parent_object_id   = netbox_device.test.id
 }
 
 # Optional: seed owned custom fields during import
