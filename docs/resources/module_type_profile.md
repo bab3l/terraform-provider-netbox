@@ -1,5 +1,5 @@
 ---
-page_title: "netbox_module_type_profile Resource - netbox"
+page_title: "netbox_module_type_profile Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
   Manages a module type profile in NetBox. A profile defines, with a JSON schema, which attributes the module types that use it have, such as the number of cores of a CPU. Assign it with the profile attribute of netbox_module_type. Requires NetBox 4.3 or later.
@@ -70,7 +70,7 @@ import {
 - `comments` (String) Additional comments or notes about the module type profile. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the module type profile.
-- `schema` (String) The JSON schema of the `attributes` that module types with this profile can have, serialized as JSON. NetBox requires it to define `properties`, and doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.
+- `schema` (String) The JSON schema of the `attributes` that module types with this profile can have, serialized as JSON. NetBox 4.5 and older require it to define `properties`. NetBox doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only

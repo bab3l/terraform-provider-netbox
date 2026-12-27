@@ -1,5 +1,5 @@
 ---
-page_title: "netbox_module_type Resource - netbox"
+page_title: "netbox_module_type Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
   Manages a module type in NetBox. Module types define hardware module specifications (model, manufacturer, etc.) that can be instantiated as modules within devices.

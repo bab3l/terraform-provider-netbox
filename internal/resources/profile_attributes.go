@@ -26,8 +26,8 @@ import (
 // profileSchemaAttribute returns the JSON schema attribute of a profile.
 func profileSchemaAttribute(description string) schema.StringAttribute {
 	return schema.StringAttribute{
-		MarkdownDescription: description + ", serialized as JSON. NetBox requires it to define `properties`, " +
-			"and doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.",
+		MarkdownDescription: description + ", serialized as JSON. NetBox 4.5 and older require it to define `properties`. " +
+			"NetBox doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.",
 		Optional:      true,
 		Validators:    []validator.String{jsonObject{}},
 		PlanModifiers: []planmodifier.String{planmodifiers.IgnoreJSONFormatting()},

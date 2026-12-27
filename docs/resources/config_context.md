@@ -1,5 +1,5 @@
 ---
-page_title: "netbox_config_context Resource - netbox"
+page_title: "netbox_config_context Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
   Manages a config context in Netbox. Config contexts allow you to define arbitrary JSON data that is automatically merged and applied to devices and virtual machines based on assignment criteria.

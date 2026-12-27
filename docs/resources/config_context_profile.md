@@ -1,5 +1,5 @@
 ---
-page_title: "netbox_config_context_profile Resource - netbox"
+page_title: "netbox_config_context_profile Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
   Manages a config context profile in NetBox. A profile defines, with a JSON schema, what the data of the config contexts that use it must look like. Assign it with the profile attribute of netbox_config_context. Requires NetBox 4.4 or later.
@@ -63,7 +63,7 @@ import {
 
 - `comments` (String) Additional comments or notes about the config context profile. Supports Markdown formatting.
 - `description` (String) Description of the config context profile.
-- `schema` (String) The JSON schema for the `data` of config contexts with this profile, serialized as JSON. NetBox requires it to define `properties`, and doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.
+- `schema` (String) The JSON schema for the `data` of config contexts with this profile, serialized as JSON. NetBox 4.5 and older require it to define `properties`. NetBox doesn't check objects that already use the profile when the schema changes. Without a schema, NetBox checks nothing.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox. Requires NetBox 4.5 or later: the API of NetBox 4.4 doesn't save tags on config context profiles.
 
 ### Read-Only
