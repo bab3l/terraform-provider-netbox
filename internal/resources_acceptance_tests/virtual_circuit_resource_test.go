@@ -329,6 +329,11 @@ resource "netbox_virtual_circuit_termination" "test" {
   virtual_circuit = netbox_virtual_circuit.%[2]s.id
   interface       = netbox_interface.%[3]s.id
   %[4]s
+
+  # After the failed update of the last step, Terraform doesn't know that the
+  # termination still uses the previous interface. NetBox can fail to delete that
+  # one at the same time as the virtual circuit.
+  depends_on = [netbox_interface.virtual, netbox_interface.lag, netbox_interface.bridge]
 }
 `, name, circuit, interfaceName, attributes)
 	}
