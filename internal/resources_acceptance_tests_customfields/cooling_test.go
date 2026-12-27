@@ -135,11 +135,19 @@ data "netbox_%[5]s" "test" {
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(address, "custom_fields.#", "1"),
 							testutil.CheckCustomFieldValue(address, cfEnv, "text", "staging"),
+							testutil.CheckCustomFieldValue("data."+address, cfOwner, "text", "team-a"),
 						),
 					},
-					{Config: config("none", ""), Check: resource.TestCheckResourceAttr(address, "custom_fields.#", "0")},
 					{
-						// NetBox kept both.
+						// NetBox keeps both.
+						Config: config("none", ""),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(address, "custom_fields.#", "0"),
+							testutil.CheckCustomFieldValue("data."+address, cfEnv, "text", "staging"),
+							testutil.CheckCustomFieldValue("data."+address, cfOwner, "text", "team-a"),
+						),
+					},
+					{
 						Config:           both,
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)}},
 						Check:            testutil.CheckCustomFieldValue("data."+address, cfOwner, "text", "team-a"),
