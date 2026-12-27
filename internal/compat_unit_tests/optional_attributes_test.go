@@ -520,6 +520,7 @@ var (
 		"netbox_power_feed.mark_connected":                    keptByPlan,
 		"netbox_rack.cooling_capability":                      "depends on who set it, see TestAccCoolingAttributes",
 		"netbox_rack.cooling_capacity":                        "depends on who set it, see TestAccCoolingAttributes",
+		"netbox_rack.outer_height":                            "depends on who set it, see TestAccRackOuterHeight",
 		"netbox_rack.desc_units":                              fromRackType,
 		"netbox_rack.form_factor":                             fromRackType,
 		"netbox_rack.outer_unit":                              fromRackType,

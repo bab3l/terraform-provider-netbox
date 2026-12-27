@@ -169,6 +169,16 @@ func (m clearRemoved) PlanModifyFloat64(ctx context.Context, req planmodifier.Fl
 	}
 }
 
+func (m clearRemoved) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
+		return
+	}
+	resp.PlanValue = req.StateValue
+	if m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics) {
+		resp.PlanValue = types.Int64Null()
+	}
+}
+
 // inherited returns whether another object decides the value.
 func (m clearRemoved) inherited(ctx context.Context, config tfsdk.Config, diags *diag.Diagnostics) bool {
 	if m.attribute.inheritedFrom == "" {

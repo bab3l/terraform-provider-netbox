@@ -14,13 +14,21 @@ import (
 
 var _ resource.ResourceWithValidateConfig = &IPRangeResource{}
 
-func hasPrefixLength(address types.String) bool {
-	return strings.Contains(address.ValueString(), "/")
+// addressFromAPI returns an address as NetBox has it. It keeps the spelling of the
+// state, such as without a prefix length, if that means the same address.
+func addressFromAPI(current types.String, address string) types.String {
+	if utils.IsSet(current) {
+		before, beforeErr := addressPrefix(current.ValueString())
+		now, nowErr := addressPrefix(address)
+		if beforeErr == nil && nowErr == nil && before == now {
+			return current
+		}
+	}
+	return types.StringValue(withoutHostPrefixLength(address))
 }
 
 // withoutHostPrefixLength removes the prefix length that NetBox adds to an
-// address without one. It is for an import, where the configured value isn't
-// known. An IPv6 address keeps /32, which someone chose.
+// address without one. An IPv6 address keeps /32, which someone chose.
 func withoutHostPrefixLength(address string) string {
 	if strings.Contains(address, ":") {
 		return strings.TrimSuffix(address, "/128")

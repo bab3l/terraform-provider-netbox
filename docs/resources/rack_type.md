@@ -60,6 +60,7 @@ import {
 - `max_weight` (Number) Maximum load capacity for the rack.
 - `mounting_depth` (Number) Maximum depth of a mounted device, in millimeters. For four-post racks, this is the distance between the front and rear rails.
 - `outer_depth` (Number) Outer dimension of rack (depth) in millimeters or inches.
+- `outer_height` (Number) Outer height of racks of this type, in `outer_unit`. NetBox copies it to the racks of this type. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.3 or later.
 - `outer_unit` (String) Unit for outer dimensions. Valid values: `mm`, `in`.
 - `outer_width` (Number) Outer dimension of rack (width) in millimeters or inches.
 - `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.

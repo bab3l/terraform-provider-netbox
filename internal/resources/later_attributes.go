@@ -67,6 +67,12 @@ func (a laterAttribute) requireRelease(ctx context.Context, client *netbox.APICl
 	}
 }
 
+// sendLater returns whether a request must mention an attribute: to set it, or to
+// clear one that was removed. The state is null for Create.
+func sendLater(plan, state attr.Value) bool {
+	return utils.IsSet(plan) || plan.IsNull() && !state.IsNull()
+}
+
 // setReference writes a reference to a request. The state is null for Create.
 func setReference(
 	ctx context.Context,

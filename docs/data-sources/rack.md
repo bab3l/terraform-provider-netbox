@@ -93,6 +93,7 @@ output "rack_pdu_count" {
 - `max_weight` (String) Maximum weight capacity of the rack.
 - `mounting_depth` (String) Maximum depth of equipment that can be installed (in mm).
 - `outer_depth` (String) Outer depth of the rack.
+- `outer_height` (Number) Outer height of the rack, in `outer_unit` (NetBox 4.3 and later).
 - `outer_unit` (String) Unit of measurement for outer dimensions (`mm`, `in`).
 - `outer_width` (String) Outer width of the rack.
 - `owner` (String) Name of the owner of the object (NetBox 4.5 and later).

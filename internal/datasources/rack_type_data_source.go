@@ -46,6 +46,7 @@ type RackTypeDataSourceModel struct {
 	StartingUnit      types.Int64   `tfsdk:"starting_unit"`
 	DescUnits         types.Bool    `tfsdk:"desc_units"`
 	OuterWidth        types.Int64   `tfsdk:"outer_width"`
+	OuterHeight       types.Int64   `tfsdk:"outer_height"`
 	OuterDepth        types.Int64   `tfsdk:"outer_depth"`
 	OuterUnit         types.String  `tfsdk:"outer_unit"`
 	Weight            types.Float64 `tfsdk:"weight"`
@@ -140,6 +141,7 @@ func (d *RackTypeDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				Computed:            true,
 			},
 			"cooling_capability": nbschema.DSComputedStringAttribute("How devices in racks of this type can be cooled (NetBox 4.7 and later)."),
+			"outer_height":       nbschema.DSComputedInt64Attribute("Outer height of racks of this type, in `outer_unit` (NetBox 4.3 and later)."),
 			"cooling_capacity":   nbschema.DSComputedFloat64Attribute("Cooling capacity of racks of this type in kilowatts (NetBox 4.7 and later)."),
 			"mounting_depth": schema.Int64Attribute{
 				MarkdownDescription: "Maximum depth of a mounted device, in millimeters.",
@@ -379,6 +381,10 @@ func (d *RackTypeDataSource) mapResponseToModel(ctx context.Context, rackType *n
 
 	data.CoolingCapability = coolingChoiceFromAPI(rackType.CoolingCapability.Get().GetValue())
 	data.CoolingCapacity = types.Float64PointerValue(rackType.CoolingCapacity.Get())
+	data.OuterHeight = types.Int64Null()
+	if height := rackType.OuterHeight.Get(); height != nil {
+		data.OuterHeight = types.Int64Value(int64(*height))
+	}
 
 	// Map mounting_depth
 	if mountingDepth, ok := rackType.GetMountingDepthOk(); ok && mountingDepth != nil {
