@@ -435,7 +435,8 @@ func (r *WirelessLANResource) Update(ctx context.Context, req resource.UpdateReq
 
 	if !plan.AuthPSK.IsNull() && !plan.AuthPSK.IsUnknown() {
 		apiReq.SetAuthPsk(plan.AuthPSK.ValueString())
-	} else if plan.AuthPSK.IsNull() {
+	} else if plan.AuthPSK.IsNull() && !state.AuthPSK.IsNull() {
+		// Not for a key that was set outside Terraform, which no plan shows.
 		apiReq.SetAuthPsk("")
 	}
 
@@ -671,7 +672,7 @@ func (r *WirelessLANResource) mapResponseToModel(ctx context.Context, wlan *netb
 		data.AuthCipher = types.StringNull()
 	}
 
-	// Note: auth_psk is not returned by API, handled separately in Read/Update
+	// auth_psk isn't read back: the state only has one that was configured.
 	// Map comments
 	if comments, ok := wlan.GetCommentsOk(); ok && comments != nil && *comments != "" {
 		data.Comments = types.StringValue(*comments)

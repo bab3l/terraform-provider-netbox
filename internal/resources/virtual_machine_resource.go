@@ -445,7 +445,9 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 			return nil
 		}
 		vmRequest.Site = *netbox.NewNullableInt64(site)
-	} else if plan.Site.IsNull() {
+	} else if plan.Site.IsNull() && (state == nil || !state.Site.IsNull() || !plan.Cluster.Equal(state.Cluster)) {
+		// NetBox then takes the site from the cluster. Otherwise the site isn't
+		// Terraform's, and no plan shows it.
 		vmRequest.SetSiteNil()
 	}
 
