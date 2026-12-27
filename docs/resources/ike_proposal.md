@@ -38,7 +38,7 @@ import {
 
 ### Optional
 
-- `authentication_algorithm` (String) The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`.
+- `authentication_algorithm` (String) The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: `hmac-sha1`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, `hmac-md5`. Removing the attribute keeps the current value, because NetBox can't clear it.
 - `comments` (String) Additional comments or notes about the IKE proposal. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the IKE proposal.

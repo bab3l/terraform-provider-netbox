@@ -47,7 +47,7 @@ func TestLocalContextDataPlan(t *testing.T) {
 			// Its type is internal to the framework.
 			reflect.ValueOf(&req.Private).Elem().Set(reflect.New(reflect.TypeOf(req.Private).Elem()))
 			if tt.managed != "" {
-				if diags := req.Private.SetKey(ctx, localContextDataManagedKey, []byte(tt.managed)); diags.HasError() {
+				if diags := req.Private.SetKey(ctx, localContextDataManaged.key(), []byte(tt.managed)); diags.HasError() {
 					t.Fatal(diags)
 				}
 			}
@@ -80,27 +80,36 @@ func (s fakePrivateState) SetKey(_ context.Context, key string, value []byte) di
 	return nil
 }
 
-func TestForgetClearedLocalContextData(t *testing.T) {
+func TestManagedAttributeRecordRead(t *testing.T) {
 	t.Parallel()
-	value := types.StringValue("{}")
+	null, value := types.StringNull(), types.StringValue("a")
+	read, newlyRead := managedAttribute{name: "a"}, managedAttribute{name: "a", newlyRead: true}
 	for _, tt := range []struct {
-		current      types.String
-		before, want string
+		attribute      managedAttribute
+		prior, current types.String
+		before, want   string
 	}{
-		{value, "true", "true"},
-		{types.StringNull(), "true", "false"},
-		{types.StringNull(), "false", "false"},
+		{read, value, value, "true", "true"},
+		{read, value, null, "true", "false"},
+		{read, value, null, "false", "false"},
+		{read, value, value, "", ""},
+		{read, null, value, "", ""},
 		// Read must not touch the private state of every resource after an upgrade.
-		{types.StringNull(), "", ""},
+		{read, null, null, "", ""},
+		{newlyRead, null, null, "", ""},
+		{newlyRead, null, value, "", "false"},
+		{newlyRead, value, value, "", "true"},
+		{newlyRead, null, value, "true", "true"},
+		{newlyRead, value, value, "false", "false"},
 	} {
 		private := fakePrivateState{}
 		if tt.before != "" {
-			private[localContextDataManagedKey] = tt.before
+			private[tt.attribute.key()] = tt.before
 		}
 		var diags diag.Diagnostics
-		forgetClearedLocalContextData(context.Background(), tt.current, private, &diags)
-		if got := private[localContextDataManagedKey]; got != tt.want || diags.HasError() {
-			t.Errorf("%s with %q recorded: got %q, want %q (%v)", tt.current, tt.before, got, tt.want, diags)
+		tt.attribute.recordRead(context.Background(), tt.prior, tt.current, private, &diags)
+		if got := private[tt.attribute.key()]; got != tt.want || diags.HasError() {
+			t.Errorf("%+v from %s to %s with %q recorded: got %q, want %q (%v)", tt.attribute, tt.prior, tt.current, tt.before, got, tt.want, diags)
 		}
 	}
 }

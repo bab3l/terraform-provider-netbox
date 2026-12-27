@@ -82,7 +82,7 @@ func (r *IPSecPolicyResource) Schema(ctx context.Context, req resource.SchemaReq
 				ElementType:         types.Int64Type,
 			},
 			"pfs_group": schema.Int64Attribute{
-				MarkdownDescription: "The Diffie-Hellman group for Perfect Forward Secrecy. Optional. Valid values: " + choices.Ranges(netbox.AllowedIPSecPolicyPfsGroupValueEnumValues) + ".",
+				MarkdownDescription: "The Diffie-Hellman group for Perfect Forward Secrecy. Optional. Valid values: " + choices.Ranges(netbox.AllowedIPSecPolicyPfsGroupValueEnumValues) + ". Removing the attribute keeps the current value, because NetBox can't clear it.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{

@@ -297,6 +297,7 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_interface":                {object: map[string]any{"mode": tagged}, together: []string{"mode", "tagged_vlans"}},
 	"netbox_notification_group":       {fields: map[string]string{"group_ids": "groups", "user_ids": "users"}},
 	"netbox_prefix":                   {omit: []string{"site"}, together: []string{"scope_type", "scope_id"}},
+	"netbox_rack":                     {object: map[string]any{"width": map[string]any{"value": 19, "label": "19 inches"}}},
 	"netbox_service":                  {omit: []string{"device", "virtual_machine"}},
 	"netbox_tunnel_termination":       {object: map[string]any{"outside_ip": map[string]any{"id": 1, "url": "", "display": "1", "address": "192.0.2.1/32"}}},
 	"netbox_vlan_group":               {together: []string{"scope_type", "scope_id"}},
@@ -365,6 +366,73 @@ func (tf *terraform) removalProblem(removed *tfprotov6.SchemaAttribute, state ma
 	return ""
 }
 
+// unrelatedUpdateProblem updates an object with a value in NetBox that the
+// configuration doesn't have, and says what is wrong if the update changes it
+// without showing that in the plan.
+func (tf *terraform) unrelatedUpdateProblem(unconfigured *tfprotov6.SchemaAttribute, state map[string]tftypes.Value, how optionalAttributesOf) string {
+	config := map[string]tftypes.Value{}
+	proposed := map[string]tftypes.Value{}
+	updated := false
+	for _, name := range []string{"description", "comments", "name", "label", "priority", "outside_ip"} {
+		value, ok := state[name]
+		if !ok || name == unconfigured.Name || updated {
+			continue
+		}
+		updated = true
+		if name == "outside_ip" {
+			config[name] = tftypes.NewValue(tftypes.String, "7")
+		} else if value.Type().Is(tftypes.String) {
+			config[name] = tftypes.NewValue(tftypes.String, "updated")
+		} else {
+			config[name] = tftypes.NewValue(tftypes.Number, 7)
+		}
+	}
+	if !updated {
+		return "the test knows no attribute to update"
+	}
+	for _, a := range tf.schema.Block.Attributes {
+		if _, ok := config[a.Name]; !ok {
+			config[a.Name] = state[a.Name]
+			if a.Name == unconfigured.Name || !a.Optional && !a.Required || slices.Contains(how.omit, a.Name) {
+				config[a.Name] = tftypes.NewValue(a.ValueType(), nil)
+			}
+		}
+		proposed[a.Name] = config[a.Name]
+		if a.Computed && config[a.Name].IsNull() {
+			proposed[a.Name] = state[a.Name]
+		}
+	}
+	ctx := context.Background()
+	plan, err := tf.server.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
+		TypeName: tf.typeName, Config: tf.encode(tf.schema, config),
+		PriorState: tf.encode(tf.schema, state), ProposedNewState: tf.encode(tf.schema, proposed),
+	})
+	if err != nil {
+		return err.Error()
+	}
+	if text := errorText(plan.Diagnostics); text != "" {
+		return "plan: " + text
+	}
+	planned := tf.decode(plan.PlannedState)[unconfigured.Name]
+	if planned.IsKnown() && !planned.Equal(state[unconfigured.Name]) || len(plan.RequiresReplace) > 0 {
+		return "" // The plan shows it.
+	}
+	resp, err := tf.server.ApplyResourceChange(ctx, &tfprotov6.ApplyResourceChangeRequest{
+		TypeName: tf.typeName, Config: tf.encode(tf.schema, config),
+		PriorState: tf.encode(tf.schema, state), PlannedState: plan.PlannedState,
+	})
+	if err != nil {
+		return err.Error()
+	}
+	if text := errorText(resp.Diagnostics); text != "" {
+		return "apply: " + text
+	}
+	if got := tf.decode(resp.NewState)[unconfigured.Name]; !got.Equal(state[unconfigured.Name]) {
+		return fmt.Sprintf("another update changes it from %s to %s", state[unconfigured.Name], got)
+	}
+	return ""
+}
+
 // These attributes don't behave like the others. An entry that is no longer
 // needed fails the test.
 var (
@@ -382,6 +450,15 @@ var (
 		"netbox_ike_policy.preshared_key": secret,
 		"netbox_webhook.secret":           secret,
 		"netbox_wireless_lan.auth_psk":    secret,
+	}
+	// notKept change, or can't be tested, when another attribute is updated and
+	// they aren't configured.
+	notKept = map[string]string{
+		"netbox_device.location":                "NetBox takes it from the rack, and allows no other",
+		"netbox_front_port.rear_ports":          oneRequired,
+		"netbox_front_port_template.rear_ports": oneRequired,
+		"netbox_service.parent_object_id":       oneRequired,
+		"netbox_service.parent_object_type":     oneRequired,
 	}
 	// notCleared keep their value when they are removed from the configuration.
 	notCleared = map[string]string{
@@ -514,6 +591,17 @@ func TestOptionalAttributes(t *testing.T) {
 				check(a.Name, problem, changesNotShown)
 
 				var problems []string
+				if a.Computed {
+					for i, base := range []map[string]tftypes.Value{state, other} {
+						fake.use(i)
+						if problem := tf.unrelatedUpdateProblem(a, base, how); problem != "" {
+							problems = append(problems, problem)
+						}
+					}
+					check(a.Name, strings.Join(problems, "; "), notKept)
+				}
+
+				problems = nil
 				for i, base := range []map[string]tftypes.Value{state, other} {
 					fake.use(i)
 					base = maps.Clone(base)

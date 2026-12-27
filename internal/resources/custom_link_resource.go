@@ -97,7 +97,7 @@ func (r *CustomLinkResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 			},
 			"button_class": schema.StringAttribute{
-				MarkdownDescription: "CSS class for the button. Valid values: " + choices.List(netbox.AllowedCustomLinkButtonClassValueEnumValues) + ".",
+				MarkdownDescription: "CSS class for the button. Valid values: " + choices.List(netbox.AllowedCustomLinkButtonClassValueEnumValues) + ". Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{

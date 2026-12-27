@@ -313,8 +313,10 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 
 	// Build the API request - NetBox before 4.7 requires protocol and ports
 	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
-	if !plan.Protocol.IsNull() && !plan.Protocol.IsUnknown() {
+	if utils.IsSet(plan.Protocol) {
 		protocol = netbox.ServiceTemplateProtocolValue(plan.Protocol.ValueString())
+	} else if utils.IsSet(state.Protocol) {
+		protocol = netbox.ServiceTemplateProtocolValue(state.Protocol.ValueString())
 	}
 	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(plan.Name.ValueString())
 	serviceTemplateRequest.SetProtocol(protocol)

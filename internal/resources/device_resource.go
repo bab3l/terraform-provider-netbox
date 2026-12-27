@@ -401,8 +401,8 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
-	recordAirflow(ctx, req.Config, resp.Private, &resp.Diagnostics)
-	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -453,6 +453,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	// Map response to state
 	// Preserve the custom_fields value from before mapping (for unmanaged/cleared fields)
 	originalTags := data.Tags
+	originalLocalContext := data.LocalContextData
 	originalAirflow := data.Airflow
 	originalCustomFields := data.CustomFields
 
@@ -476,8 +477,8 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
-	updateAirflowRecord(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
-	forgetClearedLocalContextData(ctx, data.LocalContextData, resp.Private, &resp.Diagnostics)
+	deviceAirflowManaged.recordRead(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -753,8 +754,8 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(plan.ID.ValueString()), plan.CustomFields, &resp.Diagnostics)
 
-	recordAirflow(ctx, req.Config, resp.Private, &resp.Diagnostics)
-	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

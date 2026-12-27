@@ -87,7 +87,7 @@ func (r *IKEPolicyResource) Schema(ctx context.Context, req resource.SchemaReque
 				},
 			},
 			"mode": schema.StringAttribute{
-				MarkdownDescription: "The IKE negotiation mode. Valid values: " + choices.List(netbox.AllowedIKEPolicyModeValueEnumValues) + ". Only applicable for IKEv1.",
+				MarkdownDescription: "The IKE negotiation mode. Valid values: " + choices.List(netbox.AllowedIKEPolicyModeValueEnumValues) + ". Only applicable for IKEv1. Removing the attribute keeps the current value, because NetBox can't clear it.",
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{

@@ -95,7 +95,7 @@ func (r *IKEProposalResource) Schema(ctx context.Context, req resource.SchemaReq
 				},
 			},
 			"authentication_algorithm": schema.StringAttribute{
-				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: " + choices.List(netbox.AllowedIKEProposalAuthenticationAlgorithmValueEnumValues) + ".",
+				MarkdownDescription: "The authentication algorithm (hash) for the IKE proposal. Optional. Valid values: " + choices.List(netbox.AllowedIKEProposalAuthenticationAlgorithmValueEnumValues) + ". Removing the attribute keeps the current value, because NetBox can't clear it.",
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
