@@ -24,6 +24,17 @@ func LookupProviderNetwork(ctx context.Context, client *netbox.APIClient, value 
 	return listedID(resourceName, value, list.GetResults(), resp, err)
 }
 
+// LookupVLANTranslationPolicy looks up a VLAN Translation Policy by ID or name.
+func LookupVLANTranslationPolicy(ctx context.Context, client *netbox.APIClient, value string) (*int64, diag.Diagnostics) {
+	const resourceName = "VLAN Translation Policy"
+	if id, ok := utils.ParseReferenceID(value); ok {
+		policy, resp, err := client.IpamAPI.IpamVlanTranslationPoliciesRetrieve(ctx, id).Execute()
+		return retrievedID(resourceName, id, policy, resp, err)
+	}
+	list, resp, err := client.IpamAPI.IpamVlanTranslationPoliciesList(ctx).Name([]string{value}).Execute()
+	return listedID(resourceName, value, list.GetResults(), resp, err)
+}
+
 // LookupRearPortTemplate looks up a Rear Port Template by ID, or by name within
 // a device type or module type (either may be nil).
 func LookupRearPortTemplate(ctx context.Context, client *netbox.APIClient, value string, deviceTypeID, moduleTypeID *int64) (*int64, diag.Diagnostics) {

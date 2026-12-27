@@ -54,6 +54,8 @@ type InterfaceDataSourceModel struct {
 	CustomFields  types.Set    `tfsdk:"custom_fields"`
 
 	PrimaryMacAddress types.String `tfsdk:"primary_mac_address"`
+
+	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
 }
 
 func (d *InterfaceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -95,6 +97,8 @@ func (d *InterfaceDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields":  nbschema.DSCustomFieldsAttribute(),
 
 			"primary_mac_address": nbschema.DSComputedStringAttribute("ID of the interface's primary MAC address (a `netbox_mac_address`)."),
+
+			"vlan_translation_policy": nbschema.DSComputedStringAttribute("ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`)."),
 		},
 	}
 }
@@ -309,6 +313,7 @@ func (d *InterfaceDataSource) mapInterfaceToDataSource(ctx context.Context, ifac
 	} else {
 		data.PrimaryMacAddress = types.StringNull()
 	}
+	data.VLANTranslationPolicy = vlanTranslationPolicyID(iface.VlanTranslationPolicy.Get())
 
 	// Speed
 	if speed, ok := iface.GetSpeedOk(); ok && speed != nil {

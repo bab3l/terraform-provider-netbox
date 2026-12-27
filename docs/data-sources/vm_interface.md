@@ -99,6 +99,7 @@ output "interface_is_management" {
 - `tagged_vlans` (List of String) Tagged VLANs assigned to this interface.
 - `tags` (List of String) Tags assigned to this VM interface.
 - `untagged_vlan` (String) The untagged VLAN assigned to this interface.
+- `vlan_translation_policy` (String) ID of the VLAN translation policy of the interface (a `netbox_vlan_translation_policy`).
 - `vrf` (String) The VRF assigned to this interface.
 
 <a id="nestedatt--custom_fields"></a>

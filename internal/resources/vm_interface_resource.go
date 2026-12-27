@@ -67,6 +67,8 @@ type VMInterfaceResourceModel struct {
 	CustomFields   types.Set    `tfsdk:"custom_fields"`
 
 	PrimaryMACAddress types.String `tfsdk:"primary_mac_address"`
+
+	VLANTranslationPolicy types.String `tfsdk:"vlan_translation_policy"`
 }
 
 // Metadata returns the resource type name.
@@ -134,6 +136,7 @@ func (r *VMInterfaceResource) Schema(ctx context.Context, req resource.SchemaReq
 	}
 
 	addInterfaceMACAddressAttributes(resp.Schema.Attributes, "netbox_vm_interface")
+	resp.Schema.Attributes["vlan_translation_policy"] = vlanTranslationPolicyAttribute()
 
 	// Add description attribute
 	maps.Copy(resp.Schema.Attributes, nbschema.DescriptionOnlyAttributes("VM interface"))
@@ -237,6 +240,8 @@ func (r *VMInterfaceResource) mapVMInterfaceToState(ctx context.Context, iface *
 	} else {
 		data.UntaggedVLAN = types.StringNull()
 	}
+
+	data.VLANTranslationPolicy = vlanTranslationPolicyFromAPI(iface.VlanTranslationPolicy.Get(), data.VLANTranslationPolicy)
 
 	// Tagged VLANs
 	data.TaggedVLANs = updateVMInterfaceTaggedVLANs(ctx, data.TaggedVLANs, iface.GetTaggedVlans(), diags)
@@ -362,6 +367,8 @@ func (r *VMInterfaceResource) buildVMInterfaceRequest(ctx context.Context, plan 
 		// Only explicitly set to nil if we're clearing a previously set value
 		ifaceRequest.SetVrfNil()
 	}
+
+	setVLANTranslationPolicy(ctx, r.client, ifaceRequest, plan.VLANTranslationPolicy, state.VLANTranslationPolicy, diags)
 
 	// Apply metadata fields individually with merge-aware helpers
 	utils.ApplyTagsFromSlugs(ctx, r.client, ifaceRequest, plan.Tags, diags)
@@ -537,6 +544,7 @@ func (r *VMInterfaceResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -547,6 +555,7 @@ func (r *VMInterfaceResource) Read(ctx context.Context, req resource.ReadRequest
 
 	// Preserve original custom_fields from state for potential restoration
 	originalCustomFields := data.CustomFields
+	originalVLANTranslationPolicy := data.VLANTranslationPolicy
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -604,6 +613,7 @@ func (r *VMInterfaceResource) Read(ctx context.Context, req resource.ReadRequest
 		})
 		data.CustomFields = originalCustomFields
 	}
+	vlanTranslationPolicyManaged.recordRead(ctx, originalVLANTranslationPolicy, data.VLANTranslationPolicy, resp.Private, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -682,6 +692,7 @@ func (r *VMInterfaceResource) Update(ctx context.Context, req resource.UpdateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	vlanTranslationPolicyManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -784,6 +795,7 @@ func (r *VMInterfaceResource) ImportState(ctx context.Context, req resource.Impo
 		if resp.Diagnostics.HasError() {
 			return
 		}
+		data.VLANTranslationPolicy = types.StringNull() // Read adds it, and records that Terraform didn't set it.
 
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, iface.GetCustomFields(), &resp.Diagnostics)
