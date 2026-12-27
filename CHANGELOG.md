@@ -1,5 +1,65 @@
 # Changelog
 
+## v0.2.2 (2026-12-27)
+
+New resources for objects that NetBox 4.2 to 4.7 added, and allocation of the next free address, prefix or VLAN. No attributes were removed or renamed, and existing state keeps working.
+
+### ⚠️ Upgrading from 0.2.1
+
+- `netbox_service` and `netbox_service_template` show a deprecation warning for `protocol` and `ports`. Both keep working until 0.3. Use `port_mappings` instead; switching plans no change.
+- The new attributes on existing resources show no change if they aren't configured. A value that was set in NetBox is kept. Removing such an attribute later clears the value only if Terraform set it.
+- If you use a resource or attribute that your NetBox is too old for, the plan fails and says which release it needs.
+
+### Added
+
+**Next free value** (all supported NetBox releases)
+- **`netbox_available_ip_address`:** the next free IP address of a prefix or an IP range.
+- **`netbox_available_prefix`:** the next free prefix of a given length in a prefix.
+- **`netbox_available_vlan`:** a VLAN with the next free VLAN ID of a VLAN group.
+
+NetBox picks the value once, when the resource is created. After that it stays the same.
+
+**New resources and data sources**
+
+| Resources and data sources | NetBox |
+|---|---|
+| `netbox_virtual_circuit_type`, `netbox_virtual_circuit`, `netbox_virtual_circuit_termination` | 4.2 |
+| `netbox_vlan_translation_policy`, `netbox_vlan_translation_rule` | 4.2 |
+| `netbox_module_type_profile` | 4.3 |
+| `netbox_config_context_profile` | 4.4 |
+| `netbox_owner`, `netbox_owner_group` | 4.5 |
+| `netbox_rack_group`, `netbox_cable_bundle`, `netbox_virtual_machine_type` | 4.6 |
+| `netbox_module_bay_type` | 4.7 |
+| `netbox_cooling_source`, `netbox_cooling_feed`, `netbox_cooling_intake`, `netbox_cooling_outflow`, `netbox_cooling_intake_template`, `netbox_cooling_outflow_template` | 4.7 |
+
+`comments` of `netbox_vlan_translation_policy` need NetBox 4.5. `tags` and `custom_fields` of `netbox_vlan_translation_policy` and `netbox_vlan_translation_rule` need NetBox 4.7.1, and `tags` of `netbox_config_context_profile` need NetBox 4.5.
+
+**New attributes** (resources and data sources)
+
+| Attribute | On | NetBox |
+|---|---|---|
+| `port_mappings` | `netbox_service`, `netbox_service_template` | 4.2; several protocols: 4.7 |
+| `vlan_translation_policy` | `netbox_interface`, `netbox_vm_interface` | 4.2 |
+| `profile`, `attributes` | `netbox_module_type` | 4.3 |
+| `profile` | `netbox_config_context` | 4.4 |
+| `group` | `netbox_rack` | 4.6 |
+| `bundle` | `netbox_cable` | 4.6 |
+| `virtual_machine_type` | `netbox_virtual_machine` | 4.6 |
+| `module_bay_types` | `netbox_module_bay`, `netbox_module_bay_template`, `netbox_module_type` | 4.7 |
+| `cooling_method` | `netbox_device`, `netbox_device_type` | 4.7 |
+
+- A new `netbox_virtual_machine` with a type keeps the `platform`, `vcpus` and `memory` that NetBox takes from the type.
+- **`netbox_interfaces` data source:** `vlan_translation_policy` in the results, and the filters `vlan_translation_policy` and `vlan_translation_policy_id`.
+
+### Deprecated
+- `protocol` and `ports` on `netbox_service` and `netbox_service_template` (resources and data sources). Use `port_mappings` instead. They will be removed in 0.3.
+
+### Changed
+- **`netbox_service` data source:** `protocol` and `ports` are null for a service with several protocols. `ports` was an empty list.
+
+### Fixed
+- **`netbox_service` and `netbox_service_template`:** `ports` that aren't in ascending order no longer fail with "Provider produced inconsistent result after apply" on NetBox 4.7.
+
 ## v0.2.1 (2026-12-27)
 
 Bug fixes for 0.2.0. No attributes were removed or renamed, and existing state keeps working. Some values that NetBox rejects or misreads are now errors; see Changed.

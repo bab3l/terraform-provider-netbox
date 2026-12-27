@@ -164,12 +164,17 @@ Measured on the result:
 
 ### Phase 4: 0.2.x patch releases
 
-**Status (2026-12-27):** 0.2.1 has bug fixes only; see the CHANGELOG. The new resources below follow in later 0.2.x releases.
+**Status (2026-12-27):** 0.2.1 has bug fixes only. 0.2.2 adds the resources below and `port_mappings`; see the CHANGELOG.
 
-- **Resources for object types NetBox added in 4.2–4.7:**
+- **Resources for object types NetBox added in 4.2–4.7** (done):
   - virtual circuits, VLAN translation, owners, cable bundles, rack groups, VM types
   - cooling objects, module bay types, config context profiles, module type profiles
-- **Service `port_mappings`.**
+- **Service `port_mappings`** (done).
+- **Next free IP address, prefix and VLAN** (done).
+- **Next:**
+  - `owner` on the resources whose objects can have one (NetBox 4.5)
+  - `vid_ranges` on `netbox_vlan_group`
+  - `cooling_method` on module types, and the cooling attributes of racks and rack types (NetBox 4.7)
 - **Newer 4.x releases** once the impact report and the matrix pass.
 
 ### Phase 5: Ongoing
