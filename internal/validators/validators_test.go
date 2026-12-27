@@ -705,3 +705,34 @@ func TestValidMACAddress(t *testing.T) {
 		})
 	}
 }
+
+func TestNumericStringValidators(t *testing.T) {
+	t.Parallel()
+	whole := WholeNumber(1, 100)
+	for name, tc := range map[string]struct {
+		validator validator.String
+		value     types.String
+		want      string // the detail of the error
+	}{
+		"whole number":         {whole, types.StringValue("100"), ""},
+		"whole number null":    {whole, types.StringNull(), ""},
+		"whole number unknown": {whole, types.StringUnknown(), ""},
+		"unit":                 {whole, types.StringValue("10GB"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 10GB"},
+		"fraction":             {whole, types.StringValue("4.5"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 4.5"},
+		"too large":            {whole, types.StringValue("101"), "Attribute size must be a whole number from 1 to 100, without a unit, got: 101"},
+		"decimal":              {Decimal(), types.StringValue("4.5"), ""},
+		"decimal null":         {Decimal(), types.StringNull(), ""},
+		"decimal unknown":      {Decimal(), types.StringUnknown(), ""},
+		"decimal with unit":    {Decimal(), types.StringValue("4.5kg"), "Attribute size must be a decimal number, without a unit, got: 4.5kg"},
+	} {
+		resp := &validator.StringResponse{}
+		tc.validator.ValidateString(context.Background(), validator.StringRequest{Path: path.Root("size"), ConfigValue: tc.value}, resp)
+		got := ""
+		if resp.Diagnostics.HasError() {
+			got = resp.Diagnostics.Errors()[0].Detail()
+		}
+		if got != tc.want {
+			t.Errorf("%s: got %q, want %q", name, got, tc.want)
+		}
+	}
+}

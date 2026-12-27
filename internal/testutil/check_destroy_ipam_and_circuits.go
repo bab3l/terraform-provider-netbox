@@ -404,9 +404,7 @@ func CheckVLANDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.IpamAPI.IpamVlansRetrieve(ctx, idInt).Execute()
 
@@ -454,9 +452,7 @@ func CheckASNDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				//nolint:gosec // Safe conversion - ID is from Terraform state, not user input
 				_, resp, err := client.IpamAPI.IpamAsnsRetrieve(ctx, idInt).Execute()
@@ -505,9 +501,7 @@ func CheckAggregateDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.IpamAPI.IpamAggregatesRetrieve(ctx, idInt).Execute()
 
@@ -555,9 +549,7 @@ func CheckPrefixDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.IpamAPI.IpamPrefixesRetrieve(ctx, idInt).Execute()
 
@@ -605,9 +597,7 @@ func CheckIPAddressDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.IpamAPI.IpamIpAddressesRetrieve(ctx, idInt).Execute()
 
@@ -1909,9 +1899,7 @@ func CheckVMInterfaceDestroy(s *terraform.State) error {
 
 		if id != "" {
 
-			var idInt int64
-
-			if _, parseErr := fmt.Sscanf(id, "%d", &idInt); parseErr == nil {
+			if idInt, parseErr := strconv.ParseInt(id, 10, 64); parseErr == nil {
 
 				_, resp, err := client.VirtualizationAPI.VirtualizationInterfacesRetrieve(ctx, idInt).Execute()
 

@@ -39,6 +39,9 @@ type frontPortServer struct {
 	port     map[string]any // the recorded front port
 	rearPort string         // the ID of its rear port
 
+	rearPositions int  // the number of positions of the rear port
+	hideRearPort  bool // the token may not view rear ports
+
 	requests []frontPortRequest // the writes
 	failPut  bool
 }
@@ -50,7 +53,7 @@ type frontPortRequest struct {
 
 func newFrontPortServer(t *testing.T, series string, template bool) *frontPortServer {
 	t.Helper()
-	s := &frontPortServer{t: t, series: series, template: template, port: map[string]any{}}
+	s := &frontPortServer{t: t, series: series, template: template, port: map[string]any{}, rearPositions: 4}
 	if err := json.Unmarshal(load(t, series, "front_port"), &s.port); err != nil {
 		t.Fatal(err)
 	}
@@ -142,11 +145,20 @@ func (s *frontPortServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(status, s.port)
 	case strings.Contains(r.URL.Path, "/rear-port"):
+		rear := map[string]any{}
+		if err := json.Unmarshal(load(s.t, s.series, "rear_port"), &rear); err != nil {
+			s.t.Error(err)
+		}
+		rear["positions"] = s.rearPositions
 		if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "-templates") {
-			reply(http.StatusOK, map[string]any{"count": 1, "results": []json.RawMessage{load(s.t, s.series, "rear_port")}})
+			reply(http.StatusOK, map[string]any{"count": 1, "results": []any{rear}})
 			return
 		}
-		reply(http.StatusOK, load(s.t, s.series, "rear_port"))
+		if s.hideRearPort {
+			reply(http.StatusForbidden, map[string]any{"detail": "no permission"})
+			return
+		}
+		reply(http.StatusOK, rear)
 	case strings.Contains(r.URL.Path, "/devices/"):
 		reply(http.StatusOK, load(s.t, s.series, "device"))
 	case strings.Contains(r.URL.Path, "/device-types/"):
@@ -657,4 +669,54 @@ func TestFrontPortDataSourceMappings(t *testing.T) {
 			check(read(), types.Int64Null(), types.StringNull(), types.Int32Null(), types.Int32Value(1), rearPorts())
 		}
 	})
+}
+
+// NetBox 4.5 and later accept a mapping to a rear port position that doesn't
+// exist, so the provider must not send it. Earlier releases reject it.
+func TestFrontPortMappingsRearPortPositionDoesNotExist(t *testing.T) {
+	forFrontPortServers(t, func(t *testing.T, h *frontPortHarness) {
+		if !h.server.hasMappings() {
+			return
+		}
+		rear := h.server.rearPort
+		position := func(n int32) map[string]attr.Value {
+			return map[string]attr.Value{"rear_ports": rearPorts(rearPortMapping(1, rear, n))}
+		}
+		invalid := func(diags diag.Diagnostics) {
+			t.Helper()
+			if !diags.HasError() || !strings.Contains(diags.Errors()[0].Summary(), "Rear port position doesn't exist") {
+				t.Errorf("diagnostics: %v, want an error about the position", diags)
+			}
+			if len(h.server.requests) > 0 {
+				t.Errorf("requests: %v, want none", h.server.requests)
+			}
+		}
+		_, diags := h.apply(nil, position(5))
+		invalid(diags)
+
+		state, diags := h.apply(nil, position(4))
+		h.noError(diags)
+		h.server.requests = nil
+		_, diags = h.apply(&state, position(5))
+		invalid(diags)
+
+		// A mapping that NetBox has already doesn't block other changes.
+		h.server.rearPositions = 2
+		state, diags = h.apply(&state, position(4))
+		h.noError(diags)
+		h.expect(state, oneMapping(rear, 4))
+	})
+}
+
+// Without permission to view rear ports, the mapping can still be set.
+func TestFrontPortMappingsRearPortHidden(t *testing.T) {
+	server := newFrontPortServer(t, "4.7", false)
+	server.hideRearPort = true
+	h := newFrontPortHarness(t, server)
+	state, diags := h.apply(nil, map[string]attr.Value{"rear_ports": rearPorts(rearPortMapping(1, server.rearPort, 3))})
+	h.noError(diags)
+	h.expect(state, oneMapping(server.rearPort, 3))
+	if diags.WarningsCount() != 1 {
+		t.Errorf("diagnostics: %v, want a warning", diags)
+	}
 }

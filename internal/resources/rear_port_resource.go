@@ -31,6 +31,7 @@ var (
 	_ resource.ResourceWithConfigure   = &RearPortResource{}
 	_ resource.ResourceWithImportState = &RearPortResource{}
 	_ resource.ResourceWithIdentity    = &RearPortResource{}
+	_ resource.ResourceWithModifyPlan  = &RearPortResource{}
 )
 
 // NewRearPortResource returns a new resource implementing the rear port resource.
