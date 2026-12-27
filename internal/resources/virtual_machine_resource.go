@@ -89,7 +89,7 @@ func (r *VirtualMachineResource) Schema(ctx context.Context, req resource.Schema
 			},
 			"name": nbschema.NameAttribute("virtual machine", 64),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "The status of the virtual machine. Valid values are: " + choices.List(netbox.AllowedVirtualMachineStatusValueEnumValues) + ". Defaults to `active`.",
+				MarkdownDescription: "The status of the virtual machine. Valid values are: " + choices.ExtensibleList(netbox.AllowedVirtualMachineStatusValueEnumValues) + ". Defaults to `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
@@ -513,6 +513,8 @@ func (r *VirtualMachineResource) buildVirtualMachineRequestWithState(ctx context
 	if utils.IsSet(plan.Serial) {
 		serial := plan.Serial.ValueString()
 		vmRequest.Serial = &serial
+	} else if plan.Serial.IsNull() {
+		vmRequest.SetSerial("")
 	}
 
 	// Vcpus
@@ -643,7 +645,7 @@ func (r *VirtualMachineResource) Create(ctx context.Context, req resource.Create
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -694,6 +696,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 
 	// Save state for filter-to-owned pattern
 	stateTags := data.Tags
+	originalLocalContext := data.LocalContextData
 	stateCustomFields := data.CustomFields
 
 	// Map response to state
@@ -716,7 +719,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	forgetClearedLocalContextData(ctx, data.LocalContextData, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -813,7 +816,7 @@ func (r *VirtualMachineResource) Update(ctx context.Context, req resource.Update
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	recordLocalContextData(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

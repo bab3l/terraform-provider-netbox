@@ -407,12 +407,14 @@ func (r *VLANGroupResource) ImportState(ctx context.Context, req resource.Import
 // setOptionalFieldsWithMerge sets optional fields with custom fields merge support for Update operations.
 func (r *VLANGroupResource) setOptionalFieldsWithMerge(ctx context.Context, vlanGroupRequest *netbox.VLANGroupRequest, plan *VLANGroupResourceModel, state *VLANGroupResourceModel, diags *diag.Diagnostics) {
 	// Description
-	vlanGroupRequest.Description = utils.StringPtr(plan.Description)
+	utils.ApplyDescription(vlanGroupRequest, plan.Description)
 
 	// Scope type
 	if utils.IsSet(plan.ScopeType) {
 		scopeType := plan.ScopeType.ValueString()
 		vlanGroupRequest.ScopeType = *netbox.NewNullableString(&scopeType)
+	} else if plan.ScopeType.IsNull() {
+		vlanGroupRequest.SetScopeTypeNil()
 	}
 
 	// Scope ID
@@ -423,6 +425,8 @@ func (r *VLANGroupResource) setOptionalFieldsWithMerge(ctx context.Context, vlan
 			return
 		}
 		vlanGroupRequest.ScopeId = *netbox.NewNullableInt64(&scopeID)
+	} else if plan.ScopeID.IsNull() {
+		vlanGroupRequest.SetScopeIdNil()
 	}
 
 	// Apply tags (if specified in plan)

@@ -78,7 +78,7 @@ const statusPath = "/api/status/"
 // unknown is a value that isn't known until apply.
 const unknown = tftypes.UnknownValue
 
-func newTerraform(t *testing.T, typeName string, fake *fakeNetBox) *terraform {
+func newTerraform(t *testing.T, typeName string, url string) *terraform {
 	t.Helper()
 	ctx := context.Background()
 	server := providerserver.NewProtocol6(provider.New("test")())()
@@ -88,7 +88,7 @@ func newTerraform(t *testing.T, typeName string, fake *fakeNetBox) *terraform {
 	}
 	tf := &terraform{t: t, server: server, typeName: typeName, schema: schemas.ResourceSchemas[typeName]}
 	config := tf.value(schemas.Provider, attributes{
-		"server_url": fake.server.URL,
+		"server_url": url,
 		"api_token":  "0123456789abcdef0123456789abcdef01234567",
 	})
 	resp, err := server.ConfigureProvider(ctx, &tfprotov6.ConfigureProviderRequest{Config: tf.encode(schemas.Provider, config)})

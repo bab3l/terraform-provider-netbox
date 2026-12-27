@@ -65,7 +65,7 @@ func (r *TunnelTerminationResource) Schema(ctx context.Context, req resource.Sch
 				Required:            true,
 			},
 			"role": schema.StringAttribute{
-				MarkdownDescription: "Role of this tunnel termination. Valid values: " + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ".",
+				MarkdownDescription: "Role of this tunnel termination. Valid values: " + choices.List(netbox.AllowedTunnelTerminationRoleValueEnumValues) + ". Removing the attribute keeps the current value, because NetBox can't clear it.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{

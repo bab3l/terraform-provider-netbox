@@ -91,7 +91,7 @@ func (r *PowerFeedResource) Schema(ctx context.Context, req resource.SchemaReque
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Status of the power feed. Valid values: " + choices.List(netbox.AllowedPowerFeedStatusValueEnumValues) + ". Default: `active`.",
+				MarkdownDescription: "Status of the power feed. Valid values: " + choices.ExtensibleList(netbox.AllowedPowerFeedStatusValueEnumValues) + ". Default: `active`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("active"),
@@ -135,7 +135,7 @@ func (r *PowerFeedResource) Schema(ctx context.Context, req resource.SchemaReque
 				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"mark_connected": schema.BoolAttribute{
-				MarkdownDescription: "Treat as if a cable is connected. Default: false.",
+				MarkdownDescription: "Treat as if a cable is connected. Default: false. Removing the attribute keeps the current value.",
 				Optional:            true,
 				Computed:            true,
 			},

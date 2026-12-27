@@ -541,6 +541,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		} else {
 			diags.AddError("Invalid Parent ID", fmt.Sprintf("Parent must be an interface ID, got: %q", data.Parent.ValueString()))
 		}
+	} else if data.Parent.IsNull() {
+		interfaceReq.SetParentNil()
 	}
 
 	// Bridge interface (WritableInterfaceRequest takes the ID)
@@ -551,6 +553,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		} else {
 			diags.AddError("Invalid Bridge ID", fmt.Sprintf("Bridge must be an interface ID, got: %q", data.Bridge.ValueString()))
 		}
+	} else if data.Bridge.IsNull() {
+		interfaceReq.SetBridgeNil()
 	}
 
 	// LAG interface (WritableInterfaceRequest takes the ID)
@@ -561,6 +565,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 		} else {
 			diags.AddError("Invalid LAG ID", fmt.Sprintf("LAG must be an interface ID, got: %q", data.Lag.ValueString()))
 		}
+	} else if data.Lag.IsNull() {
+		interfaceReq.SetLagNil()
 	}
 
 	// MTU
@@ -594,6 +600,8 @@ func (r *InterfaceResource) setOptionalFields(ctx context.Context, interfaceReq 
 	if !data.Wwn.IsNull() && !data.Wwn.IsUnknown() {
 		wwn := data.Wwn.ValueString()
 		interfaceReq.Wwn = *netbox.NewNullableString(&wwn)
+	} else if data.Wwn.IsNull() {
+		interfaceReq.SetWwnNil()
 	}
 
 	// MgmtOnly

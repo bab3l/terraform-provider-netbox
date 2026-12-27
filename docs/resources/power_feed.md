@@ -98,11 +98,11 @@ import {
 - `comments` (String) Additional comments or notes about the power feed. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the power feed.
-- `mark_connected` (Boolean) Treat as if a cable is connected. Default: false.
+- `mark_connected` (Boolean) Treat as if a cable is connected. Default: false. Removing the attribute keeps the current value.
 - `max_utilization` (Number) Maximum utilization percentage (1-100). Default: 80.
 - `phase` (String) Phase type. Valid values: `single-phase`, `three-phase`. Default: `single-phase`.
 - `rack` (String) The rack this feed connects to (ID or name).
-- `status` (String) Status of the power feed. Valid values: `offline`, `active`, `planned`, `failed`. Default: `active`.
+- `status` (String) Status of the power feed. Valid values: `offline`, `active`, `planned`, `failed`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Default: `active`.
 - `supply` (String) Supply type. Valid values: `ac`, `dc`. Default: `ac`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) The tenant this power feed belongs to (ID or slug).

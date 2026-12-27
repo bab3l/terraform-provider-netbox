@@ -330,8 +330,7 @@ func (r *L2VPNResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	} else if !state.Tags.IsNull() && !state.Tags.IsUnknown() {
 		utils.ApplyTagsFromSlugs(ctx, r.client, l2vpnRequest, state.Tags, &resp.Diagnostics)
 	}
-	l2vpnRequest.Description = utils.StringPtr(data.Description)
-	l2vpnRequest.Comments = utils.StringPtr(data.Comments)
+	utils.ApplyDescriptiveFields(l2vpnRequest, data.Description, data.Comments)
 	utils.ApplyCustomFieldsWithMerge(ctx, l2vpnRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return

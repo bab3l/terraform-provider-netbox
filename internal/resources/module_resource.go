@@ -86,7 +86,7 @@ func (r *ModuleResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				"The module type (ID or model name).",
 			),
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Operational status. Valid values: " + choices.List(netbox.AllowedModuleStatusValueEnumValues) + ".",
+				MarkdownDescription: "Operational status. Valid values: " + choices.ExtensibleList(netbox.AllowedModuleStatusValueEnumValues) + ".",
 				Optional:            true,
 				Computed:            true,
 			},
