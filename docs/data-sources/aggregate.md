@@ -73,6 +73,8 @@ output "aggregate_ipv6_enabled" {
 - `date_added` (String) The date this aggregate was added (YYYY-MM-DD format).
 - `description` (String) A description of the aggregate.
 - `display_name` (String) The display name of the aggregate.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rir` (String) The ID of the Regional Internet Registry (RIR) this aggregate belongs to.
 - `rir_name` (String) The name of the Regional Internet Registry (RIR) this aggregate belongs to.
 - `tags` (List of String) Tags assigned to this aggregate.

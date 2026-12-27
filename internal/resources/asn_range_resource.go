@@ -41,7 +41,7 @@ func NewASNRangeResource() resource.Resource {
 
 // ASNRangeResource defines the resource implementation.
 type ASNRangeResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ASNRangeResourceModel describes the resource data model.
@@ -56,6 +56,7 @@ type ASNRangeResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -101,6 +102,7 @@ func (r *ASNRangeResource) Schema(ctx context.Context, req resource.SchemaReques
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -159,6 +161,7 @@ func (r *ASNRangeResource) Create(ctx context.Context, req resource.CreateReques
 
 	// Set optional fields (pass nil for state since this is Create)
 	r.setOptionalFields(ctx, asnRangeRequest, &data, nil, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &asnRangeRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -188,6 +191,7 @@ func (r *ASNRangeResource) Create(ctx context.Context, req resource.CreateReques
 	})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, asnRange.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -249,6 +253,7 @@ func (r *ASNRangeResource) Read(ctx context.Context, req resource.ReadRequest, r
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerRead(ctx, asnRange.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -303,6 +308,7 @@ func (r *ASNRangeResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Set optional fields (pass state for merge-aware custom fields handling)
 	r.setOptionalFields(ctx, asnRangeRequest, &data, &state, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &asnRangeRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -330,6 +336,7 @@ func (r *ASNRangeResource) Update(ctx context.Context, req resource.UpdateReques
 	})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
 
+	data.ownerApplied(ctx, asnRange.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

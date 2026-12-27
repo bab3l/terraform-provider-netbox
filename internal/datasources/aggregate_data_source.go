@@ -45,6 +45,7 @@ type AggregateDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -100,6 +101,7 @@ func (d *AggregateDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets the client for the data source.
@@ -198,6 +200,7 @@ func (d *AggregateDataSource) Read(ctx context.Context, req datasource.ReadReque
 		"prefix": data.Prefix.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(aggregate.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

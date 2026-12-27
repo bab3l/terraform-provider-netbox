@@ -33,7 +33,7 @@ func NewVLANGroupResource() resource.Resource {
 
 // VLANGroupResource defines the resource implementation.
 type VLANGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // VLANGroupResourceModel describes the resource data model.
@@ -46,6 +46,7 @@ type VLANGroupResourceModel struct {
 	Description  types.String `tfsdk:"description"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 func (r *VLANGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -76,6 +77,7 @@ func (r *VLANGroupResource) Schema(ctx context.Context, req resource.SchemaReque
 
 	// Add common metadata attributes (tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -118,6 +120,7 @@ func (r *VLANGroupResource) Create(ctx context.Context, req resource.CreateReque
 
 	// Set optional fields
 	r.setOptionalFields(ctx, &vlanGroupRequest, &data, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &vlanGroupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -161,6 +164,7 @@ func (r *VLANGroupResource) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerApplied(ctx, vlanGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -218,6 +222,7 @@ func (r *VLANGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ownerRead(ctx, vlanGroup.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -250,6 +255,7 @@ func (r *VLANGroupResource) Update(ctx context.Context, req resource.UpdateReque
 
 	// Set optional fields
 	r.setOptionalFieldsWithMerge(ctx, &vlanGroupRequest, &plan, &state, &resp.Diagnostics)
+	plan.setOwner(ctx, r.client, &vlanGroupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -281,6 +287,7 @@ func (r *VLANGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.ownerApplied(ctx, vlanGroup.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

@@ -36,6 +36,7 @@ func (r *ServiceResource) ConfigValidators(_ context.Context) []resource.ConfigV
 // ModifyPlan plans the forms of the parent and the ports that aren't configured
 // from those that are.
 func (r *ServiceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.requireOwner(ctx, req, resp)
 	if req.Plan.Raw.IsNull() {
 		return // destroy
 	}

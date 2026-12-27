@@ -50,6 +50,7 @@ type IPRangeDataSourceModel struct {
 	MarkUtilized types.Bool   `tfsdk:"mark_utilized"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -125,6 +126,7 @@ func (d *IPRangeDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -230,6 +232,7 @@ func (d *IPRangeDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		"end_address":   data.EndAddress.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(ipRange.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

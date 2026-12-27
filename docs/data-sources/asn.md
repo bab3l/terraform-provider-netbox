@@ -72,6 +72,8 @@ output "asn_public" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of this ASN.
 - `display_name` (String) The display name of the ASN.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `provider_count` (Number) Number of providers using this ASN.
 - `rir` (String) The Regional Internet Registry (RIR) that manages this ASN.
 - `rir_id` (String) ID of the Regional Internet Registry (RIR) that manages this ASN.

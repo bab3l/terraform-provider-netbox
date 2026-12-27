@@ -78,6 +78,8 @@ output "rir_contact_email" {
 - `description` (String) The description of the RIR.
 - `display_name` (String) The display name of the RIR.
 - `is_private` (Boolean) Whether IP space managed by this RIR is considered private.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `tags` (List of String) The tags assigned to this RIR.
 
 <a id="nestedatt--custom_fields"></a>

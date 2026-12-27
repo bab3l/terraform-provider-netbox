@@ -47,6 +47,7 @@ type ASNRangeDataSourceModel struct {
 	ASNCount     types.Int64  `tfsdk:"asn_count"`
 	Tags         types.List   `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -115,6 +116,7 @@ func (d *ASNRangeDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure adds the provider configured client to the data source.
@@ -242,6 +244,7 @@ func (d *ASNRangeDataSource) Read(ctx context.Context, req datasource.ReadReques
 		"name": data.Name.ValueString(),
 	})
 
+	data.OwnerModel = ownerFromAPI(asnRange.Owner)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

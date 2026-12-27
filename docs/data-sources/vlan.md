@@ -102,6 +102,8 @@ output "vlan_dhcp_enabled" {
 - `display_name` (String) Display name of the VLAN.
 - `group` (String) The name of the VLAN group this VLAN belongs to.
 - `group_id` (Number) The ID of the VLAN group this VLAN belongs to.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `role` (String) The name of the role assigned to this VLAN.
 - `role_id` (Number) The ID of the role assigned to this VLAN.
 - `site` (String) The name of the site this VLAN is assigned to.

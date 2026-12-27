@@ -90,6 +90,7 @@ import {
 - `enforce_unique` (Boolean) Prevent duplicate prefixes/IP addresses within this VRF. Defaults to `true`.
 - `export_targets` (List of Number) List of Route Target IDs to export from this VRF.
 - `import_targets` (List of Number) List of Route Target IDs to import into this VRF.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `rd` (String) Route distinguisher (RD) as defined in RFC 4364. Format: `ASN:nn` or `IP:nn`. Example: `65000:1` or `192.168.1.1:1`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) Name, Slug, or ID of the tenant this VRF belongs to.

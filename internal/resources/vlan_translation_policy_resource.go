@@ -44,6 +44,7 @@ type VLANTranslationPolicyResourceModel struct {
 	Comments     types.String `tfsdk:"comments"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -59,6 +60,7 @@ func (r *VLANTranslationPolicyResource) Schema(_ context.Context, _ resource.Sch
 			"id":            nbschema.IDAttribute(vlanTranslationPolicyObject),
 			"name":          nbschema.NameAttribute(vlanTranslationPolicyObject, 100),
 			"tags":          nbschema.TagsSlugAttribute(),
+			"owner":         ownerAttribute(),
 			"custom_fields": nbschema.CustomFieldsAttribute(),
 		},
 	}
@@ -72,6 +74,7 @@ func (r *VLANTranslationPolicyResource) ModifyPlan(ctx context.Context, req reso
 		attributeRequirement{"comments", netboxversion.VLANTranslationComments},
 		attributeRequirement{"tags", netboxversion.VLANTranslationMetadata},
 		attributeRequirement{"custom_fields", netboxversion.VLANTranslationMetadata},
+		attributeRequirement{"owner", netboxversion.Owners},
 	)
 }
 
@@ -86,6 +89,10 @@ func (r *VLANTranslationPolicyResource) Create(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.setOwner(ctx, r.client, &policyRequest.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	policy := objectRequest("create", vlanTranslationPolicyObject, http.StatusCreated,
 		r.client.IpamAPI.IpamVlanTranslationPoliciesCreate(ctx).VLANTranslationPolicyRequest(*policyRequest).Execute, nil, &resp.Diagnostics)
 	if policy == nil {
@@ -93,6 +100,7 @@ func (r *VLANTranslationPolicyResource) Create(ctx context.Context, req resource
 	}
 	r.mapToState(ctx, policy, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, policy.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -111,6 +119,7 @@ func (r *VLANTranslationPolicyResource) Read(ctx context.Context, req resource.R
 	}
 	r.mapToState(ctx, policy, &data, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, data.ID, data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, policy.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -127,6 +136,10 @@ func (r *VLANTranslationPolicyResource) Update(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	plan.setOwner(ctx, r.client, &policyRequest.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	policy := objectRequest("update", vlanTranslationPolicyObject, http.StatusOK,
 		r.client.IpamAPI.IpamVlanTranslationPoliciesUpdate(ctx, id).VLANTranslationPolicyRequest(*policyRequest).Execute, nil, &resp.Diagnostics)
 	if policy == nil {
@@ -134,6 +147,7 @@ func (r *VLANTranslationPolicyResource) Update(ctx context.Context, req resource
 	}
 	r.mapToState(ctx, policy, &plan, &resp.Diagnostics)
 	utils.SetIdentityCustomFields(ctx, resp.Identity, plan.ID, plan.CustomFields, &resp.Diagnostics)
+	plan.ownerApplied(ctx, policy.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

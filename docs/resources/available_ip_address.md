@@ -60,6 +60,7 @@ output "web_address" {
 - `dns_name` (String) Hostname or FQDN (not case-sensitive).
 - `ip_range_id` (Number) ID of the IP range to allocate from. NetBox gives the address the prefix length of the start address of the range, which is /32 or /128 for ranges created with `netbox_ip_range`. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.
 - `nat_inside` (String) ID or address of the inside IP address for NAT (the IP for which this address is the outside IP).
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. Removing the attribute clears the value if Terraform set it, and keeps one that was set outside Terraform or was imported. Requires NetBox 4.5 or later.
 - `prefix_id` (Number) ID of the prefix to allocate from. Exactly one of `prefix_id` and `ip_range_id` is required. Changing it allocates a new address.
 - `role` (String) The role of the IP address. Valid values are: `loopback`, `secondary`, `anycast`, `vip`, `vrrp`, `hsrp`, `glbp`, `carp`.
 - `status` (String) The status of the IP address. Valid values are: `active`, `reserved`, `deprecated`, `dhcp`, `slaac`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.

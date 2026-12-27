@@ -89,6 +89,8 @@ output "asn_range_contact" {
 - `description` (String) The description of the ASN range.
 - `display_name` (String) The display name of the ASN range.
 - `end` (String) The ending ASN in this range.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `rir` (String) The ID of the RIR responsible for this ASN range.
 - `rir_name` (String) The name of the RIR responsible for this ASN range.
 - `start` (String) The starting ASN in this range.

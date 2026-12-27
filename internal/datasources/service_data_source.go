@@ -55,6 +55,7 @@ type ServiceDataSourceModel struct {
 	Tags             types.Set    `tfsdk:"tags"`
 	CustomFields     types.Set    `tfsdk:"custom_fields"`
 	DisplayName      types.String `tfsdk:"display_name"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -136,6 +137,7 @@ func (d *ServiceDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // ConfigValidators allows one parent, in one form.
@@ -280,6 +282,7 @@ func (d *ServiceDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.OwnerModel = ownerFromAPI(svc.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

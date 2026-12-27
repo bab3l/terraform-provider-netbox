@@ -87,6 +87,8 @@ output "service_health_check_url" {
 - `description` (String) A description of the service.
 - `display_name` (String) The display name of the service.
 - `ipaddresses` (List of Number) List of IP address IDs associated with this service.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `port_mappings` (Set of String) The ports the service listens on, each with its protocol, for example `tcp/80`. Before NetBox 4.7 all have the same protocol.
 - `ports` (List of Number, Deprecated) List of port numbers the service listens on. Null if `port_mappings` has several protocols.
 - `protocol` (String, Deprecated) The protocol used by the service. Null if `port_mappings` has several protocols.
