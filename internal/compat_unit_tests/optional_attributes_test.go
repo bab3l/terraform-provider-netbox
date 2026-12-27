@@ -196,7 +196,7 @@ func sample(typ reflect.Type, name string, variant, depth int) any {
 	case reflect.Slice:
 		return []any{sample(typ.Elem(), name, variant, depth+1)}
 	case reflect.Map, reflect.Interface:
-		return map[string]any{"key": string(rune('a' + variant))}
+		return map[string]any{"key": fmt.Sprintf("%c", 'a'+variant)}
 	case reflect.Struct:
 		object := map[string]any{}
 		for i := range typ.NumField() {

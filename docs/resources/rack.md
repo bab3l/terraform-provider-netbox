@@ -109,14 +109,14 @@ import {
 - `rack_type` (String) ID or model of the rack type (model/form factor definition).
 - `role` (String) ID or slug of the functional role of the rack.
 - `serial` (String) Serial number, assigned by the manufacturer.
-- `starting_unit` (String) Starting unit number for the rack (bottom). Defaults to 1.
+- `starting_unit` (String) Starting unit number for the rack (bottom). Defaults to 1. Removing the attribute keeps the current value.
 - `status` (String) Operational status of the rack. Valid values: `reserved`, `available`, `planned`, `active`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) ID or slug of the tenant that owns this rack.
-- `u_height` (String) Height of the rack in rack units. Defaults to 42.
+- `u_height` (String) Height of the rack in rack units. Defaults to 42. Removing the attribute keeps the current value.
 - `weight` (String) Weight of the rack itself (numeric value).
 - `weight_unit` (String) Unit of measurement for weight. Valid values: `kg`, `g`, `lb`, `oz`.
-- `width` (String) Rail-to-rail width of the rack in inches. Valid values: `10`, `19`, `21`, `23`. Defaults to 19.
+- `width` (String) Rail-to-rail width of the rack in inches. Valid values: `10`, `19`, `21`, `23`. Defaults to 19. Removing the attribute keeps the current value.
 
 ### Read-Only
 

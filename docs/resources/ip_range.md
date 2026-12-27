@@ -75,7 +75,7 @@ import {
 - `description` (String) Description of the IP range.
 - `mark_utilized` (Boolean) Treat this range as fully utilized regardless of actual usage. Defaults to `false`.
 - `role` (String) The name or ID of the IPAM role for this IP range.
-- `status` (String) The status of the IP range. Valid values are: `active`, `reserved`, `deprecated`. Defaults to `active`.
+- `status` (String) The status of the IP range. Valid values are: `active`, `reserved`, `deprecated`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting. Defaults to `active`.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `tenant` (String) The name or ID of the tenant this IP range is assigned to.
 - `vrf` (String) The name or ID of the VRF this IP range is assigned to.

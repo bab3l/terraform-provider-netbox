@@ -38,10 +38,10 @@ import {
 ### Optional
 
 - `button_class` (String) CSS class for the button. Valid values: `default`, `blue`, `indigo`, `purple`, `pink`, `red`, `orange`, `yellow`, `green`, `teal`, `cyan`, `gray`, `black`, `white`, `ghost-dark`.
-- `enabled` (Boolean) Whether the custom link is enabled. Defaults to true.
+- `enabled` (Boolean) Whether the custom link is enabled. Defaults to true. Removing the attribute keeps the current value.
 - `group_name` (String) Links with the same group name will appear as a dropdown menu.
-- `new_window` (Boolean) Whether to open the link in a new window. Defaults to false.
-- `weight` (Number) Weight for ordering. Lower values appear first. Defaults to 100.
+- `new_window` (Boolean) Whether to open the link in a new window. Defaults to false. Removing the attribute keeps the current value.
+- `weight` (Number) Weight for ordering. Lower values appear first. Defaults to 100. Removing the attribute keeps the current value.
 
 ### Read-Only
 

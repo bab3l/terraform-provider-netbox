@@ -83,7 +83,7 @@ import {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) Description of the module.
 - `serial` (String) Serial number of the module.
-- `status` (String) Operational status. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`.
+- `status` (String) Operational status. Valid values: `offline`, `active`, `planned`, `staged`, `failed`, `decommissioning`, and any value that an administrator added with NetBox's `FIELD_CHOICES` setting.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only
