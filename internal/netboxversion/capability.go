@@ -66,6 +66,19 @@ var (
 	// ContactGroups: NetBox 4.3 replaced group on contacts with groups, a list.
 	ContactGroups = Capability{"multiple contact groups", Version{4, 3}}
 
+	// ModuleTypeProfiles: NetBox 4.3 added module type profiles, and profile and
+	// attributes on module types.
+	ModuleTypeProfiles = Capability{"module type profiles", Version{4, 3}}
+
+	// ConfigContextProfiles: NetBox 4.4 added config context profiles, and
+	// profile on config contexts.
+	ConfigContextProfiles = Capability{"config context profiles", Version{4, 4}}
+
+	// ConfigContextProfileTags: the REST API of NetBox 4.4 accepts tags for
+	// config context profiles without saving them, and returns tags that were
+	// set in the UI as slugs. NetBox 4.5 treats them like other tags.
+	ConfigContextProfileTags = Capability{"tags on config context profiles", Version{4, 5}}
+
 	// DecimalCustomFieldLimits: NetBox 4.4 changed validation_minimum and
 	// validation_maximum on custom fields from integers to decimals.
 	DecimalCustomFieldLimits = Capability{"decimal custom field limits", Version{4, 4}}
