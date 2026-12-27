@@ -24,7 +24,11 @@ jobs:
         run: go mod download
 
       - name: Go Vet
-        run: go vet ./...
+        # The second run compiles and checks the custom-field acceptance tests,
+        # which only the weekly acceptance run executes.
+        run: |
+          go vet ./...
+          go vet -tags customfields ./internal/resources_acceptance_tests_customfields ./internal/datasources_acceptance_tests_customfields
 
       - name: Go Build
         run: go build ./...

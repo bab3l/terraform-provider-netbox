@@ -254,7 +254,7 @@ resource "netbox_device" "test" {
 // TestAccDeviceResource_CustomFieldsFilterToOwned tests the core filter-to-owned behavior:
 // - Only fields declared in config appear in state
 // - Unowned fields are preserved in NetBox but invisible to Terraform
-// - Changing which fields are owned updates state appropriately
+// - Changing which fields are owned updates state appropriately.
 func TestAccDeviceResource_CustomFieldsFilterToOwned(t *testing.T) {
 	// Generate unique names
 	deviceName := testutil.RandomName("tf-test-device-cf-filter")
@@ -563,7 +563,7 @@ resource "netbox_site" "test" {
 		deviceRoleName, deviceRoleSlug, siteName, siteSlug, customFieldDefs)
 }
 
-// FilterOwned test configs
+// FilterOwned test configs.
 func testAccDeviceConfig_filterOwned_step1(
 	deviceName, manufacturerName, manufacturerSlug, deviceTypeModel, deviceTypeSlug,
 	deviceRoleName, deviceRoleSlug, siteName, siteSlug,
@@ -783,7 +783,7 @@ resource "netbox_device" "test" {
 `, deviceName)
 }
 
-// ExplicitRemoval test configs
+// ExplicitRemoval test configs.
 func testAccDeviceConfig_explicitRemoval_step1(
 	deviceName, manufacturerName, manufacturerSlug, deviceTypeModel, deviceTypeSlug,
 	deviceRoleName, deviceRoleSlug, siteName, siteSlug,
@@ -876,7 +876,7 @@ resource "netbox_device" "test" {
 `, deviceName)
 }
 
-// EmptyList test configs
+// EmptyList test configs.
 func testAccDeviceConfig_emptyList_step1(
 	deviceName, manufacturerName, manufacturerSlug, deviceTypeModel, deviceTypeSlug,
 	deviceRoleName, deviceRoleSlug, siteName, siteSlug,
@@ -965,7 +965,7 @@ resource "netbox_device" "test" {
 `, deviceName)
 }
 
-// Import test config (with tags for comprehensive testing)
+// Import test config (with tags for comprehensive testing).
 func testAccDeviceConfig_importWithTags(
 	deviceName, manufacturerName, manufacturerSlug, deviceTypeModel, deviceTypeSlug,
 	deviceRoleName, deviceRoleSlug, siteName, siteSlug,

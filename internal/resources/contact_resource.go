@@ -151,9 +151,9 @@ func (r *ContactResource) Create(ctx context.Context, req resource.CreateRequest
 
 	// Set optional fields with explicit null clearing
 	if utils.IsSet(data.Title) {
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", data.Title.ValueString()) // missing from go-netbox v0.7.0
+		contactRequest.SetTitle(data.Title.ValueString())
 	} else if data.Title.IsNull() {
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", "")
+		contactRequest.SetTitle("")
 	}
 
 	if utils.IsSet(data.Phone) {
@@ -280,9 +280,9 @@ func (r *ContactResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Set optional fields with explicit null clearing
 	if utils.IsSet(plan.Title) {
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", plan.Title.ValueString()) // missing from go-netbox v0.7.0
+		contactRequest.SetTitle(plan.Title.ValueString())
 	} else if plan.Title.IsNull() {
-		utils.SetLegacyField(&contactRequest.AdditionalProperties, "title", "")
+		contactRequest.SetTitle("")
 	}
 
 	if utils.IsSet(plan.Phone) {
@@ -392,7 +392,7 @@ func (r *ContactResource) mapContactToState(contact *netbox.Contact, data *Conta
 	mapContactGroups(contact, data)
 
 	// Map optional string fields
-	if title := utils.ContactTitle(contact); title != "" {
+	if title := contact.GetTitle(); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()

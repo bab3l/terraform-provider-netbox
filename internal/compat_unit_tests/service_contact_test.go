@@ -555,7 +555,7 @@ func TestRecordedContacts(t *testing.T) {
 			if err := json.Unmarshal(recorded, &contact); err != nil {
 				t.Fatal(err)
 			}
-			if got := utils.ContactTitle(&contact); got != contactTitle {
+			if got := contact.GetTitle(); got != contactTitle {
 				t.Errorf("title = %q", got)
 			}
 			groups := utils.ContactGroupsFromAPI(&contact)
@@ -704,13 +704,30 @@ func TestContactRequests(t *testing.T) {
 				}
 				wantAttributes(t, "planned update", planned, with(tc.planned, tc.config))
 				fake.response = []byte(strings.Replace(string(fake.response), `"name"`, `"title":"Engineer","name"`, 1))
-				if _, errs = p.apply(state, titled, planned); errs != "" {
+				state, errs = p.apply(state, titled, planned)
+				if errs != "" {
 					t.Fatal(errs)
 				}
 				checkSent()
 				if fake.sent["title"] != contactTitle {
 					t.Errorf("title sent = %v", fake.sent["title"])
 				}
+
+				// Removing the title sends an empty one: NetBox keeps a field
+				// that a request leaves out.
+				planned, errs = p.plan(state, config)
+				if errs != "" {
+					t.Fatal(errs)
+				}
+				fake.response = []byte(strings.Replace(string(fake.response), contactTitle, "", 1))
+				state, errs = p.apply(state, config, planned)
+				if errs != "" {
+					t.Fatal(errs)
+				}
+				if title, sent := fake.sent["title"]; !sent || title != "" {
+					t.Errorf("removed title sent = %v (sent: %v), want an empty string", title, sent)
+				}
+				wantAttributes(t, "title removed", state, attrs{"title": nil})
 			})
 		}
 	}
@@ -729,22 +746,5 @@ func TestContactGroupsUnknown(t *testing.T) {
 			t.Errorf("%s: %s", name, errs)
 		}
 		wantAttributes(t, name, planned, tc.want)
-	}
-}
-
-type titled struct{ title any }
-
-func (t titled) ToMap() (map[string]interface{}, error) { return attrs{"title": t.title}, nil }
-
-// go-netbox v0.7.0 keeps a contact's title in AdditionalProperties (a string);
-// a release that declares the field has a pointer.
-func TestContactTitleForms(t *testing.T) {
-	title := contactTitle
-	for want, forms := range map[string][]any{title: {title, &title}, "": {nil, (*string)(nil), ""}} {
-		for _, form := range forms {
-			if got := utils.ContactTitle(titled{form}); got != want {
-				t.Errorf("ContactTitle(%#v) = %q, want %q", form, got, want)
-			}
-		}
 	}
 }
