@@ -90,7 +90,7 @@ jobs:
         shell: bash # with pipefail, so a plan error fails the job
 
   # The two suites have no `name:`. GitHub adds the matrix values itself, as in
-  # "standard (4.7.8)", and shows a skipped job without them; a name with
+  # "standard (4.7.8, 1)", and shows a skipped job without them; a name with
   # expressions would show those unevaluated when the job is skipped.
   standard:
     needs: plan
@@ -101,6 +101,7 @@ jobs:
       fail-fast: false
       matrix:
         netbox: ${{ fromJSON(needs.plan.outputs.standard) }}
+        half: [1, 2] # see the Makefile
     env:
       NETBOX_VERSION: v${{ matrix.netbox }}
     steps:
@@ -128,7 +129,7 @@ jobs:
           echo "NETBOX_API_TOKEN=$token" >> "$GITHUB_ENV"
 
       - name: Acceptance tests (parallel-safe suite)
-        run: make test-acceptance
+        run: make test-acceptance HALF=${{ matrix.half }}
 
       - name: Check which API token the tests used
         run: python3 tools/acceptance/api_token.py check
