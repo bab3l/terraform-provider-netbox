@@ -344,7 +344,7 @@ func (r *WirelessLinkResource) Read(ctx context.Context, req resource.ReadReques
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {
 			tflog.Debug(ctx, "Wireless link not found, removing from state", map[string]interface{}{"id": id})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

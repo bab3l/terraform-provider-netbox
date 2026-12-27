@@ -142,7 +142,7 @@ func (r *ModuleTypeProfileResource) Read(ctx context.Context, req resource.ReadR
 	object, httpResp, err := r.client.DcimAPI.DcimModuleTypeProfilesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading module type profile", utils.FormatAPIError(fmt.Sprintf("read module type profile ID %d", id), err, httpResp))

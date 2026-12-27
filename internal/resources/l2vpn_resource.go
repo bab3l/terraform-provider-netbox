@@ -271,7 +271,7 @@ func (r *L2VPNResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	l2vpn, httpResp, err := r.client.VpnAPI.VpnL2vpnsRetrieve(ctx, idInt).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(

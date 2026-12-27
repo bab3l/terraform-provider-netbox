@@ -194,7 +194,7 @@ func (r *CustomFieldChoiceSetResource) Read(ctx context.Context, req resource.Re
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomFieldChoiceSetsRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading custom field choice set",

@@ -205,7 +205,7 @@ func (r *PowerOutletTemplateResource) Read(ctx context.Context, req resource.Rea
 			tflog.Debug(ctx, "Power outlet template not found, removing from state", map[string]interface{}{
 				"id": templateID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -302,7 +302,7 @@ func (r *CableResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {
 			tflog.Debug(ctx, "Cable not found, removing from state", map[string]interface{}{"id": id})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

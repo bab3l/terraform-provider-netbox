@@ -254,7 +254,7 @@ func (r *InterfaceTemplateResource) Read(ctx context.Context, req resource.ReadR
 			tflog.Debug(ctx, "Interface template not found, removing from state", map[string]interface{}{
 				"id": templateID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -18,6 +18,16 @@ func hasPrefixLength(address types.String) bool {
 	return strings.Contains(address.ValueString(), "/")
 }
 
+// withoutHostPrefixLength removes the prefix length that NetBox adds to an
+// address without one. It is for an import, where the configured value isn't
+// known. An IPv6 address keeps /32, which someone chose.
+func withoutHostPrefixLength(address string) string {
+	if strings.Contains(address, ":") {
+		return strings.TrimSuffix(address, "/128")
+	}
+	return strings.TrimSuffix(address, "/32")
+}
+
 // ValidateConfig checks that both addresses have the same prefix length, which
 // NetBox requires. An address without one has the longest.
 func (r *IPRangeResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {

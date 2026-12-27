@@ -281,7 +281,7 @@ func (r *FrontPortResource) Read(ctx context.Context, req resource.ReadRequest, 
 			tflog.Debug(ctx, "Front port not found, removing from state", map[string]interface{}{
 				"id": portID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -141,7 +141,7 @@ func (r *RackGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	object, httpResp, err := r.client.DcimAPI.DcimRackGroupsRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading rack group", utils.FormatAPIError(fmt.Sprintf("read rack group ID %d", id), err, httpResp))

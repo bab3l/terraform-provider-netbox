@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"strings"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/choices"
@@ -229,7 +228,7 @@ func (r *IPRangeResource) Read(ctx context.Context, req resource.ReadRequest, re
 	ipRange, httpResp, err := r.client.IpamAPI.IpamIpRangesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(
@@ -480,14 +479,6 @@ func (r *IPRangeResource) ImportState(ctx context.Context, req resource.ImportSt
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		startAddress := data.StartAddress.ValueString()
-		if strings.HasSuffix(startAddress, "/32") || strings.HasSuffix(startAddress, "/128") {
-			data.StartAddress = types.StringValue(strings.Split(startAddress, "/")[0])
-		}
-		endAddress := data.EndAddress.ValueString()
-		if strings.HasSuffix(endAddress, "/32") || strings.HasSuffix(endAddress, "/128") {
-			data.EndAddress = types.StringValue(strings.Split(endAddress, "/")[0])
-		}
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, ipRange.CustomFields, &resp.Diagnostics)
 		} else {
@@ -614,7 +605,7 @@ func (r *IPRangeResource) mapIPRangeToState(ctx context.Context, ipRange *netbox
 			data.StartAddress = types.StringValue(apiStart)
 		}
 	} else {
-		data.StartAddress = types.StringValue(apiStart)
+		data.StartAddress = types.StringValue(withoutHostPrefixLength(apiStart))
 	}
 
 	apiEnd := ipRange.EndAddress
@@ -626,7 +617,7 @@ func (r *IPRangeResource) mapIPRangeToState(ctx context.Context, ipRange *netbox
 			data.EndAddress = types.StringValue(apiEnd)
 		}
 	} else {
-		data.EndAddress = types.StringValue(apiEnd)
+		data.EndAddress = types.StringValue(withoutHostPrefixLength(apiEnd))
 	}
 	data.Size = types.Int64Value(int64(ipRange.Size))
 

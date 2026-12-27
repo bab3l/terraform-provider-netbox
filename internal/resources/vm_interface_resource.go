@@ -590,7 +590,7 @@ func (r *VMInterfaceResource) Read(ctx context.Context, req resource.ReadRequest
 			tflog.Debug(ctx, "VM interface not found, removing from state", map[string]interface{}{
 				"id": ifaceID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

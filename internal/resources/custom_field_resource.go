@@ -371,7 +371,7 @@ func (r *CustomFieldResource) Read(ctx context.Context, req resource.ReadRequest
 			tflog.Debug(ctx, "Custom field not found, removing from state", map[string]interface{}{
 				"id": customFieldID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -168,7 +168,7 @@ func (r *coolingResource[Model, Request, Object]) Read(ctx context.Context, req 
 	object, httpResp, err := r.retrieve(ctx, r.client.DcimAPI, id)
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading "+r.name, utils.FormatAPIError(fmt.Sprintf("read %s ID %d", r.name, id), err, httpResp))

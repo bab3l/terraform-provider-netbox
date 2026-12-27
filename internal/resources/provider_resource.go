@@ -217,7 +217,7 @@ func (r *ProviderResource) Read(ctx context.Context, req resource.ReadRequest, r
 			tflog.Debug(ctx, "Circuit provider not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

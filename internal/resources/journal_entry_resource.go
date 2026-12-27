@@ -191,7 +191,7 @@ func (r *JournalEntryResource) Read(ctx context.Context, req resource.ReadReques
 			tflog.Debug(ctx, "Journal Entry not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

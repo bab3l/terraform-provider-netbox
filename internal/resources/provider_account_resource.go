@@ -200,7 +200,7 @@ func (r *ProviderAccountResource) Read(ctx context.Context, req resource.ReadReq
 			tflog.Debug(ctx, "Provider account not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

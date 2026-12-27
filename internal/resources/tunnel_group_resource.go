@@ -189,7 +189,7 @@ func (r *TunnelGroupResource) Read(ctx context.Context, req resource.ReadRequest
 	tunnelGroup, httpResp, err := r.client.VpnAPI.VpnTunnelGroupsRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(

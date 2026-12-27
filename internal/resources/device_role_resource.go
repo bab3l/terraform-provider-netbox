@@ -249,7 +249,7 @@ func (r *DeviceRoleResource) Read(ctx context.Context, req resource.ReadRequest,
 			tflog.Debug(ctx, "Device role not found, removing from state", map[string]interface{}{
 				"id": deviceRoleID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -374,7 +374,7 @@ func (r *ClusterResource) Read(ctx context.Context, req resource.ReadRequest, re
 			tflog.Debug(ctx, "Cluster not found, removing from state", map[string]interface{}{
 				"id": clusterID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

@@ -226,7 +226,7 @@ func (r *IPSecProposalResource) Read(ctx context.Context, req resource.ReadReque
 			tflog.Debug(ctx, "IPSecProposal not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

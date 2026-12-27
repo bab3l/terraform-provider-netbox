@@ -355,7 +355,7 @@ func (r *ConfigContextResource) Read(ctx context.Context, req resource.ReadReque
 			tflog.Warn(ctx, "Config context not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

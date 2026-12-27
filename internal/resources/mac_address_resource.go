@@ -187,7 +187,7 @@ func (r *MACAddressResource) Read(ctx context.Context, req resource.ReadRequest,
 	mac, httpResp, err := r.client.DcimAPI.DcimMacAddressesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading MAC address", utils.FormatAPIError(fmt.Sprintf("read MAC address ID %d", id), err, httpResp))

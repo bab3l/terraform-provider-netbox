@@ -177,7 +177,7 @@ func (r *NotificationGroupResource) Read(ctx context.Context, req resource.ReadR
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {
 			tflog.Debug(ctx, "Notification group not found, removing from state", map[string]interface{}{"id": id})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}
