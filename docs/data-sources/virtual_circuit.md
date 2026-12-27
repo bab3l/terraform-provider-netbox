@@ -49,6 +49,8 @@ output "virtual_circuit_status" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) The description of the virtual circuit.
 - `display_name` (String) The display name of the virtual circuit.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `provider_account` (String) The ID of the provider account.
 - `status` (String) The operational status of the virtual circuit.
 - `tags` (List of String) The slugs of the tags assigned to this virtual circuit.

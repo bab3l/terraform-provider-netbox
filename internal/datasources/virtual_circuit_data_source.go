@@ -46,6 +46,7 @@ type VirtualCircuitDataSourceModel struct {
 	DisplayName     types.String `tfsdk:"display_name"`
 	Tags            types.List   `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -88,6 +89,7 @@ func (d *VirtualCircuitDataSource) Schema(_ context.Context, _ datasource.Schema
 			"custom_fields":    nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Read refreshes the Terraform state with the latest data.
@@ -118,6 +120,7 @@ func (d *VirtualCircuitDataSource) Read(ctx context.Context, req datasource.Read
 	data.DisplayName = types.StringValue(circuit.GetDisplay())
 	data.Tags = utils.PopulateTagsSlugListFromAPI(ctx, circuit.HasTags(), circuit.GetTags(), &resp.Diagnostics)
 	data.CustomFields = utils.CustomFieldsSetFromAPI(ctx, circuit.HasCustomFields(), circuit.GetCustomFields(), &resp.Diagnostics)
+	data.OwnerModel = ownerFromAPI(circuit.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

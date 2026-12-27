@@ -73,6 +73,8 @@ output "account_monthly_cost" {
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `description` (String) A description of the provider account.
 - `display_name` (String) The display name of the provider account.
+- `owner` (String) Name of the owner of the object (NetBox 4.5 and later).
+- `owner_id` (String) ID of the owner of the object (NetBox 4.5 and later).
 - `provider_name` (String) The name of the circuit provider this account belongs to.
 - `tags` (List of String) Tags assigned to this provider account.
 

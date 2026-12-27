@@ -38,7 +38,7 @@ func NewProviderAccountResource() resource.Resource {
 
 // ProviderAccountResource defines the resource implementation.
 type ProviderAccountResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // ProviderAccountResourceModel describes the resource data model.
@@ -51,6 +51,7 @@ type ProviderAccountResourceModel struct {
 	Comments        types.String `tfsdk:"comments"`
 	Tags            types.Set    `tfsdk:"tags"`
 	CustomFields    types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -90,6 +91,7 @@ func (r *ProviderAccountResource) Schema(ctx context.Context, req resource.Schem
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -133,6 +135,10 @@ func (r *ProviderAccountResource) Create(ctx context.Context, req resource.Creat
 		"account": data.Account.ValueString(),
 	})
 
+	data.setOwner(ctx, r.client, &createReq.Owner, types.StringNull(), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call API to create provider account
 	providerAccount, httpResp, err := r.client.CircuitsAPI.CircuitsProviderAccountsCreate(ctx).ProviderAccountRequest(*createReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -160,6 +166,7 @@ func (r *ProviderAccountResource) Create(ctx context.Context, req resource.Creat
 		"id": data.ID.ValueString(),
 	})
 
+	data.ownerApplied(ctx, providerAccount.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -217,6 +224,7 @@ func (r *ProviderAccountResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
+	data.ownerRead(ctx, providerAccount.Owner, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -250,6 +258,10 @@ func (r *ProviderAccountResource) Update(ctx context.Context, req resource.Updat
 		"id": id,
 	})
 
+	data.setOwner(ctx, r.client, &updateReq.Owner, state.Owner, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	// Call API to update provider account
 	providerAccount, httpResp, err := r.client.CircuitsAPI.CircuitsProviderAccountsUpdate(ctx, id).ProviderAccountRequest(*updateReq).Execute()
 	defer utils.CloseResponseBody(httpResp)
@@ -277,6 +289,7 @@ func (r *ProviderAccountResource) Update(ctx context.Context, req resource.Updat
 		"id": data.ID.ValueString(),
 	})
 
+	data.ownerApplied(ctx, providerAccount.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

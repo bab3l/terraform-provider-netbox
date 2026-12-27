@@ -36,7 +36,7 @@ func NewCircuitGroupResource() resource.Resource {
 
 // CircuitGroupResource defines the circuit group resource implementation.
 type CircuitGroupResource struct {
-	client *netbox.APIClient
+	ownedResource
 }
 
 // CircuitGroupResourceModel describes the circuit group resource data model.
@@ -49,6 +49,7 @@ type CircuitGroupResourceModel struct {
 	TenantID     types.String `tfsdk:"tenant_id"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the resource type name.
@@ -77,6 +78,7 @@ func (r *CircuitGroupResource) Schema(ctx context.Context, req resource.SchemaRe
 
 	// Add metadata attributes (slug list tags, custom_fields)
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
+	resp.Schema.Attributes["owner"] = ownerAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
 
@@ -132,6 +134,7 @@ func (r *CircuitGroupResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 	utils.ApplyCustomFields(ctx, groupRequest, data.CustomFields, &resp.Diagnostics)
+	data.setOwner(ctx, r.client, &groupRequest.Owner, types.StringNull(), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -156,6 +159,7 @@ func (r *CircuitGroupResource) Create(ctx context.Context, req resource.CreateRe
 		"id": data.ID.ValueString(),
 	})
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, group.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -200,6 +204,7 @@ func (r *CircuitGroupResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerRead(ctx, group.Owner, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -257,6 +262,7 @@ func (r *CircuitGroupResource) Update(ctx context.Context, req resource.UpdateRe
 	// Handle custom fields with merge-aware logic
 	utils.ApplyCustomFieldsWithMerge(ctx, groupRequest, data.CustomFields, state.CustomFields, &resp.Diagnostics)
 
+	data.setOwner(ctx, r.client, &groupRequest.Owner, state.Owner, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -283,6 +289,7 @@ func (r *CircuitGroupResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 	utils.SetIdentityCustomFields(ctx, resp.Identity, types.StringValue(data.ID.ValueString()), data.CustomFields, &resp.Diagnostics)
+	data.ownerApplied(ctx, group.Owner, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

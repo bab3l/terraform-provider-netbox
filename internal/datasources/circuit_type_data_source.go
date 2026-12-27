@@ -39,6 +39,7 @@ type CircuitTypeDataSourceModel struct {
 	DisplayName  types.String `tfsdk:"display_name"`
 	Tags         types.Set    `tfsdk:"tags"`
 	CustomFields types.Set    `tfsdk:"custom_fields"`
+	OwnerModel
 }
 
 // Metadata returns the data source type name.
@@ -61,6 +62,7 @@ func (d *CircuitTypeDataSource) Schema(ctx context.Context, req datasource.Schem
 			"custom_fields": nbschema.DSCustomFieldsAttribute(),
 		},
 	}
+	addOwnerAttributes(resp.Schema.Attributes)
 }
 
 // Configure sets up the data source with the provider client.
@@ -220,5 +222,6 @@ func (d *CircuitTypeDataSource) Read(ctx context.Context, req datasource.ReadReq
 		"id":   circuitType.GetId(),
 		"name": circuitType.GetName(),
 	})
+	data.OwnerModel = ownerFromAPI(circuitType.Owner)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
