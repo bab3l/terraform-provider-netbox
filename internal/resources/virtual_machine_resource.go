@@ -716,7 +716,7 @@ func (r *VirtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 			tflog.Debug(ctx, "Virtual machine not found, removing from state", map[string]interface{}{
 				"id": vmID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

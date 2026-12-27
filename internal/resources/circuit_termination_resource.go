@@ -278,7 +278,7 @@ func (r *CircuitTerminationResource) Read(ctx context.Context, req resource.Read
 			tflog.Debug(ctx, "Circuit termination not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

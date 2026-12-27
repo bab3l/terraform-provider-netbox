@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.2.3 (2026-12-27)
+
+Owners on almost every resource, VLAN ID ranges, and more cooling attributes. No attributes were removed or renamed, and existing state keeps working.
+
+The new attributes show no change if they aren't configured. A value that was set in NetBox is kept. Removing such an attribute later clears the value only if Terraform set it.
+
+### Added
+- **`owner`** (NetBox 4.5) on every resource whose object can have one, 99 in all, as the ID or name of a `netbox_owner`. The data sources of these objects have `owner` and `owner_id`, and the data sources that search for several objects, such as `netbox_devices`, have an `owner` filter.
+- **`netbox_vlan_group`:** `vid_ranges`, the VLAN IDs that VLANs in the group can have, such as `["100-199", "300"]`. `netbox_available_vlan` picks from them.
+- **`netbox_ip_range`:** `start_address` and `end_address` accept a prefix length, such as `10.0.0.10/24`. Addresses that `netbox_available_ip_address` allocates from the range then get it, instead of /32 or /128.
+- **Cooling** (NetBox 4.7): `cooling_method` on `netbox_module_type`, and `cooling_capability` and `cooling_capacity` on `netbox_rack` and `netbox_rack_type` (resources and data sources).
+
+### Changed
+- **`netbox_rack`:** if an attribute differs from the rack type, the error says which one and shows both values. NetBox always copies these values from the rack type, and the apply failed with "Provider produced inconsistent result after apply".
+
+### Fixed
+- Importing an ID that doesn't exist now only gives "Cannot import non-existent remote object". Most resources reported "Missing Resource Identity After Read", which looks like a bug in the provider. The same happened when an object had been deleted in NetBox and the state came from a provider release without resource identities.
+- **`netbox_ip_range`:** the first plan after an import by ID no longer removes `/32` or `/128` from the addresses.
+
+### Development
+- The standard acceptance tests run in two halves at the same time.
+
 ## v0.2.2 (2026-12-27)
 
 New resources for objects that NetBox 4.2 to 4.7 added, and allocation of the next free address, prefix or VLAN. No attributes were removed or renamed, and existing state keeps working.

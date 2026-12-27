@@ -222,7 +222,7 @@ func (r *VLANResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 			tflog.Debug(ctx, "VLAN not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

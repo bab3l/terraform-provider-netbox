@@ -145,7 +145,7 @@ func (r *ConfigContextProfileResource) Read(ctx context.Context, req resource.Re
 	object, httpResp, err := utils.DecodeTagSlugs(r.client.ExtrasAPI.ExtrasConfigContextProfilesRetrieve(ctx, id).Execute())
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading config context profile", utils.FormatAPIError(fmt.Sprintf("read config context profile ID %d", id), err, httpResp))

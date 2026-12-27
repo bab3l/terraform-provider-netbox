@@ -187,7 +187,7 @@ func (r *RouteTargetResource) Read(ctx context.Context, req resource.ReadRequest
 	rt, httpResp, err := r.client.IpamAPI.IpamRouteTargetsRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(

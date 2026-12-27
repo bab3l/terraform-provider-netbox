@@ -206,7 +206,7 @@ func (r *RackRoleResource) Read(ctx context.Context, req resource.ReadRequest, r
 	rackRole, httpResp, err := r.client.DcimAPI.DcimRackRolesRetrieve(ctx, rackRoleIDInt).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			// Rack role no longer exists, remove from state
 			return
 		}

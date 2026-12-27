@@ -243,7 +243,7 @@ func (r *RearPortResource) Read(ctx context.Context, req resource.ReadRequest, r
 			tflog.Debug(ctx, "Rear port not found, removing from state", map[string]interface{}{
 				"id": portID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

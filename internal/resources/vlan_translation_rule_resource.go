@@ -117,7 +117,7 @@ func (r *VLANTranslationRuleResource) Read(ctx context.Context, req resource.Rea
 		return
 	}
 	rule := objectRequest("read", vlanTranslationRuleObject, http.StatusOK,
-		r.client.IpamAPI.IpamVlanTranslationRulesRetrieve(ctx, id).Execute, func() { resp.State.RemoveResource(ctx) }, &resp.Diagnostics)
+		r.client.IpamAPI.IpamVlanTranslationRulesRetrieve(ctx, id).Execute, func() { utils.RemoveMissingResource(ctx, req, resp) }, &resp.Diagnostics)
 	if rule == nil {
 		return
 	}

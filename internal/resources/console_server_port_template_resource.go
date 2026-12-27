@@ -195,7 +195,7 @@ func (r *ConsoleServerPortTemplateResource) Read(ctx context.Context, req resour
 			tflog.Debug(ctx, "Console server port template not found, removing from state", map[string]interface{}{
 				"id": templateID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

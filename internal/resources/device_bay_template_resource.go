@@ -193,7 +193,7 @@ func (r *DeviceBayTemplateResource) Read(ctx context.Context, req resource.ReadR
 			tflog.Debug(ctx, "DeviceBayTemplate not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

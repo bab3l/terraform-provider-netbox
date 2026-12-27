@@ -171,9 +171,9 @@ Measured on the result:
   - cooling objects, module bay types, config context profiles, module type profiles
 - **Service `port_mappings`** (done).
 - **Next free IP address, prefix and VLAN** (done).
-- **Next:**
+- **0.2.3** (done):
   - `owner` on the resources whose objects can have one (NetBox 4.5)
-  - `vid_ranges` on `netbox_vlan_group`
+  - `vid_ranges` on `netbox_vlan_group`, and prefix lengths on `netbox_ip_range`
   - `cooling_method` on module types, and the cooling attributes of racks and rack types (NetBox 4.7)
 - **Newer 4.x releases** once the impact report and the matrix pass.
 

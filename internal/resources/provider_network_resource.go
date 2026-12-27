@@ -212,7 +212,7 @@ func (r *ProviderNetworkResource) Read(ctx context.Context, req resource.ReadReq
 			tflog.Debug(ctx, "Provider network not found, removing from state", map[string]interface{}{
 				"id": pnID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

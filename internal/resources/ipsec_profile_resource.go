@@ -235,7 +235,7 @@ func (r *IPSecProfileResource) Read(ctx context.Context, req resource.ReadReques
 			tflog.Debug(ctx, "IPSecProfile not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

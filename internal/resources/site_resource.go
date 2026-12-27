@@ -315,7 +315,7 @@ func (r *SiteResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	defer utils.CloseResponseBody(httpResp)
 
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading site", utils.FormatAPIError(fmt.Sprintf("read site ID %s", siteID), err, httpResp))

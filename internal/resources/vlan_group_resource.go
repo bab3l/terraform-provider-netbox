@@ -202,7 +202,7 @@ func (r *VLANGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 			tflog.Debug(ctx, "VLAN Group not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

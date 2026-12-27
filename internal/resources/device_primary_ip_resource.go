@@ -163,7 +163,7 @@ func (r *DevicePrimaryIPResource) Read(ctx context.Context, req resource.ReadReq
 	device, httpResp, err := r.client.DcimAPI.DcimDevicesRetrieve(ctx, deviceID).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(

@@ -299,7 +299,7 @@ func (r *InterfaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 			tflog.Debug(ctx, "Interface not found, removing from state", map[string]interface{}{
 				"id": interfaceID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

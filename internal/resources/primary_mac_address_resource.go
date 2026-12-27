@@ -243,7 +243,7 @@ func (r *PrimaryMACAddressResource) Read(ctx context.Context, req resource.ReadR
 	primaryID, httpResp, err := r.target.read(ctx, r.client, interfaceID)
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading "+r.target.description,
@@ -252,7 +252,7 @@ func (r *PrimaryMACAddressResource) Read(ctx context.Context, req resource.ReadR
 	}
 	if primaryID == 0 {
 		// The interface has no primary MAC address (anymore): the assignment is gone.
-		resp.State.RemoveResource(ctx)
+		utils.RemoveMissingResource(ctx, req, resp)
 		return
 	}
 	data.Interface = types.StringValue(fmt.Sprintf("%d", interfaceID))

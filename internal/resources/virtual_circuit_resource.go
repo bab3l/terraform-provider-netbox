@@ -128,7 +128,7 @@ func (r *VirtualCircuitResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	circuit := objectRequest("read", virtualCircuitObject, http.StatusOK,
-		r.client.CircuitsAPI.CircuitsVirtualCircuitsRetrieve(ctx, id).Execute, func() { resp.State.RemoveResource(ctx) }, &resp.Diagnostics)
+		r.client.CircuitsAPI.CircuitsVirtualCircuitsRetrieve(ctx, id).Execute, func() { utils.RemoveMissingResource(ctx, req, resp) }, &resp.Diagnostics)
 	if circuit == nil {
 		return
 	}

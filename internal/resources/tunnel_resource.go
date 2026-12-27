@@ -300,7 +300,7 @@ func (r *TunnelResource) Read(ctx context.Context, req resource.ReadRequest, res
 			tflog.Debug(ctx, "Tunnel not found, removing from state", map[string]interface{}{
 				"id": data.ID.ValueString(),
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

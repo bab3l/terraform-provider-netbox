@@ -160,7 +160,7 @@ func (r *VirtualMachineTypeResource) Read(ctx context.Context, req resource.Read
 	object, httpResp, err := r.client.VirtualizationAPI.VirtualizationVirtualMachineTypesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading virtual machine type", utils.FormatAPIError(fmt.Sprintf("read virtual machine type ID %d", id), err, httpResp))
