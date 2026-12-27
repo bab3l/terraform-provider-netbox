@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"math"
 	"math/big"
 	"testing"
 
@@ -44,5 +45,41 @@ func TestNumberFromAPI(t *testing.T) {
 	}
 	if got := NumberFromAPI(nil, configNumber(t, "10")); !got.IsNull() {
 		t.Errorf("no value: got %s, want null", got)
+	}
+}
+
+func TestParseWholeNumber(t *testing.T) {
+	t.Parallel()
+	for value, want := range map[string]int64{"0": 0, "42": 42, "2147483647": math.MaxInt32} {
+		if got, err := ParseWholeNumber(value, 0, math.MaxInt32); err != nil || got != want {
+			t.Errorf("%q: got %d, %v, want %d", value, got, err, want)
+		}
+	}
+	for _, value := range []string{"", " ", "100GB", "4.5", "42.0", " 42", "42 ", "4 2", "-1", "+1", "1e3", "0x10", "1_000", "1,000", "one", "2147483648", "99999999999999999999"} {
+		if got, err := ParseWholeNumber(value, 0, math.MaxInt32); err == nil {
+			t.Errorf("%q: got %d, want an error", value, got)
+		}
+	}
+	if got, err := ParseWholeNumber("4294967295", 1, math.MaxUint32); err != nil || got != math.MaxUint32 {
+		t.Errorf("largest ASN: got %d, %v", got, err)
+	}
+	for _, value := range []string{"0", "4294967296"} {
+		if got, err := ParseWholeNumber(value, 1, math.MaxUint32); err == nil {
+			t.Errorf("%q: got %d, want an error", value, got)
+		}
+	}
+}
+
+func TestParseDecimal(t *testing.T) {
+	t.Parallel()
+	for value, want := range map[string]float64{"0": 0, "42": 42, "12.5": 12.5, "100.50": 100.5, ".5": 0.5, "5.": 5, "-1.5": -1.5, "+1.5": 1.5, "1e3": 1000, "1.5E-1": 0.15} {
+		if got, err := ParseDecimal(value); err != nil || got != want {
+			t.Errorf("%q: got %v, %v, want %v", value, got, err, want)
+		}
+	}
+	for _, value := range []string{"", ".", "-", "12.5kg", "12,5", "1.2.3", " 12.5", "12.5 ", "0x10", "0x1p4", "1_000", "NaN", "Inf", "-infinity", "1e999", "heavy"} {
+		if got, err := ParseDecimal(value); err == nil {
+			t.Errorf("%q: got %v, want an error", value, got)
+		}
 	}
 }
