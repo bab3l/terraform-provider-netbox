@@ -14,6 +14,7 @@ import (
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -142,10 +143,12 @@ func (r *CircuitTerminationResource) Schema(ctx context.Context, req resource.Sc
 			"port_speed": schema.Int64Attribute{
 				MarkdownDescription: "The physical circuit speed in Kbps.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"upstream_speed": schema.Int64Attribute{
 				MarkdownDescription: "The upstream speed in Kbps, if different from port speed.",
 				Optional:            true,
+				Validators:          []validator.Int64{int64validator.AtLeast(0)},
 			},
 			"xconnect_id": schema.StringAttribute{
 				MarkdownDescription: "The ID of the local cross-connect.",

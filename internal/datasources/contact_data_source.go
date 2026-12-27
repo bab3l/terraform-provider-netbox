@@ -182,7 +182,7 @@ func (d *ContactDataSource) mapContactToState(ctx context.Context, contact *netb
 	}
 
 	// Map optional string fields
-	if title := utils.ContactTitle(contact); title != "" {
+	if title := contact.GetTitle(); title != "" {
 		data.Title = types.StringValue(title)
 	} else {
 		data.Title = types.StringNull()

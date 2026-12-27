@@ -518,7 +518,7 @@ func (r *ContactAssignmentResource) ImportState(ctx context.Context, req resourc
 func (r *ContactAssignmentResource) mapResponseToState(assignment *netbox.ContactAssignment, data *ContactAssignmentResourceModel) {
 	data.ID = types.StringValue(fmt.Sprintf("%d", assignment.GetId()))
 	data.ObjectType = types.StringValue(assignment.GetObjectType())
-	data.ObjectID = types.StringValue(fmt.Sprintf("%d", assignment.GetObjectId()))
+	data.ObjectID = utils.WholeNumberFromAPI(assignment.GetObjectId(), data.ObjectID)
 	// Contact (required field)
 	contact := assignment.GetContact()
 	data.Contact = types.StringValue(fmt.Sprintf("%d", contact.GetId()))

@@ -41,7 +41,7 @@ func decimalAttribute(name string, value types.String, diags *diag.Diagnostics) 
 	if !utils.IsSet(value) {
 		return nil
 	}
-	f, err := utils.ParseDecimal(value.ValueString())
+	f, err := utils.ParseNonNegativeDecimal(value.ValueString())
 	if err != nil {
 		diags.Append(validatordiag.InvalidAttributeValueDiagnostic(path.Root(name), err.Error(), value.ValueString()))
 		return nil

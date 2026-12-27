@@ -74,7 +74,7 @@ func (d *VirtualDiskDataSource) Schema(ctx context.Context, req datasource.Schem
 				Computed:            true,
 			},
 			"size": schema.StringAttribute{
-				MarkdownDescription: "The size of the virtual disk in GB.",
+				MarkdownDescription: "The size of the virtual disk in MB.",
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{

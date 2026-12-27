@@ -264,7 +264,7 @@ resource "netbox_console_server_port" "test" {
 //
 // Filter-to-owned pattern:
 // - Custom fields declared in config are managed by Terraform
-// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform
+// - Custom fields NOT in config are preserved in NetBox but invisible to Terraform.
 func TestAccConsoleServerPortResource_CustomFieldsPreservation(t *testing.T) {
 	portName := testutil.RandomName("console_server_port")
 	deviceName := testutil.RandomName("device")

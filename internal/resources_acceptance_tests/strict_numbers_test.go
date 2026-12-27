@@ -16,6 +16,7 @@ type numericStringResource struct {
 	name   string
 	parent string            // configuration the resource depends on
 	attrs  map[string]string // all attributes with valid values
+	other  map[string]string // the quantities in a spelling that NetBox doesn't return
 	valid  map[string]string // the quantities, as HCL expressions, and the value in state
 	bad    map[string]string // attribute to a value that is not a valid quantity
 }
@@ -38,12 +39,10 @@ resource "netbox_cluster" "test" {
 resource "netbox_virtual_machine" "test" {
   name    = %[1]q
   cluster = netbox_cluster.test.id
-
-  # NetBox sets it to the total size of the virtual disks.
-  lifecycle { ignore_changes = [disk] }
 }
 `, prefix),
 			attrs: map[string]string{"name": `"disk"`, "virtual_machine": "netbox_virtual_machine.test.id", "size": `"100"`},
+			other: map[string]string{"size": "0100"},
 			valid: map[string]string{"size": "100"},
 			bad:   map[string]string{"size": "100GB"},
 		},
@@ -56,6 +55,7 @@ resource "netbox_rir" "test" {
 }
 `, prefix),
 			attrs: map[string]string{"name": fmt.Sprintf("%q", prefix), "slug": fmt.Sprintf("%q", prefix), "rir": "netbox_rir.test.id", "start": `"4200000000"`, "end": `"4294967295"`},
+			other: map[string]string{"start": "04200000000", "end": "04294967295"},
 			valid: map[string]string{"start": "4200000000", "end": "4294967295"},
 			bad:   map[string]string{"start": "4200000000x", "end": "4294967296"},
 		},
@@ -71,6 +71,10 @@ resource "netbox_site" "test" {
 				"name": fmt.Sprintf("%q", prefix), "site": "netbox_site.test.id", "outer_unit": `"mm"`, "weight_unit": `"kg"`,
 				"width": `"19"`, "u_height": `"42"`, "starting_unit": `"1"`, "weight": `"12.5"`, "max_weight": `"1000"`,
 				"outer_width": `"600"`, "outer_depth": `"1000"`, "mounting_depth": `"900"`,
+			},
+			other: map[string]string{
+				"u_height": "042", "starting_unit": "01", "weight": "12.50", "max_weight": "01000",
+				"outer_width": "0600", "outer_depth": "01000", "mounting_depth": "0900",
 			},
 			valid: map[string]string{
 				"width": "19", "u_height": "42", "starting_unit": "1", "weight": "12.5", "max_weight": "1000",
@@ -200,5 +204,25 @@ func TestAccNumericStrings_invalidAtApply(t *testing.T) {
 		}
 		steps = append(steps, resource.TestStep{Config: n.config(nil)})
 		run(append(steps, update...)...)
+	})
+}
+
+// NetBox returns "012.50" as 12.5. The state keeps what the configuration says,
+// and a change of the number itself still shows.
+func TestAccNumericStrings_otherSpelling(t *testing.T) {
+	forNumericStringResources(t, func(t *testing.T, n numericStringResource, run func(steps ...resource.TestStep)) {
+		quoted := map[string]string{}
+		var checks []resource.TestCheckFunc
+		for attribute, value := range n.other {
+			quoted[attribute] = fmt.Sprintf("%q", value)
+			checks = append(checks, resource.TestCheckResourceAttr(n.address(), attribute, value))
+		}
+		check := resource.ComposeAggregateTestCheckFunc(checks...)
+		run(
+			resource.TestStep{Config: n.config(quoted), Check: check},
+			resource.TestStep{Config: n.config(quoted), ConfigPlanChecks: planAction(n.address(), plancheck.ResourceActionNoop)},
+			resource.TestStep{Config: n.config(nil)},
+			resource.TestStep{Config: n.config(quoted), Check: check},
+		)
 	})
 }
