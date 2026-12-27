@@ -211,9 +211,9 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 
 	// Add tags and custom fields attributes
 	resp.Schema.Attributes["cooling_capability"] = coolingCapabilityAttribute(rackCoolingCapabilityManaged,
-		"How devices in the rack can be cooled. A rack with a `rack_type` always has the value of the rack type, so don't set another one here.")
+		"How devices in the rack can be cooled. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
 	resp.Schema.Attributes["cooling_capacity"] = rackCoolingCapacityAttribute(rackCoolingCapacityManaged,
-		"Cooling capacity of the rack in kilowatts, with at most two decimals. A rack with a `rack_type` always has the value of the rack type, so don't set another one here.")
+		"Cooling capacity of the rack in kilowatts, with at most two decimals. A rack with a `rack_type` always has the value of the rack type, and an apply with another one here fails.")
 	resp.Schema.Attributes["tags"] = nbschema.TagsSlugAttribute()
 	resp.Schema.Attributes["custom_fields"] = nbschema.CustomFieldsAttribute()
 }
@@ -472,6 +472,7 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	// Map response to state
+	planned := data
 	mapRackToState(ctx, rack, &data)
 	tflog.Debug(ctx, "Created rack", map[string]interface{}{
 		"id":   data.ID.ValueString(),
@@ -485,6 +486,7 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	checkRackTypeValues(&planned, &data, &resp.Diagnostics)
 }
 
 func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -799,6 +801,7 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	// Map response to state
+	planned := data
 	mapRackToState(ctx, rack, &data)
 	tflog.Debug(ctx, "Updated rack", map[string]interface{}{
 		"id":   data.ID.ValueString(),
@@ -812,6 +815,7 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	checkRackTypeValues(&planned, &data, &resp.Diagnostics)
 }
 
 func (r *RackResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

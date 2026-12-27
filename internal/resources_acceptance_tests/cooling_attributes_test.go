@@ -3,6 +3,7 @@ package resources_acceptance_tests
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"testing"
 
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
@@ -171,4 +172,52 @@ func TestAccCoolingAttributes_unsupportedRelease(t *testing.T) {
 		}
 	}
 	testutil.TestUnsupportedRelease(t, netboxversion.Cooling, configs)
+}
+
+// NetBox replaces what a rack configures by the values of its rack type.
+func TestAccRackResource_otherValueThanRackType(t *testing.T) {
+	testutil.TestAccPreCheck(t)
+	t.Parallel()
+
+	const hasType = "  rack_type = netbox_rack_type.test.id\n"
+	for name, tt := range map[string]struct {
+		cooling        bool
+		rackType, rack string
+		want           string
+		// fixed has attributes for both that agree.
+		fixedType, fixedRack string
+	}{
+		"form factor": {
+			rack: "  form_factor = \"wall-frame\"\n", want: `form_factor from the rack type,\s+which\s+has\s+"4-post-cabinet"`,
+			fixedRack: "  form_factor = \"4-post-cabinet\"\n",
+		},
+		"only in the rack type": {
+			rackType: "  outer_width = 600\n  outer_unit = \"mm\"\n", want: `the\s+rack\s+has\s+no\s+value`,
+			fixedType: "  outer_width = 600\n  outer_unit = \"mm\"\n", fixedRack: "  outer_width = 600\n  outer_unit = \"mm\"\n",
+		},
+		"cooling": {
+			cooling: true, rackType: "  cooling_capacity = 40.5\n", rack: "  cooling_capacity = 60\n", want: `cooling_capacity from the\s+rack\s+type`,
+			// The rack type changes in the same apply to what the rack has.
+			fixedType: "  cooling_capacity = 60\n", fixedRack: "  cooling_capacity = 60\n",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if tt.cooling {
+				testutil.SkipWithout(t, netboxversion.Cooling)
+			}
+			objectName := coolingAttributesName(t)
+			config := func(rackType, rack string) string {
+				return fmt.Sprintf(coolingAttributes["netbox_rack_type"].config, objectName, rackType) + "\n" +
+					fmt.Sprintf(coolingAttributes["netbox_rack"].config, objectName, hasType+rack)
+			}
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: config(tt.rackType, tt.rack), ExpectError: regexp.MustCompile(tt.want)},
+					{Config: config(tt.fixedType, tt.fixedRack)},
+				},
+			})
+		})
+	}
 }
