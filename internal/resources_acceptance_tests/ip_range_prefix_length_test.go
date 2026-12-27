@@ -35,6 +35,11 @@ func (r *ipRangeTest) has(start, end, netboxStart, netboxEnd string) resource.Te
 	)
 }
 
+// importIPRange imports the range, and fails if that would change it.
+func importIPRange(config string, kind resource.ImportStateKind) resource.TestStep {
+	return resource.TestStep{ResourceName: ipRangeAddress, Config: config, ImportState: true, ImportStateKind: kind}
+}
+
 func TestAccIPRangeResource_prefixLength(t *testing.T) {
 	testutil.TestAccPreCheck(t)
 	t.Parallel()
@@ -57,9 +62,12 @@ data "netbox_ip_range" "test" {
 		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{Config: r.config(start, end, ""), Check: r.has(start, end, start+"/32", end+"/32")},
+			importIPRange(r.config(start, end, ""), resource.ImportBlockWithID),
+			importIPRange(r.config(start, end, ""), resource.ImportBlockWithResourceIdentity),
 			// In place, not by replacing the range.
 			{Config: withPrefix, ConfigPlanChecks: update, Check: r.has(start+"/24", end+"/24", start+"/24", end+"/24")},
-			{ResourceName: ipRangeAddress, Config: withPrefix, ImportState: true, ImportStateKind: resource.ImportBlockWithResourceIdentity},
+			importIPRange(withPrefix, resource.ImportBlockWithID),
+			importIPRange(withPrefix, resource.ImportBlockWithResourceIdentity),
 			{Config: withPrefix + allocated, Check: resource.ComposeTestCheckFunc(
 				resource.TestCheckResourceAttr("netbox_available_ip_address.test", "address", start+"/24"),
 				resource.TestCheckResourceAttrPair("data.netbox_ip_range.test", "id", ipRangeAddress, "id"),

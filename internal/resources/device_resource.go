@@ -449,7 +449,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 			tflog.Debug(ctx, "Device not found, removing from state", map[string]interface{}{
 				"id": deviceID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

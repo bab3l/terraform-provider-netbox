@@ -146,7 +146,7 @@ func (r *ModuleBayTypeResource) Read(ctx context.Context, req resource.ReadReque
 	object, httpResp, err := r.client.DcimAPI.DcimModuleBayTypesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading module bay type", utils.FormatAPIError(fmt.Sprintf("read module bay type ID %d", id), err, httpResp))

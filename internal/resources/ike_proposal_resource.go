@@ -250,7 +250,7 @@ func (r *IKEProposalResource) Read(ctx context.Context, req resource.ReadRequest
 			tflog.Debug(ctx, "IKEProposal not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

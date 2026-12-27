@@ -150,7 +150,7 @@ func (r *SiteASNAssignmentResource) Read(ctx context.Context, req resource.ReadR
 	site, httpResp, err := r.client.DcimAPI.DcimSitesRetrieve(ctx, siteID).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading site", utils.FormatAPIError(fmt.Sprintf("read site ID %d", siteID), err, httpResp))
@@ -161,7 +161,7 @@ func (r *SiteASNAssignmentResource) Read(ctx context.Context, req resource.ReadR
 	}
 
 	if !siteHasASN(site, asnID) {
-		resp.State.RemoveResource(ctx)
+		utils.RemoveMissingResource(ctx, req, resp)
 		return
 	}
 	data.Site = utils.UpdateReferenceAttribute(data.Site, site.GetName(), site.GetSlug(), site.GetId())

@@ -223,7 +223,7 @@ func (r *CustomLinkResource) Read(ctx context.Context, req resource.ReadRequest,
 	result, httpResp, err := r.client.ExtrasAPI.ExtrasCustomLinksRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 

@@ -322,7 +322,7 @@ func (r *EventRuleResource) Read(ctx context.Context, req resource.ReadRequest, 
 	if err != nil {
 		if utils.HandleNotFound(httpResp, func() {
 			tflog.Debug(ctx, "Event rule not found, removing from state", map[string]interface{}{"id": id})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

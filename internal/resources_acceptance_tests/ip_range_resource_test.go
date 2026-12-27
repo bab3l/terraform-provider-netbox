@@ -122,11 +122,6 @@ func TestAccIPRangeResource_import(t *testing.T) {
 				ResourceName:      "netbox_ip_range.test",
 				ImportState:       true,
 				ImportStateVerify: true,
-				// NetBox normalizes IP range endpoints to /32 on import; ignore to avoid false diffs.
-				ImportStateVerifyIgnore: []string{
-					"start_address",
-					"end_address",
-				},
 			},
 			{
 				Config:   testAccIPRangeResourceConfig_basic(startAddress, endAddress),

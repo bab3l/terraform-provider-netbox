@@ -164,7 +164,7 @@ func (r *ConfigTemplateResource) Read(ctx context.Context, req resource.ReadRequ
 			tflog.Debug(ctx, "Config template not found, removing from state", map[string]interface{}{
 				"id": templateID,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

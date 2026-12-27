@@ -228,7 +228,7 @@ func (r *CircuitGroupAssignmentResource) Read(ctx context.Context, req resource.
 			tflog.Debug(ctx, "Circuit group assignment not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

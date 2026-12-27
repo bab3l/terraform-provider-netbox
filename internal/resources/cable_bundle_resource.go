@@ -139,7 +139,7 @@ func (r *CableBundleResource) Read(ctx context.Context, req resource.ReadRequest
 	object, httpResp, err := r.client.DcimAPI.DcimCableBundlesRetrieve(ctx, id).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError("Error reading cable bundle", utils.FormatAPIError(fmt.Sprintf("read cable bundle ID %d", id), err, httpResp))

@@ -210,7 +210,7 @@ func (r *CircuitTypeResource) Read(ctx context.Context, req resource.ReadRequest
 			tflog.Debug(ctx, "Circuit type not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

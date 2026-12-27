@@ -892,7 +892,6 @@ func (o *ownedTest) forget() resource.TestStep {
 var importDiffers = map[string]string{
 	"netbox_available_ip_address.test": "NetBox doesn't store where an address was allocated from",
 	"netbox_available_prefix.test":     "NetBox doesn't store where a prefix was allocated from",
-	"netbox_ip_range.test":             "NetBox adds a mask to the addresses",
 }
 
 // importStep imports every object, with a configuration without an owner. want is

@@ -114,7 +114,7 @@ func (r *VirtualCircuitTerminationResource) Read(ctx context.Context, req resour
 		return
 	}
 	termination := objectRequest("read", virtualCircuitTerminationObject, http.StatusOK,
-		r.client.CircuitsAPI.CircuitsVirtualCircuitTerminationsRetrieve(ctx, id).Execute, func() { resp.State.RemoveResource(ctx) }, &resp.Diagnostics)
+		r.client.CircuitsAPI.CircuitsVirtualCircuitTerminationsRetrieve(ctx, id).Execute, func() { utils.RemoveMissingResource(ctx, req, resp) }, &resp.Diagnostics)
 	if termination == nil {
 		return
 	}

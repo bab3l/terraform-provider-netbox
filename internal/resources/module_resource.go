@@ -230,7 +230,7 @@ func (r *ModuleResource) Read(ctx context.Context, req resource.ReadRequest, res
 	response, httpResp, err := r.client.DcimAPI.DcimModulesRetrieve(ctx, moduleID).Execute()
 	defer utils.CloseResponseBody(httpResp)
 	if err != nil {
-		if utils.HandleNotFound(httpResp, func() { resp.State.RemoveResource(ctx) }) {
+		if utils.HandleNotFound(httpResp, func() { utils.RemoveMissingResource(ctx, req, resp) }) {
 			return
 		}
 		resp.Diagnostics.AddError(

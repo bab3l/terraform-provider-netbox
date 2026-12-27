@@ -223,7 +223,7 @@ func (r *IKEPolicyResource) Read(ctx context.Context, req resource.ReadRequest, 
 			tflog.Debug(ctx, "IKEPolicy not found, removing from state", map[string]interface{}{
 				"id": id,
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}

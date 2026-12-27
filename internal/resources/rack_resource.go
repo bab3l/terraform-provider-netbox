@@ -523,7 +523,7 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 			tflog.Debug(ctx, "Rack not found, removing from state", map[string]interface{}{
 				"id": data.ID.ValueString(),
 			})
-			resp.State.RemoveResource(ctx)
+			utils.RemoveMissingResource(ctx, req, resp)
 		}) {
 			return
 		}
