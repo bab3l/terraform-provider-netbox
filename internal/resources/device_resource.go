@@ -65,6 +65,7 @@ type DeviceResourceModel struct {
 	Longitude        types.Float64 `tfsdk:"longitude"`
 	Status           types.String  `tfsdk:"status"`
 	Airflow          types.String  `tfsdk:"airflow"`
+	CoolingMethod    types.String  `tfsdk:"cooling_method"`
 	VcPosition       types.Int64   `tfsdk:"vc_position"`
 	VcPriority       types.Int64   `tfsdk:"vc_priority"`
 	Description      types.String  `tfsdk:"description"`
@@ -136,7 +137,8 @@ func (r *DeviceResource) Schema(ctx context.Context, req resource.SchemaRequest,
 					stringvalidator.LengthAtLeast(1),
 				},
 			},
-			"airflow": deviceAirflowAttribute(),
+			"airflow":        deviceAirflowAttribute(),
+			"cooling_method": coolingMethodAttribute("How the device is cooled. NetBox gives a new device without this attribute the cooling method of its device type.", "came from the device type, "),
 			"vc_position": schema.Int64Attribute{
 				MarkdownDescription: "Position within a virtual chassis (0-255).",
 				Optional:            true,
@@ -309,6 +311,10 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(&airflow)
 	}
 
+	if sendCoolingMethod(data.CoolingMethod, types.StringNull()) {
+		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](data.CoolingMethod))
+	}
+
 	if !data.ConfigTemplate.IsNull() && !data.ConfigTemplate.IsUnknown() {
 		configTemplate, diags := netboxlookup.LookupConfigTemplate(ctx, r.client, data.ConfigTemplate.ValueString())
 		resp.Diagnostics.Append(diags...)
@@ -405,6 +411,7 @@ func (r *DeviceResource) Create(ctx context.Context, req resource.CreateRequest,
 	deviceAirflowManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	devicePlatformInherited.recordCreated(ctx, planPlatform, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -457,6 +464,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	originalTags := data.Tags
 	originalLocalContext := data.LocalContextData
 	originalAirflow := data.Airflow
+	originalCoolingMethod := data.CoolingMethod
 	originalCustomFields := data.CustomFields
 
 	r.mapDeviceToState(ctx, device, &data, &resp.Diagnostics)
@@ -482,6 +490,7 @@ func (r *DeviceResource) Read(ctx context.Context, req resource.ReadRequest, res
 	deviceAirflowManaged.recordRead(ctx, originalAirflow, data.Airflow, resp.Private, &resp.Diagnostics)
 	devicePlatformInherited.forget(ctx, false, data.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordRead(ctx, originalLocalContext, data.LocalContextData, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordRead(ctx, originalCoolingMethod, data.CoolingMethod, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -650,6 +659,10 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 		deviceRequest.Airflow = *netbox.NewNullableDeviceAirflowValue(netbox.DEVICEAIRFLOWVALUE_EMPTY.Ptr())
 	}
 
+	if sendCoolingMethod(plan.CoolingMethod, state.CoolingMethod) {
+		deviceRequest.CoolingMethod = *netbox.NewNullableDeviceCoolingMethodValue(coolingChoice[netbox.DeviceCoolingMethodValue](plan.CoolingMethod))
+	}
+
 	if !plan.ConfigTemplate.IsNull() && !plan.ConfigTemplate.IsUnknown() {
 		configTemplate, diags := netboxlookup.LookupConfigTemplate(ctx, r.client, plan.ConfigTemplate.ValueString())
 		resp.Diagnostics.Append(diags...)
@@ -762,6 +775,7 @@ func (r *DeviceResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("platform"), &configuredPlatform)...)
 	devicePlatformInherited.forget(ctx, !configuredPlatform.IsNull(), plan.Platform, resp.Private, &resp.Diagnostics)
 	localContextDataManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	coolingMethodManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -883,6 +897,7 @@ func (r *DeviceResource) ImportState(ctx context.Context, req resource.ImportSta
 			return
 		}
 		data.Airflow = types.StringNull() // Read adds it, and records that Terraform didn't set it.
+		data.CoolingMethod = types.StringNull()
 		data.Tags = utils.PopulateTagsSlugFromAPI(ctx, device.HasTags(), device.GetTags(), data.Tags)
 		if parsed.HasCustomFields {
 			data.CustomFields = utils.PopulateCustomFieldsFilteredToOwned(ctx, data.CustomFields, device.GetCustomFields(), &resp.Diagnostics)
@@ -1011,6 +1026,7 @@ func (r *DeviceResource) mapDeviceToState(ctx context.Context, device *netbox.De
 	}
 
 	data.Airflow = airflowFromAPI(device, data.Airflow)
+	data.CoolingMethod = coolingChoiceFromAPI(device.CoolingMethod.Get().GetValue())
 
 	// Handle vc_position
 	if device.HasVcPosition() && device.VcPosition.Get() != nil {

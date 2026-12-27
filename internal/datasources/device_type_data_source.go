@@ -45,6 +45,7 @@ type DeviceTypeDataSourceModel struct {
 	IsFullDepth            types.Bool    `tfsdk:"is_full_depth"`
 	SubdeviceRole          types.String  `tfsdk:"subdevice_role"`
 	Airflow                types.String  `tfsdk:"airflow"`
+	CoolingMethod          types.String  `tfsdk:"cooling_method"`
 	Weight                 types.Float64 `tfsdk:"weight"`
 	WeightUnit             types.String  `tfsdk:"weight_unit"`
 	Description            types.String  `tfsdk:"description"`
@@ -78,6 +79,7 @@ func (d *DeviceTypeDataSource) Schema(ctx context.Context, req datasource.Schema
 			"is_full_depth":            nbschema.DSComputedBoolAttribute("Whether the device type consumes both front and rear rack faces."),
 			"subdevice_role":           nbschema.DSComputedStringAttribute("Subdevice role (" + choices.List(netbox.AllowedDeviceTypeSubdeviceRoleValueEnumValues) + ")."),
 			"airflow":                  nbschema.DSComputedStringAttribute("Airflow direction for the device type."),
+			"cooling_method":           nbschema.DSComputedStringAttribute("How devices of this type are cooled (NetBox 4.7 and later)."),
 			"weight":                   nbschema.DSComputedFloat64Attribute("Weight of the device type."),
 			"weight_unit":              nbschema.DSComputedStringAttribute("Unit of weight (" + choices.List(netbox.AllowedDeviceTypeWeightUnitValueEnumValues) + ")."),
 			"description":              nbschema.DSComputedStringAttribute("Detailed description of the device type."),
@@ -290,6 +292,8 @@ func (d *DeviceTypeDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	} else {
 		data.SubdeviceRole = types.StringNull()
 	}
+
+	data.CoolingMethod = coolingChoiceFromAPI(deviceType.CoolingMethod.Get().GetValue())
 
 	// Handle airflow
 	if airflow := deviceType.GetAirflow(); airflow.GetValue() != "" {

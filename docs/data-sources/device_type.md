@@ -76,6 +76,7 @@ output "device_type_end_of_life" {
 
 - `airflow` (String) Airflow direction for the device type.
 - `comments` (String) Comments about the device type (supports Markdown).
+- `cooling_method` (String) How devices of this type are cooled (NetBox 4.7 and later).
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. (see [below for nested schema](#nestedatt--custom_fields))
 - `default_platform` (String) Default platform for devices of this type. Returns the platform slug.
 - `description` (String) Detailed description of the device type.
