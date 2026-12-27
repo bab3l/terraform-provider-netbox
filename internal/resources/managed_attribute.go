@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -10,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// managedAttribute is an optional string attribute whose value in NetBox may
+// managedAttribute is an optional attribute whose value in NetBox may
 // come from Terraform or from elsewhere. The state holds it in both cases. Only
 // the first may be cleared when the configuration doesn't have the attribute, so
 // the private state records whether the last apply had it configured.
@@ -25,6 +26,8 @@ type managedAttribute struct {
 	newlyRead bool
 	// inheritedFrom is a reference that decides the value while it is set.
 	inheritedFrom string
+	// reset is what a removed attribute becomes, instead of null.
+	reset attr.Value
 	// warning is shown when a value is kept because nothing is recorded.
 	warning string
 }
@@ -52,7 +55,7 @@ func (a managedAttribute) set(ctx context.Context, private privateState, managed
 
 // recordApplied is for Create and Update.
 func (a managedAttribute) recordApplied(ctx context.Context, config tfsdk.Config, private privateState, diags *diag.Diagnostics) {
-	var configured types.String
+	var configured attr.Value
 	diags.Append(config.GetAttribute(ctx, path.Root(a.name), &configured)...)
 	if diags.HasError() {
 		return
@@ -63,7 +66,7 @@ func (a managedAttribute) recordApplied(ctx context.Context, config tfsdk.Config
 // recordRead is for Read, which found current where the state had prior. Once
 // the value is gone from NetBox, whatever is set there next isn't Terraform's,
 // unless an apply sets it again.
-func (a managedAttribute) recordRead(ctx context.Context, prior, current types.String, private privateState, diags *diag.Diagnostics) {
+func (a managedAttribute) recordRead(ctx context.Context, prior, current attr.Value, private privateState, diags *diag.Diagnostics) {
 	managed, getDiags := private.GetKey(ctx, a.key())
 	diags.Append(getDiags...)
 	switch {
@@ -76,16 +79,24 @@ func (a managedAttribute) recordRead(ctx context.Context, prior, current types.S
 	}
 }
 
-// planModifier plans null when the attribute was removed from the configuration
-// and Terraform had set it, and otherwise keeps the current value. That includes
-// null: if it became unknown, a change that another plan modifier takes back, such
-// as the formatting of JSON, would still plan an update.
-func (a managedAttribute) planModifier() planmodifier.String { return clearRemoved{a} }
+// isManaged returns whether Terraform is known to have set the value.
+func (a managedAttribute) isManaged(ctx context.Context, private privateState, diags *diag.Diagnostics) bool {
+	managed, getDiags := private.GetKey(ctx, a.key())
+	diags.Append(getDiags...)
+	return string(managed) == managedTrue
+}
+
+// planModifier plans null, or the reset value, when the attribute was removed
+// from the configuration and Terraform had set it. Otherwise it keeps the current
+// value. That includes null: if it became unknown, a change that another plan
+// modifier takes back, such as the formatting of JSON, would still plan an
+// update.
+func (a managedAttribute) planModifier() clearRemoved { return clearRemoved{a} }
 
 type clearRemoved struct{ attribute managedAttribute }
 
 func (clearRemoved) Description(context.Context) string {
-	return "Clears the value when it is removed from the configuration, unless it was set outside Terraform."
+	return "Clears or resets the value when it is removed from the configuration, unless it was set outside Terraform."
 }
 
 func (m clearRemoved) MarkdownDescription(ctx context.Context) string {
@@ -93,24 +104,50 @@ func (m clearRemoved) MarkdownDescription(ctx context.Context) string {
 }
 
 func (m clearRemoved) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
-	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
 		return
 	}
-	if m.attribute.inheritedFrom != "" {
-		var reference types.String
-		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root(m.attribute.inheritedFrom), &reference)...)
-		if !reference.IsNull() {
-			return
-		}
+	reset, hasReset := m.attribute.reset.(types.String)
+	if hasReset && req.StateValue.IsNull() {
+		return // An update may set it.
 	}
-	managed, diags := req.Private.GetKey(ctx, m.attribute.key())
-	resp.Diagnostics.Append(diags...)
-	if string(managed) == managedTrue {
+	if m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics) {
 		resp.PlanValue = types.StringNull()
+		if hasReset {
+			resp.PlanValue = reset
+		}
 		return
 	}
 	resp.PlanValue = req.StateValue
-	if managed == nil && m.attribute.warning != "" && !req.StateValue.IsNull() {
+	if m.attribute.warning == "" || req.StateValue.IsNull() {
+		return
+	}
+	if recorded, _ := req.Private.GetKey(ctx, m.attribute.key()); recorded == nil {
 		resp.Diagnostics.AddAttributeWarning(req.Path, m.attribute.name+" is not in the configuration and is kept", m.attribute.warning)
 	}
+}
+
+func (m clearRemoved) PlanModifyBool(ctx context.Context, req planmodifier.BoolRequest, resp *planmodifier.BoolResponse) {
+	if !req.ConfigValue.IsNull() || req.State.Raw.IsNull() || m.inherited(ctx, req.Config, &resp.Diagnostics) {
+		return
+	}
+	reset, hasReset := m.attribute.reset.(types.Bool)
+	switch {
+	case !m.attribute.isManaged(ctx, req.Private, &resp.Diagnostics):
+		resp.PlanValue = req.StateValue
+	case hasReset:
+		resp.PlanValue = reset
+	default:
+		resp.PlanValue = types.BoolNull()
+	}
+}
+
+// inherited returns whether another object decides the value.
+func (m clearRemoved) inherited(ctx context.Context, config tfsdk.Config, diags *diag.Diagnostics) bool {
+	if m.attribute.inheritedFrom == "" {
+		return false
+	}
+	var reference types.String
+	diags.Append(config.GetAttribute(ctx, path.Root(m.attribute.inheritedFrom), &reference)...)
+	return !reference.IsNull()
 }

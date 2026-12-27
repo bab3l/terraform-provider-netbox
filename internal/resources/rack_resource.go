@@ -44,7 +44,14 @@ type RackResource struct {
 	client *netbox.APIClient
 }
 
-var rackFormFactorManaged = managedAttribute{name: "form_factor", inheritedFrom: "rack_type"}
+var (
+	rackFormFactorManaged = managedAttribute{name: "form_factor", inheritedFrom: "rack_type"}
+	rackDescUnitsManaged  = managedAttribute{name: "desc_units", inheritedFrom: "rack_type", reset: types.BoolValue(false)}
+	// Without a plan modifier: NetBox requires the unit while there is a weight.
+	rackWeightUnitManaged = managedAttribute{name: "weight_unit"}
+
+	rackManaged = []managedAttribute{rackFormFactorManaged, rackDescUnitsManaged, rackWeightUnitManaged}
+)
 
 // RackResourceModel describes the resource data model.
 type RackResourceModel struct {
@@ -153,9 +160,12 @@ func (r *RackResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				},
 			},
 			"desc_units": schema.BoolAttribute{
-				MarkdownDescription: "If true, rack units are numbered in descending order (top to bottom).",
-				Optional:            true,
-				Computed:            true,
+				MarkdownDescription: "If true, rack units are numbered in descending order (top to bottom). Defaults to false. " +
+					"Removing the attribute resets it if Terraform set it, and keeps a value that came from the rack type or was set outside Terraform. " +
+					"One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.",
+				Optional:      true,
+				Computed:      true,
+				PlanModifiers: []planmodifier.Bool{rackDescUnitsManaged.planModifier()},
 			},
 			"outer_width": schema.StringAttribute{
 				MarkdownDescription: "Outer width of the rack.",
@@ -447,7 +457,9 @@ func (r *RackResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	rackFormFactorManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	for _, attribute := range rackManaged {
+		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -489,9 +501,11 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	}
 
 	// Map response to state
-	originalFormFactor := data.FormFactor
+	prior := data
 	mapRackToState(ctx, rack, &data)
-	rackFormFactorManaged.recordRead(ctx, originalFormFactor, data.FormFactor, resp.Private, &resp.Diagnostics)
+	rackFormFactorManaged.recordRead(ctx, prior.FormFactor, data.FormFactor, resp.Private, &resp.Diagnostics)
+	rackDescUnitsManaged.recordRead(ctx, prior.DescUnits, data.DescUnits, resp.Private, &resp.Diagnostics)
+	rackWeightUnitManaged.recordRead(ctx, prior.WeightUnit, data.WeightUnit, resp.Private, &resp.Diagnostics)
 
 	// Map custom fields - only populate fields that are in plan (owned by this resource)
 	if rack.HasCustomFields() {
@@ -505,7 +519,7 @@ func (r *RackResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 }
 
 // buildRackRequestForUpdate creates a WritableRackRequest for update operations.
-func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, state *RackResourceModel, resp *resource.UpdateResponse) *netbox.WritableRackRequest {
+func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, state *RackResourceModel, weightUnitManaged bool, resp *resource.UpdateResponse) *netbox.WritableRackRequest {
 	// Lookup required site
 	siteRef, diags := netboxlookup.LookupSite(ctx, r.client, data.Site.ValueString())
 	resp.Diagnostics.Append(diags...)
@@ -618,7 +632,8 @@ func (r *RackResource) buildRackRequestForUpdate(ctx context.Context, data, stat
 	// Set weight_unit
 	if data.WeightUnit.IsUnknown() {
 		hasWeight := !data.Weight.IsNull() || !data.MaxWeight.IsNull()
-		if hadWeight := !state.Weight.IsNull() || !state.MaxWeight.IsNull(); hadWeight && !hasWeight {
+		hadWeight := !state.Weight.IsNull() || !state.MaxWeight.IsNull()
+		if !hasWeight && (hadWeight || weightUnitManaged) {
 			cleared["weight_unit"] = nil // It goes with the last weight.
 		}
 	} else if !data.WeightUnit.IsNull() {
@@ -719,7 +734,8 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		)
 		return
 	}
-	rackRequest := r.buildRackRequestForUpdate(ctx, &data, &state, resp)
+	weightUnitManaged := rackWeightUnitManaged.isManaged(ctx, req.Private, &resp.Diagnostics)
+	rackRequest := r.buildRackRequestForUpdate(ctx, &data, &state, weightUnitManaged, resp)
 	if rackRequest == nil {
 		return
 	}
@@ -762,7 +778,9 @@ func (r *RackResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	rackFormFactorManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	for _, attribute := range rackManaged {
+		attribute.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

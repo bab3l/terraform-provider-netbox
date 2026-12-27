@@ -122,6 +122,28 @@ func TestAccRackResource_removedAttributes(t *testing.T) {
 	})
 }
 
+// v0.2.0 reset these when they were removed together with another change.
+func TestAccRackResource_removedUnits(t *testing.T) {
+	testutil.TestAccPreCheck(t)
+	t.Parallel()
+
+	name := testutil.RandomSlug("tf-test-removed")
+	var path string
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testutil.TestAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: rackConfig(name, "  desc_units = true\n  weight_unit = \"kg\"\n"),
+				Check:  saveAPIPath("netbox_rack.test", "dcim/racks/", &path),
+			},
+			{
+				Config: rackConfig(name, "  description = \"changed\"\n"),
+				Check:  apiFields(&path, map[string]any{"desc_units": false, "weight_unit": nil}),
+			},
+		},
+	})
+}
+
 // The rack type decides the form factor of its racks, so removing the attribute
 // from such a rack must not plan to clear it.
 func TestAccRackResource_formFactorFromRackType(t *testing.T) {

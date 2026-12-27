@@ -42,6 +42,8 @@ type ServiceTemplateResource struct {
 	client *netbox.APIClient
 }
 
+var serviceTemplateProtocolManaged = managedAttribute{name: "protocol", reset: types.StringValue("tcp")}
+
 // ServiceTemplateResourceModel describes the resource data model.
 type ServiceTemplateResourceModel struct {
 	ID           types.String `tfsdk:"id"`
@@ -76,9 +78,12 @@ func (r *ServiceTemplateResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"protocol": schema.StringAttribute{
-				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified. Removing the attribute keeps the current value.",
-				Optional:            true,
-				Computed:            true,
+				MarkdownDescription: "The protocol used by the service. Valid values: " + choices.List(netbox.AllowedServiceTemplateProtocolValueEnumValues) + ". Defaults to `tcp` if not specified. " +
+					"Removing the attribute resets it to `tcp` if Terraform set it, and keeps a protocol that was set outside Terraform. " +
+					"One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the service template with the attribute configured.",
+				Optional:      true,
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{serviceTemplateProtocolManaged.planModifier()},
 				Validators: []validator.String{
 					choices.OneOf(netbox.AllowedServiceTemplateProtocolValueEnumValues),
 				},
@@ -206,6 +211,7 @@ func (r *ServiceTemplateResource) Create(ctx context.Context, req resource.Creat
 	tflog.Debug(ctx, "Created service template", map[string]interface{}{
 		"id": serviceTemplate.GetId(),
 	})
+	serviceTemplateProtocolManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -218,6 +224,7 @@ func (r *ServiceTemplateResource) Read(ctx context.Context, req resource.ReadReq
 	}
 
 	// Store state values before mapping for filter-to-owned pattern
+	stateProtocol := data.Protocol
 	stateTags := data.Tags
 	stateCustomFields := data.CustomFields
 
@@ -265,6 +272,7 @@ func (r *ServiceTemplateResource) Read(ctx context.Context, req resource.ReadReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	serviceTemplateProtocolManaged.recordRead(ctx, stateProtocol, data.Protocol, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -315,8 +323,6 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 	protocol := netbox.SERVICETEMPLATEPROTOCOLVALUE_TCP // Default to TCP
 	if utils.IsSet(plan.Protocol) {
 		protocol = netbox.ServiceTemplateProtocolValue(plan.Protocol.ValueString())
-	} else if utils.IsSet(state.Protocol) {
-		protocol = netbox.ServiceTemplateProtocolValue(state.Protocol.ValueString())
 	}
 	serviceTemplateRequest := netbox.NewWritableServiceTemplateRequest(plan.Name.ValueString())
 	serviceTemplateRequest.SetProtocol(protocol)
@@ -378,6 +384,7 @@ func (r *ServiceTemplateResource) Update(ctx context.Context, req resource.Updat
 	tflog.Debug(ctx, "Updated service template", map[string]interface{}{
 		"id": serviceTemplate.GetId(),
 	})
+	serviceTemplateProtocolManaged.recordApplied(ctx, req.Config, resp.Private, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

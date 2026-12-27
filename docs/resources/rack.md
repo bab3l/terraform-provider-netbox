@@ -96,7 +96,7 @@ import {
 - `asset_tag` (String) A unique tag used for asset tracking.
 - `comments` (String) Additional comments or notes about the rack. Supports Markdown formatting.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
-- `desc_units` (Boolean) If true, rack units are numbered in descending order (top to bottom).
+- `desc_units` (Boolean) If true, rack units are numbered in descending order (top to bottom). Defaults to false. Removing the attribute resets it if Terraform set it, and keeps a value that came from the rack type or was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.
 - `description` (String) Description of the rack.
 - `facility_id` (String) Local facility ID or descriptor for the rack.
 - `form_factor` (String) Physical form factor of the rack. Valid values: `2-post-frame`, `4-post-frame`, `4-post-cabinet`, `wall-frame`, `wall-frame-vertical`, `wall-cabinet`, `wall-cabinet-vertical`. Removing the attribute clears the form factor if Terraform set it, and keeps one that came from the rack type or was set outside Terraform. One that was imported, or last applied with provider version 0.2.0 or older, is also kept until Terraform has updated the rack with the attribute configured.

@@ -301,6 +301,7 @@ var optionalAttributes = map[string]optionalAttributesOf{
 	"netbox_service":                  {omit: []string{"device", "virtual_machine"}},
 	"netbox_tunnel_termination":       {object: map[string]any{"outside_ip": map[string]any{"id": 1, "url": "", "display": "1", "address": "192.0.2.1/32"}}},
 	"netbox_vlan_group":               {together: []string{"scope_type", "scope_id"}},
+	"netbox_virtual_machine":          {object: map[string]any{"virtual_disk_count": 0}}, // Otherwise NetBox calculates the disk.
 	"netbox_vm_interface":             {object: map[string]any{"mode": tagged}, together: []string{"mode", "tagged_vlans"}},
 	"netbox_wireless_lan":             {together: []string{"scope_type", "scope_id"}},
 }
@@ -574,9 +575,12 @@ func TestOptionalAttributes(t *testing.T) {
 				if state[a.Name].IsNull() {
 					problem = "an import doesn't read it"
 					for i := range full {
-						if a.Type.Is(tftypes.Bool) {
+						switch {
+						case a.Type.Is(tftypes.Bool):
 							full[i][a.Name] = tftypes.NewValue(tftypes.Bool, i == 0)
-						} else {
+						case a.Type.Is(tftypes.Number):
+							full[i][a.Name] = tftypes.NewValue(tftypes.Number, i+1)
+						default:
 							full[i][a.Name] = tftypes.NewValue(tftypes.String, fmt.Sprintf("%s-%c", a.Name, 'a'+i))
 						}
 					}
