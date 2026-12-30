@@ -248,6 +248,61 @@ func TestCheckNetBoxVersionNeverFailsWhenStatusUnavailable(t *testing.T) {
 	}
 }
 
+// NetBox answers a deletion with an error 500 if a worker process has an outdated
+// state of a plugin. Another worker, on another connection, can do it.
+func TestRetryOutdatedWorker(t *testing.T) {
+	const outdated = `{"error": "relation \"custom_objects_54\" does not exist\nLINE 1: ...", "exception": "ProgrammingError"}`
+	for name, tt := range map[string]struct {
+		method, body          string
+		failures, retries     int
+		wantStatus, wantCalls int
+		wantWait              time.Duration
+		wantBodyIn            bool
+	}{
+		"deletion":        {method: http.MethodDelete, body: outdated, failures: 5, retries: 1, wantStatus: 204, wantCalls: 6, wantWait: outdatedRetryWait},
+		"never succeeds":  {method: http.MethodDelete, body: outdated, failures: 99, retries: 1, wantStatus: 500, wantCalls: maxOutdatedRetries + 1, wantWait: outdatedRetryWait, wantBodyIn: true},
+		"retries are off": {method: http.MethodDelete, body: outdated, failures: 99, retries: 0, wantStatus: 500, wantCalls: 1, wantBodyIn: true},
+		"another error":   {method: http.MethodDelete, body: `{"error": "x"}`, failures: 99, retries: 1, wantStatus: 500, wantCalls: 1, wantBodyIn: true},
+		"another method":  {method: http.MethodPost, body: outdated, failures: 99, retries: 1, wantStatus: 500, wantCalls: 1, wantBodyIn: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			connections, calls := map[string]bool{}, 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				connections[r.RemoteAddr] = true
+				if calls++; calls > tt.failures {
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = io.WriteString(w, tt.body)
+			}))
+			t.Cleanup(srv.Close)
+			var waits []time.Duration
+			req, err := http.NewRequest(tt.method, srv.URL, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := testClient(tt.retries, &waits).Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if resp.StatusCode != tt.wantStatus || calls != tt.wantCalls || len(connections) != tt.wantCalls {
+				t.Errorf("status %d after %d calls on %d connections, want %d after %d", resp.StatusCode, calls, len(connections), tt.wantStatus, tt.wantCalls)
+			}
+			if tt.wantBodyIn && string(body) != tt.body {
+				t.Errorf("body %q, want %q", body, tt.body)
+			}
+			for _, wait := range waits {
+				if wait != tt.wantWait {
+					t.Errorf("waited %s, want %s", wait, tt.wantWait)
+				}
+			}
+		})
+	}
+}
+
 func TestRedirects(t *testing.T) {
 	var target string
 	var received []string

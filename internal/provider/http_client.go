@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -11,12 +12,19 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/bab3l/terraform-provider-netbox/internal/plugins"
 )
 
 const (
 	defaultRequestTimeout = 60 * time.Second
 	defaultMaxRetries     = 3
 	maxRetryBackoff       = 30 * time.Second
+
+	// Each attempt reaches some worker process of NetBox. Even if two of three
+	// are outdated, this many attempts all fail only once in about 5000 times.
+	maxOutdatedRetries = 20
+	outdatedRetryWait  = 250 * time.Millisecond
 )
 
 // httpClientOptions configures the HTTP client the NetBox API client uses.
@@ -70,7 +78,11 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 //     idempotent methods (GET, HEAD, OPTIONS, PUT, PATCH, DELETE). POST is not
 //     retried, because the first attempt may have been applied. PATCH isn't
 //     idempotent in general, but the provider's requests only set fields to
-//     fixed values, so repeating one has no further effect.
+//     fixed values, so repeating one has no further effect;
+//   - 500 for a DELETE, if one of NetBox's worker processes failed because of an
+//     outdated state of a plugin (see plugins.OutdatedWorker). NetBox has rolled
+//     it back, and another worker can do it. This has its own limit and a short,
+//     fixed wait, unless retries are turned off.
 //
 // Backoff is exponential (1s, 2s, 4s, ... capped at 30s) unless Retry-After
 // says otherwise. A request whose body cannot be replayed is not retried.
@@ -81,8 +93,21 @@ type retryTransport struct {
 }
 
 func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	outdated := 0
 	for attempt := 0; ; attempt++ {
 		resp, err := t.next.RoundTrip(req)
+		for err == nil && t.maxRetries > 0 && outdated < maxOutdatedRetries && isOutdatedWorker(req, resp) {
+			outdated++
+			_ = resp.Body.Close()
+			// A connection stays with its worker.
+			if pool, ok := t.next.(interface{ CloseIdleConnections() }); ok {
+				pool.CloseIdleConnections()
+			}
+			if serr := t.sleep(req.Context(), outdatedRetryWait); serr != nil {
+				return nil, serr
+			}
+			resp, err = t.next.RoundTrip(req)
+		}
 		if attempt >= t.maxRetries || !t.shouldRetry(req, resp, err) {
 			return resp, err
 		}
@@ -107,6 +132,19 @@ func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			req.Body = body
 		}
 	}
+}
+
+// isOutdatedWorker reads the body of an error 500 and puts it back.
+func isOutdatedWorker(req *http.Request, resp *http.Response) bool {
+	if req.Method != http.MethodDelete || resp.StatusCode != http.StatusInternalServerError || req.Body != nil && req.Body != http.NoBody {
+		return false
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+	resp.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(bytes.NewReader(body), resp.Body), resp.Body}
+	return err == nil && plugins.OutdatedWorker(string(body))
 }
 
 func (t *retryTransport) shouldRetry(req *http.Request, resp *http.Response, err error) bool {

@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: dev fmt vet test build install clean testacc test-acceptance test-acceptance-customfields test-acceptance-all test-fast
+.PHONY: dev fmt vet test build install clean testacc test-acceptance test-acceptance-customfields test-acceptance-plugins test-acceptance-all test-fast
 
 # Default version used for local install path
 VERSION ?= 0.1.0
@@ -89,6 +89,13 @@ test-acceptance-customfields:
 	TF_ACC=1 go test -tags=customfields ./internal/resources_acceptance_tests_customfields/... ./internal/datasources_acceptance_tests_customfields/... -v -timeout 120m -p 1 -parallel 1
 
 # Run all acceptance tests (parallel + serial, 2-3 hours total)
+# Tests for NetBox plugins. They need a NetBox with the plugins: see
+# docker-compose.plugins.yml. They run serially, because the plugin Custom Objects
+# answers some requests with an error 500 while another test changes a type.
+# REQUIRE_NETBOX_PLUGINS makes a missing plugin a failure instead of a skip.
+test-acceptance-plugins:
+	TF_ACC=1 REQUIRE_NETBOX_PLUGINS=1 go test ./internal/resources_acceptance_tests/ -run '^TestAccCustomObject' -v -timeout 40m -parallel 1
+
 test-acceptance-all: test-acceptance test-acceptance-customfields
 
 # Run only fast unit tests (no acceptance tests)

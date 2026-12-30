@@ -49,17 +49,25 @@ make test-acceptance-customfields
 ```
 Runs 41 custom field tests serially in 60-90 minutes. These tests are separated because custom fields are global per content type in NetBox and cause conflicts when run in parallel.
 
-#### Option 3: Full Test Suite
+#### Option 3: Plugin Tests Only
+```bash
+docker compose -f docker-compose.yml -f docker-compose.plugins.yml -p plugins up -d --build --wait
+make test-acceptance-plugins
+```
+Runs the tests for NetBox plugins in about 3 minutes. The other options skip them, unless NetBox has the plugin.
+
+#### Option 4: Full Test Suite
 ```bash
 make test-acceptance-all
 ```
-Runs all acceptance tests (2-3 hours total). Use this before submitting PRs.
+Runs all acceptance tests except those for plugins (2-3 hours total). Use this before submitting PRs.
 
 ### NetBox Versions in CI
 
 | When | NetBox | Suite |
 |---|---|---|
 | Pull requests and pushes to `main` | 4.2, 4.4, 4.7 | parallel tests |
+| Pull requests, pushes to `main` and nightly | 4.5, 4.6, 4.7 | plugin tests |
 | Nightly | 4.2 – 4.7 | parallel tests |
 | Weekly | 4.2, 4.7 (and 4.1 for `release/0.1`) | custom field tests |
 
@@ -67,6 +75,15 @@ Runs all acceptance tests (2-3 hours total). Use this before submitting PRs.
 - **The patch releases are listed in one place,** [`tools/acceptance/netbox-versions.json`](tools/acceptance/netbox-versions.json). When the newest one changes, change the default in `docker-compose.yml` too; a unit test compares them.
 - **Another release or suite:** run the Acceptance workflow by hand on your branch, for example with `netbox` set to `4.5`.
 - **A failed scheduled run** opens an issue, or comments on the open one.
+
+### Support for a NetBox Plugin
+Resources for plugins are in this provider, below `internal/plugins`. They only need the plugin if a configuration uses them. To add a plugin:
+
+1. Create a package below `internal/plugins`, such as `internal/plugins/customobjects`. Describe the plugin with a `pluginapi.Plugin`. Its `Require` reports a missing or outdated plugin, and its `Request` calls the API below `/api/plugins/`, which go-netbox doesn't have.
+2. Add its resources and data sources to `internal/plugins/plugins.go`.
+3. Add the plugin to `test/netbox/plugins`, and its tests to `make test-acceptance-plugins`. If it doesn't support every NetBox release there, change `plugins` in `tools/acceptance/netbox-versions.json`.
+4. Exempt the resources in `notSimulated` in `internal/compat_unit_tests`, because the simulated NetBox has no plugins, and add them to `TestPluginRemoved`.
+5. Write a guide in `templates/guides`.
 
 ### Why Two Test Packages?
 Custom field tests are in `internal/resources_acceptance_tests_customfields/` with build tag `customfields`. This separation:

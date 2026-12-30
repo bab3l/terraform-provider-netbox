@@ -25,6 +25,12 @@ var partOfAnother = []string{
 	siteASNAssignment, "netbox_virtual_machine_primary_ip",
 }
 
+// notSimulated reports whether these tests skip a resource: the simulated NetBox
+// has no plugins. The packages of the plugins and the acceptance tests cover them.
+func notSimulated(typeName string) bool {
+	return strings.HasPrefix(typeName, "netbox_custom_object") || slices.Contains(partOfAnother, typeName)
+}
+
 func providerSchemas(t *testing.T) *tfprotov6.GetProviderSchemaResponse {
 	t.Helper()
 	schemas, err := providerserver.NewProtocol6(provider.New("test")())().GetProviderSchema(context.Background(), &tfprotov6.GetProviderSchemaRequest{})
@@ -54,7 +60,7 @@ func TestOwner_resources(t *testing.T) {
 	t.Parallel()
 	schemas := providerSchemas(t).ResourceSchemas
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if slices.Contains(partOfAnother, typeName) {
+		if notSimulated(typeName) {
 			continue
 		}
 		t.Run(typeName, func(t *testing.T) {
@@ -76,7 +82,7 @@ func TestOwner_dataSources(t *testing.T) {
 	t.Parallel()
 	schemas := providerSchemas(t).DataSourceSchemas
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if !hasAttribute(schemas[typeName], "id") {
+		if !hasAttribute(schemas[typeName], "id") || notSimulated(typeName) {
 			continue // It returns a list of IDs.
 		}
 		t.Run(typeName, func(t *testing.T) {
@@ -131,7 +137,7 @@ func TestOwner_olderRelease(t *testing.T) {
 
 	schemas := providerSchemas(t).ResourceSchemas
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if !hasAttribute(schemas[typeName], "owner") {
+		if !hasAttribute(schemas[typeName], "owner") || notSimulated(typeName) {
 			continue
 		}
 		t.Run(typeName, func(t *testing.T) {
