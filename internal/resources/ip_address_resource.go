@@ -4,7 +4,6 @@ package resources
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
@@ -167,11 +166,8 @@ func (r *IPAddressResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	// Debug: log the full request
-	reqJSON, _ := json.Marshal(ipRequest)
-	tflog.Debug(ctx, "Creating IP address - request body", map[string]interface{}{
+	tflog.Debug(ctx, "Creating IP address", map[string]interface{}{
 		"address": data.Address.ValueString(),
-		"request": string(reqJSON),
 	})
 
 	// Create the IP address

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Security
+- The provider no longer follows a redirect from https to http, which would send the API token unencrypted. It also doesn't send the data of a request to another host that a redirect names.
+- If the provider can't read an object that NetBox returned, the error no longer includes the object, which can contain secrets such as that of a webhook.
+- Debug logs no longer contain the values of custom fields.
+
 ## v0.2.4 (2026-12-30)
 
 More complete imports, and errors in the plan for values that NetBox requires. No attributes were removed or renamed, and existing state keeps working.
