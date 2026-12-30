@@ -131,6 +131,61 @@ func TestAccCustomObjectType_forceDestroy(t *testing.T) {
 	)
 }
 
+// NetBox deletes the fields of other types that refer to a type.
+func TestAccCustomObjectType_referredTo(t *testing.T) {
+	t.Parallel()
+	name, other := newTypeName(t), newTypeName(t)
+	refer := func() {
+		types := mustAPI(t, http.MethodGet, typesAPI+"?slug="+strings.ReplaceAll(name, "_", "-"), nil)["results"].([]any)
+		created := mustAPI(t, http.MethodPost, typesAPI, map[string]any{"name": other, "slug": other})
+		target := strings.Split(types[0].(map[string]any)["object_type_name"].(string), ".")
+		mustAPI(t, http.MethodPost, fieldsAPI, map[string]any{"custom_object_type": created["id"], "name": "ref", "type": "object", "app_label": target[0], "model": target[1]})
+	}
+	runCustomObject(t,
+		resource.TestStep{Config: typeConfig(name, "")},
+		resource.TestStep{PreConfig: refer, Config: typeConfig(name, ""), Destroy: true, ExpectError: regexp.MustCompile(`refer\s+to\s+this\s+one`)},
+		resource.TestStep{Config: typeConfig(name, "  force_destroy = true")},
+	)
+}
+
+// A conversion that can change values needs force_destroy. Objects keep their
+// identity if another type gets the slug of theirs.
+func TestAccCustomObject_conversionAndReusedSlug(t *testing.T) {
+	t.Parallel()
+	name := newTypeName(t)
+	slug := strings.ReplaceAll(name, "_", "-")
+	other := newTypeName(t)
+	config := func(kind, attributes, value string) string {
+		return typeConfig(name, "") + fieldConfig("test", "a", kind, attributes+"\n  comments = <<-EOT\n    Notes\n  EOT") + fmt.Sprintf("resource \"netbox_custom_object\" \"test\" {\n  type = netbox_custom_object_type.test.slug\n  fields = { a = %s }\n  depends_on = [netbox_custom_object_type_field.test]\n}\n", value)
+	}
+	path := ""
+	has := func(want string) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			if got := mustAPI(t, http.MethodGet, customObjectsAPI+slug+"/"+s.RootModule().Resources[customObjectAddress].Primary.ID+"/", nil)["a"]; fmt.Sprint(got) != want {
+				return fmt.Errorf("NetBox has %v, want %s", got, want)
+			}
+			return nil
+		}
+	}
+	runCustomObject(t,
+		resource.TestStep{Config: config("decimal", "", "1.75"), Check: resource.ComposeTestCheckFunc(saveAPIPath(typeAddress, typesAPI, &path), has("1.75"))},
+		resource.TestStep{Config: config("integer", "", "2"), ExpectError: regexp.MustCompile(`could\s+change\s+its\s+values`)},
+		planned(config("integer", "  force_destroy = true", "2"), fieldAddress, plancheck.ResourceActionUpdate, has("2")),
+		planned(config("text", "", "2.5"), fieldAddress, plancheck.ResourceActionUpdate, has("2.5")),
+		// Another type gets the slug, and has an object with the same ID.
+		resource.TestStep{PreConfig: func() {
+			mustAPI(t, http.MethodPatch, path, map[string]any{"slug": slug + "-old"})
+			created := mustAPI(t, http.MethodPost, typesAPI, map[string]any{"name": other, "slug": slug})
+			mustAPI(t, http.MethodPost, fieldsAPI, map[string]any{"custom_object_type": created["id"], "name": "a", "type": "text"})
+			mustAPI(t, http.MethodPost, customObjectsAPI+slug+"/", map[string]any{"a": "other"})
+		}, Config: strings.Replace(config("text", "", "2.5"), "netbox_custom_object_type.test.slug", "netbox_custom_object_type.test.id", 1), ExpectError: regexp.MustCompile("slug")},
+		resource.TestStep{Config: strings.ReplaceAll(config("text", "", "2.5"), fmt.Sprintf("%q", slug), fmt.Sprintf("%q", slug+"-old")), ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionNoop)},
+	)
+	if got := mustAPI(t, http.MethodGet, customObjectsAPI+slug+"/", nil)["count"]; fmt.Sprint(got) != "1" {
+		t.Errorf("the other type has %v objects, want 1", got)
+	}
+}
+
 // Changing the slug of a type must not replace its objects.
 func TestAccCustomObjectType_renamed(t *testing.T) {
 	t.Parallel()
@@ -165,6 +220,9 @@ resource "netbox_custom_object" "test" {
 		resource.TestStep{Config: config(slug, byID), Check: saveAPIPath(typeAddress, typesAPI, &path)},
 		planned(config(slug+"-2", byID), customObjectAddress, plancheck.ResourceActionNoop),
 		planned(config(slug+"-2", bySlug), customObjectAddress, plancheck.ResourceActionNoop),
+		// An existing object must not be deleted for a type that doesn't exist (yet).
+		resource.TestStep{Config: config(slug+"-2", quoted("missing")), ExpectError: regexp.MustCompile(`can't\s+move\s+to\s+it`)},
+		resource.TestStep{Config: config(slug+"-3", bySlug), ExpectError: regexp.MustCompile(`can't\s+move\s+to\s+it`)},
 		// Another type is another object. After this, the state has the slug.
 		planned(config(slug+"-2", "netbox_custom_object_type.test.slug")+otherType(name), customObjectAddress, plancheck.ResourceActionNoop),
 		resource.TestStep{Config: strings.Replace(config(slug+"-2", quoted(other)), "cores = 8", "", 1) + otherType(name), ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionDestroyBeforeCreate)},
@@ -212,7 +270,8 @@ func allFieldsConfig(name string) (config string, labels []string) {
 	add("env", "select", "  choice_set = netbox_custom_field_choice_set.test.id\n  default = \"a\"")
 	add("envs", "multiselect", "  choice_set = netbox_custom_field_choice_set.test.id\n  default = [\"b\", \"a\"]")
 	add("site", "object", "  related_object_type = \"dcim.site\"\n  related_name = \"scopes\"\n  on_delete_behavior = \"protect\"\n  related_object_filter = { status = [\"active\"] }")
-	add("sites", "multiobject", `  related_object_type = "dcim.site"`)
+	add("place_site", "object", "  related_object_type = \"dcim.site\"\n  default = netbox_site.test.id")
+	add("sites", "multiobject", "  default = [netbox_site.test.id]\n"+`  related_object_type = "dcim.site"`)
 	add("parent", "object", "  related_object_type = netbox_custom_object_type.test.object_type\n  on_delete_behavior = \"cascade\"")
 	add("sibling", "object", `  related_object_type = "custom-objects.${netbox_custom_object_type.test.slug}"`)
 	add("target", "object", `  related_object_types = ["dcim.site", "dcim.rack", netbox_custom_object_type.test.object_type]`)
@@ -231,6 +290,7 @@ resource "netbox_custom_field_choice_set" "test" {
 }
 
 `, name)
+	choices += fmt.Sprintf("resource \"netbox_site\" \"test\" {\n  name = %[1]q\n  slug = %[1]q\n}\n\n", strings.ReplaceAll(name, "_", "-"))
 	return choices + typeConfig(name, "") + fields.String(), labels
 }
 
@@ -239,6 +299,7 @@ func TestAccCustomObjectTypeField_everyKind(t *testing.T) {
 	t.Parallel()
 	name := newTypeName(t)
 	testutil.NewCleanupResource(t).RegisterObjectCleanup("extras/custom-field-choice-sets/", "name", name)
+	testutil.NewCleanupResource(t).RegisterObjectCleanup("dcim/sites/", "slug", strings.ReplaceAll(name, "_", "-"))
 	config, labels := allFieldsConfig(name)
 	dependencies := make([]string, len(labels))
 	steps := []resource.TestStep{{}}

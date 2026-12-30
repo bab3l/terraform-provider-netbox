@@ -32,6 +32,8 @@ func TestEqual(t *testing.T) {
 	}{
 		"number":             {field{Kind: kindDecimal}, `1.50`, `1.5`, true},
 		"number as string":   {field{Kind: kindInteger}, `"7200"`, `7200`, true},
+		"number in a text":   {field{Kind: kindText}, `1.50`, `"1.5"`, true},
+		"large number":       {field{Kind: kindInteger}, `1e3`, `1000`, true},
 		"other number":       {field{Kind: kindInteger}, `1`, `2`, false},
 		"trimmed text":       {field{Kind: "longtext"}, `"a\nb\n"`, `"a\nb"`, true},
 		"empty text":         {field{Kind: "text"}, `""`, `null`, true},

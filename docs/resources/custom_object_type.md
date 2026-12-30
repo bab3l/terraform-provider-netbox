@@ -41,7 +41,7 @@ resource "netbox_custom_object_type" "dhcp_scope" {
 - `config_context_enabled` (Boolean) Whether objects of the type can have local config context data. Changing it creates a new type. Defaults to `false`.
 - `description` (String) Description of the custom object type.
 - `display_expression` (String) Jinja expression for the displayed name of an object, such as `{{ hostname }} ({{ site }})`. It replaces the primary field.
-- `force_destroy` (Boolean) Whether the type can be destroyed while it has objects. NetBox deletes all of them with it, also those that Terraform doesn't manage. To take effect, `true` must be applied before the type is destroyed. Defaults to `false`.
+- `force_destroy` (Boolean) Whether the type can be destroyed while it has objects. NetBox deletes all of them with it, also those that Terraform doesn't manage, and the fields of other types that refer to this type. To take effect, `true` must be applied before the type is destroyed. Defaults to `false`.
 - `group_name` (String) Types with the same group are together in the navigation menu.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 - `verbose_name` (String) Name that NetBox displays. NetBox derives it from the name if it isn't set.

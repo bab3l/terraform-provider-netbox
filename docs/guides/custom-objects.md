@@ -65,7 +65,7 @@ resource "netbox_custom_object" "dns" {
 Two things matter here:
 
 - **`depends_on` with the fields.** The object only refers to the type, so Terraform doesn't know that it needs the fields. When it creates everything at once, the plan warns that it can't find the fields yet.
-- **`type` with the ID.** The slug also works, and is convenient for a type from the NetBox UI. But if the same configuration changes the slug of the type, Terraform can't tell that it is still the same type, and replaces every object.
+- **`type` with the ID.** The slug also works, and is convenient for a type from the NetBox UI. But if the same configuration changes the slug of the type, the plan fails, because the provider can't tell yet that it is still the same type.
 
 If other teams maintain the objects, keep the types in a configuration of their own, and refer to them by slug.
 
@@ -116,16 +116,22 @@ resource "netbox_custom_object_type_field" "parent" {
 NetBox deletes all objects of a type together with the type, and all values of a field together with the field, without asking. The provider checks first:
 
 - Destroying or replacing a type fails if NetBox still has objects of it, whether Terraform manages them or not.
+- The same goes for fields of other types that refer to the type, which NetBox deletes too.
 - Destroying or replacing a field fails if an object still has a value in it.
+- Changing the `type` of a field fails if an object has a value that the change could alter, such as `decimal` to `integer`.
 
 If you want to lose the data, set `force_destroy = true` on the type or field, apply, and then destroy or replace it. The check happens during the apply, so read the plan: it shows when a change replaces a field. These changes do:
 
-- another `type`, unless NetBox can convert the values. `text` to `integer` works if every value is a number, and `date` to `integer` doesn't.
+- another `type`, unless NetBox can convert the values. It can convert `integer` to `text`, but not `date` to `integer`.
 - another `related_object_type`, `related_object_types`, `array_element_type` or `array_tuple_size`
 - another `name` of a field with `related_object_types`
 - another `config_context_enabled` of a type
 
 For a type that must never go away, also use Terraform's `prevent_destroy`.
+
+### Removing a field
+
+Terraform destroys a field before it updates the objects that depend on it. So remove a field in two steps: first remove it from `fields` of the objects and apply, and then remove the `netbox_custom_object_type_field` and apply again.
 
 ## Finding objects
 

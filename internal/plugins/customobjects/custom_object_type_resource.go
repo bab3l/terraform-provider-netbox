@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"strings"
 
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -102,7 +103,7 @@ func (r *CustomObjectTypeResource) Schema(_ context.Context, _ resource.SchemaRe
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"tags":       nbschema.TagsSlugAttribute(),
-			forceDestroy: defaultBool("Whether the type can be destroyed while it has objects. NetBox deletes all of them with it, also those that Terraform doesn't manage. To take effect, `true` must be applied before the type is destroyed.", false),
+			forceDestroy: defaultBool("Whether the type can be destroyed while it has objects. NetBox deletes all of them with it, also those that Terraform doesn't manage, and the fields of other types that refer to this type. To take effect, `true` must be applied before the type is destroyed.", false),
 		},
 	}
 }
@@ -218,7 +219,43 @@ func (r *CustomObjectTypeResource) Delete(ctx context.Context, req resource.Dele
 			return
 		}
 	}
+	fields, err := r.fieldsOfOtherTypes(ctx, state.ID, state.ObjectType)
+	switch {
+	case err != nil:
+		resp.Diagnostics.AddError("Could not check whether other custom object types refer to this one", err.Error())
+		return
+	case len(fields) > 0 && !state.ForceDestroy.ValueBool():
+		resp.Diagnostics.AddError("Other custom object types refer to this one",
+			fmt.Sprintf("NetBox would delete these fields and their values together with the type %s: %s. Remove them first, or apply force_destroy = true before you destroy the type.", state.Slug.ValueString(), strings.Join(fields, ", ")))
+		return
+	}
 	r.delete(ctx, state.ID, &resp.Diagnostics)
+	if len(fields) > 0 && !resp.Diagnostics.HasError() {
+		resp.Diagnostics.AddWarning("Fields of other custom object types changed",
+			fmt.Sprintf("These fields could refer to the type %s, and NetBox deleted them with it: %s.", state.Slug.ValueString(), strings.Join(fields, ", ")))
+	}
+}
+
+// fieldsOfOtherTypes returns the fields that can only refer to objects of the type.
+// NetBox deletes them with it.
+func (r *CustomObjectTypeResource) fieldsOfOtherTypes(ctx context.Context, id, objectType types.String) ([]string, error) {
+	fields := []string{}
+	err := eachBelow(ctx, r.client, fieldsPath, nil, func(field map[string]any) bool {
+		one, _ := field["related_object_type"].(map[string]any)
+		related, _ := field["related_object_types"].([]any)
+		if len(related) == 1 {
+			one, _ = related[0].(map[string]any)
+		}
+		name := scalar(one["app_label"]) + "." + scalar(one["model"])
+		if owner := scalar(objectID(field["custom_object_type"])); len(related) < 2 && name == objectType.ValueString() && owner != id.ValueString() {
+			fields = append(fields, fmt.Sprintf("%s of the type ID %s", scalar(field["name"]), owner))
+		}
+		return true
+	})
+	if isNotFound(err) {
+		return nil, nil // The plugin is gone, which delete reports.
+	}
+	return fields, err
 }
 
 func (r *CustomObjectTypeResource) countObjects(ctx context.Context, id types.String) (int64, error) {

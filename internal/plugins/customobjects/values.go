@@ -357,7 +357,9 @@ func scalar(value any) string {
 
 func normalNumber(text string) string {
 	if number, ok := new(big.Rat).SetString(text); ok {
-		return number.RatString()
+		if digits, exact := number.FloatPrec(); exact {
+			return number.FloatString(digits)
+		}
 	}
 	return text
 }

@@ -79,7 +79,7 @@ resource "netbox_custom_object_type_field" "servers" {
 
 - `custom_object_type` (String) ID of the custom object type. Changing it creates a new object.
 - `name` (String) Internal name of the field: lowercase letters, digits and single underscores.
-- `type` (String) Type of the field: `array`, `boolean`, `color`, `coordinates`, `date`, `datetime`, `decimal`, `integer`, `json`, `longtext`, `mac_address`, `multiobject`, `multiselect`, `object`, `select`, `text`, `url`. NetBox converts existing values if they change to a text (`text`, `longtext`, `select` or `color`) or from one, between `integer` and `decimal`, and between `date` and `datetime`. Most other changes create a new field, which the plan shows.
+- `type` (String) Type of the field: `array`, `boolean`, `color`, `coordinates`, `date`, `datetime`, `decimal`, `integer`, `json`, `longtext`, `mac_address`, `multiobject`, `multiselect`, `object`, `select`, `text`, `url`. NetBox converts existing values if they change to a text (`text`, `longtext`, `select` or `color`) or from one, between `integer` and `decimal`, and between `date` and `datetime`. Most other changes create a new field, which the plan shows. If a conversion can change values, such as `decimal` to `integer`, and objects have some, it needs `force_destroy`.
 
 ### Optional
 
@@ -90,12 +90,12 @@ resource "netbox_custom_object_type_field" "servers" {
 - `choice_set` (String) ID of the `netbox_custom_field_choice_set` with the choices. Required for `select` and `multiselect`.
 - `comments` (String) Notes about the field. Supports Markdown formatting.
 - `context` (Boolean) Whether NetBox displays the value where another object refers to the object. Defaults to `false`.
-- `default` (Dynamic) Value for new objects that have none, in the form of the values in `netbox_custom_object`.
+- `default` (Dynamic) Value for new objects that have none, in the form of the values in `netbox_custom_object`. If a field accepts several types of objects, it is `{ content_type_id = 6, object_id = 1 }`, with the ID that NetBox has for the type. Version 1.0 of the plugin stores a default for `multiobject`, but doesn't use it.
 - `deprecated` (Boolean) Marks the field as deprecated, which only informs. Defaults to `false`.
 - `deprecated_since` (String) Version of the type that deprecated the field, such as `2.0.0`.
 - `description` (String) Description of the field.
 - `filter_logic` (String) How filters compare the value: `loose` finds parts of it, `exact` the whole value, and `disabled` makes no filter. Defaults to `loose`.
-- `force_destroy` (Boolean) Whether the field can be destroyed or replaced while objects have a value in it. NetBox deletes these values. To take effect, `true` must be applied before the field is destroyed. Defaults to `false`.
+- `force_destroy` (Boolean) Whether the field can be destroyed or replaced while objects have a value in it. NetBox deletes these values. This also allows a change of `type` that can change values. To take effect for destroying, `true` must be applied before the field is destroyed. Defaults to `false`.
 - `group_name` (String) Fields with the same group are displayed together.
 - `is_cloneable` (Boolean) Whether cloning an object copies the value. Defaults to `false`.
 - `label` (String) Name that NetBox displays. NetBox derives it from the name if it isn't set.

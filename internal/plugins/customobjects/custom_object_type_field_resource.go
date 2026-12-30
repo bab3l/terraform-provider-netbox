@@ -130,7 +130,7 @@ func (r *CustomObjectTypeFieldResource) Schema(_ context.Context, _ resource.Sch
 			"custom_object_type": typeIDAttribute(),
 			"name":               nameAttribute("field", 50),
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Type of the field: `" + strings.Join(fieldKinds, "`, `") + "`. NetBox converts existing values if they change to a text (`text`, `longtext`, `select` or `color`) or from one, between `integer` and `decimal`, and between `date` and `datetime`. Most other changes create a new field, which the plan shows.",
+				MarkdownDescription: "Type of the field: `" + strings.Join(fieldKinds, "`, `") + "`. NetBox converts existing values if they change to a text (`text`, `longtext`, `select` or `color`) or from one, between `integer` and `decimal`, and between `date` and `datetime`. Most other changes create a new field, which the plan shows. If a conversion can change values, such as `decimal` to `integer`, and objects have some, it needs `force_destroy`.",
 				Required:            true,
 				Validators:          []validator.String{stringvalidator.OneOf(fieldKinds...)},
 			},
@@ -142,7 +142,7 @@ func (r *CustomObjectTypeFieldResource) Schema(_ context.Context, _ resource.Sch
 			"unique":             defaultBool("Whether every object needs another value. `netbox_custom_object_type_constraint` does this for a combination of fields.", false),
 			"primary":            defaultBool("Whether the value is the name of the object. NetBox allows one such field, and sets this to `false` for the others.", false),
 			"context":            defaultBool("Whether NetBox displays the value where another object refers to the object.", false),
-			"default":            schema.DynamicAttribute{MarkdownDescription: "Value for new objects that have none, in the form of the values in `netbox_custom_object`.", Optional: true},
+			"default":            schema.DynamicAttribute{MarkdownDescription: "Value for new objects that have none, in the form of the values in `netbox_custom_object`. If a field accepts several types of objects, it is `{ content_type_id = 6, object_id = 1 }`, with the ID that NetBox has for the type. Version 1.0 of the plugin stores a default for `multiobject`, but doesn't use it.", Optional: true},
 			"choice_set":         optionalString("ID of the `netbox_custom_field_choice_set` with the choices. Required for `select` and `multiselect`.", isID()),
 			"validation_regex":   optionalString("Regular expression that a text or URL must match."),
 			"validation_minimum": schema.NumberAttribute{MarkdownDescription: "Smallest number allowed. Version 1.0 of the plugin only accepts whole numbers.", Optional: true},
@@ -177,7 +177,7 @@ func (r *CustomObjectTypeFieldResource) Schema(_ context.Context, _ resource.Sch
 				Computed:            true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
-			forceDestroy: defaultBool("Whether the field can be destroyed or replaced while objects have a value in it. NetBox deletes these values. To take effect, `true` must be applied before the field is destroyed.", false),
+			forceDestroy: defaultBool("Whether the field can be destroyed or replaced while objects have a value in it. NetBox deletes these values. This also allows a change of `type` that can change values. To take effect for destroying, `true` must be applied before the field is destroyed.", false),
 		},
 	}
 }
@@ -306,6 +306,9 @@ func sameJSON(a, b any) bool { return reflect.DeepEqual(normalNumbers(a), normal
 
 func (r *referenceTypes) sameValue(f field) func(a, b any) bool {
 	return func(a, b any) bool {
+		if isObjectKind(f.Kind) {
+			return sameJSON(defaultForAPI(f, a), defaultForAPI(f, b))
+		}
 		// Here, an empty value isn't the same as none.
 		same, err := r.equal(f, a, b)
 		return err == nil && same && (a == nil) == (b == nil)
@@ -342,6 +345,50 @@ func (r *referenceTypes) sameTypes(ctx context.Context, a, b attr.Value) bool {
 	x, ok := r.typeNames(ctx, a)
 	y, ok2 := r.typeNames(ctx, b)
 	return ok && ok2 && slices.Equal(x, y)
+}
+
+// keepsValues reports whether a conversion keeps every value, or fails. Others round
+// numbers, remove times, or make one text of several values.
+func keepsValues(from, to string) bool {
+	switch to {
+	case from:
+		return true
+	case kindText, kindLongtext:
+		return slices.Contains([]string{kindText, kindLongtext, kindSelect, kindColor, kindInteger, kindBoolean, kindDate, kindMAC}, from)
+	case kindDecimal:
+		return from == kindInteger
+	case kindDatetime:
+		return from == kindDate
+	}
+	return false
+}
+
+func isDigits(text string) bool { return text != "" && strings.Trim(text, "0123456789") == "" }
+
+// defaultForAPI returns a default as the plugin wants it: IDs as numbers.
+func defaultForAPI(f field, value any) any {
+	if !isObjectKind(f.Kind) {
+		return value
+	}
+	switch v := value.(type) {
+	case string:
+		if isDigits(v) {
+			return json.Number(v)
+		}
+	case []any:
+		result := make([]any, len(v))
+		for i := range v {
+			result[i] = defaultForAPI(f, v[i])
+		}
+		return result
+	case map[string]any:
+		result := make(map[string]any, len(v))
+		for name := range v {
+			result[name] = defaultForAPI(f, v[name])
+		}
+		return result
+	}
+	return value
 }
 
 func (r *CustomObjectTypeFieldResource) write(ctx context.Context, plan *fieldModel, diags *diag.Diagnostics) bool {
@@ -386,6 +433,7 @@ func (r *CustomObjectTypeFieldResource) write(ctx context.Context, plan *fieldMo
 	if body["default"], err = toJSON(plan.Default); err != nil {
 		diags.AddAttributeError(path.Root("default"), "Invalid default", err.Error())
 	}
+	body["default"] = defaultForAPI(definition, body["default"])
 	if body["related_object_filter"], err = toJSON(plan.RelatedObjectFilter); err != nil {
 		diags.AddAttributeError(path.Root("related_object_filter"), "Invalid filter", err.Error())
 	}
@@ -561,9 +609,17 @@ func (r *CustomObjectTypeFieldResource) Read(ctx context.Context, req resource.R
 
 // Update updates the field.
 func (r *CustomObjectTypeFieldResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan fieldModel
+	var plan, state fieldModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if !resp.Diagnostics.HasError() && r.write(ctx, &plan, &resp.Diagnostics) {
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !plan.ForceDestroy.ValueBool() && !keepsValues(state.Type.ValueString(), plan.Type.ValueString()) &&
+		r.hasValues(ctx, &state, fmt.Sprintf("Changing the field %s from %s to %s could change its values", state.Name.ValueString(), state.Type.ValueString(), plan.Type.ValueString()), &resp.Diagnostics) {
+		return
+	}
+	if r.write(ctx, &plan, &resp.Diagnostics) {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		setDefinitionIdentity(ctx, resp.Identity, plan.ID, &resp.Diagnostics)
 	}
@@ -576,19 +632,26 @@ func (r *CustomObjectTypeFieldResource) Delete(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if !state.ForceDestroy.ValueBool() {
-		example, err := r.objectWithValue(ctx, &state)
-		if err != nil {
-			resp.Diagnostics.AddError("Could not check whether objects have a value in the field", err.Error())
-			return
-		}
-		if example != "" {
-			resp.Diagnostics.AddError("Custom object type field has values",
-				fmt.Sprintf("Destroying the field %s would delete its values, for example that of the object %s. Clear them first, or apply force_destroy = true before you destroy or replace the field.", state.Name.ValueString(), example))
-			return
-		}
+	if !state.ForceDestroy.ValueBool() && r.hasValues(ctx, &state, fmt.Sprintf("Destroying the field %s would delete its values", state.Name.ValueString()), &resp.Diagnostics) {
+		return
 	}
 	r.delete(ctx, state.ID, &resp.Diagnostics)
+}
+
+// hasValues adds an error if an object has a value in the field, or if it can't tell.
+func (r *CustomObjectTypeFieldResource) hasValues(ctx context.Context, state *fieldModel, problem string, diags *diag.Diagnostics) bool {
+	example, err := r.objectWithValue(ctx, state)
+	switch {
+	case err != nil:
+		diags.AddError("Could not check whether objects have a value in the field", err.Error())
+	case example != "":
+		diags.AddError("Custom object type field has values",
+			fmt.Sprintf("%s, for example that of the object %s. Clear them first, or set force_destroy = true, in an apply of its own. "+
+				"If the same apply removes the value from a netbox_custom_object, Terraform does that too late: keep the field until the next apply.", problem, example))
+	default:
+		return false
+	}
+	return true
 }
 
 // objectWithValue returns an object with a value in the field, or "".

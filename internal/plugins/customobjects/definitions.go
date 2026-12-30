@@ -107,6 +107,8 @@ type objectType struct {
 	Fields        []field `json:"fields"`
 }
 
+func (t *objectType) idText() string { return strconv.FormatInt(t.ID, 10) }
+
 // fields returns the fields by the names that objects of the type have them
 // under.
 func (t *objectType) fields() map[string]field {
@@ -316,6 +318,11 @@ func (r *referenceTypes) lookup(key string, find func() (string, error)) (string
 // eachObject calls visit with every object of a type that matches the query,
 // until it returns false.
 func eachObject(ctx context.Context, client *netbox.APIClient, slug string, query url.Values, visit func(map[string]any) bool) error {
+	return eachBelow(ctx, client, objectPath(slug, ""), query, visit)
+}
+
+// eachBelow does the same for anything that a path lists.
+func eachBelow(ctx context.Context, client *netbox.APIClient, address string, query url.Values, visit func(map[string]any) bool) error {
 	const pageSize = 250
 	query = maps.Clone(query)
 	if query == nil {
@@ -329,7 +336,7 @@ func eachObject(ctx context.Context, client *netbox.APIClient, slug string, quer
 			Next    *string          `json:"next"`
 			Results []map[string]any `json:"results"`
 		}
-		if err := request(ctx, client, http.MethodGet, objectPath(slug, "")+"?"+query.Encode(), nil, &page); err != nil {
+		if err := request(ctx, client, http.MethodGet, address+"?"+query.Encode(), nil, &page); err != nil {
 			return err
 		}
 		for _, object := range page.Results {

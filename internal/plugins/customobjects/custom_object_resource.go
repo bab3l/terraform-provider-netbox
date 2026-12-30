@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/bab3l/go-netbox"
@@ -51,6 +50,7 @@ const (
 type customObjectModel struct {
 	ID           types.String  `tfsdk:"id"`
 	Type         types.String  `tfsdk:"type"`
+	TypeID       types.String  `tfsdk:"type_id"`
 	Fields       types.Dynamic `tfsdk:"fields"`
 	Owner        types.String  `tfsdk:"owner"`
 	LocalContext types.String  `tfsdk:"local_context_data"`
@@ -74,8 +74,12 @@ func (r *CustomObjectResource) Schema(_ context.Context, _ resource.SchemaReques
 		Attributes: map[string]schema.Attribute{
 			"id": nbschema.IDAttribute("custom object"),
 			"type": schema.StringAttribute{
-				MarkdownDescription: "ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages: with the slug, changing the slug would replace every object.",
+				MarkdownDescription: "ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages, because its slug can change.",
 				Required:            true,
+			},
+			"type_id": schema.StringAttribute{
+				MarkdownDescription: "ID of the custom object type. Unlike the slug, it always means the same type.",
+				Computed:            true,
 			},
 			"fields": schema.DynamicAttribute{
 				MarkdownDescription: "The fields of the object, by name, such as `{ hostname = \"web\", cpu_cores = 8 }`.\n" +
@@ -139,13 +143,10 @@ func (r *CustomObjectResource) ModifyPlan(ctx context.Context, req resource.Modi
 			return
 		}
 	}
-	replace := func() {
-		if !isNew && !plan.Type.Equal(state.Type) {
+	if plan.Type.IsUnknown() {
+		if !isNew {
 			resp.RequiresReplace = append(resp.RequiresReplace, path.Root("type"))
 		}
-	}
-	if plan.Type.IsUnknown() {
-		replace()
 		return
 	}
 	objectType, err := findType(ctx, r.client, plan.Type.ValueString())
@@ -153,17 +154,25 @@ func (r *CustomObjectResource) ModifyPlan(ctx context.Context, req resource.Modi
 		resp.Diagnostics.AddAttributeError(path.Root("type"), "Error reading custom object type", err.Error())
 		return
 	}
-	if objectType == nil {
-		replace()
+	switch {
+	case objectType == nil && isNew:
 		return // The same apply may create it.
-	}
-	if !isNew && !plan.Type.Equal(state.Type) {
+	case objectType == nil && !plan.Type.Equal(state.Type):
+		// Replacing the object would delete it, and then fail if the type is wrong.
+		resp.Diagnostics.AddAttributeError(path.Root("type"), "Unknown custom object type",
+			fmt.Sprintf("NetBox has no custom object type with the ID or slug %q, so the existing object can't move to it. "+
+				"If the same apply creates the type or changes its slug, refer to the ID of its resource instead.", plan.Type.ValueString()))
+		return
+	case objectType == nil:
+		return
+	case !isNew && objectType.idText() != state.TypeID.ValueString():
+		resp.RequiresReplace = append(resp.RequiresReplace, path.Root("type"))
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("type_id"), types.StringUnknown())...)
+		return
+	case !isNew:
 		// The ID and the slug are the same type.
-		if before, err := findType(ctx, r.client, state.Type.ValueString()); err != nil || before == nil || before.ID != objectType.ID {
-			replace()
-			return
-		}
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("type"), state.Type)...)
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("type_id"), state.TypeID)...)
 	}
 	planned, ok := elements(plan.Fields)
 	if !ok {
@@ -205,7 +214,7 @@ func (r *CustomObjectResource) Create(ctx context.Context, req resource.CreateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if objectType := r.write(ctx, &plan, nil, nil, &resp.Diagnostics); objectType != nil {
+	if objectType := r.write(ctx, &plan, nil, &resp.Diagnostics); objectType != nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		setIdentity(ctx, resp.Identity, objectType, plan.ID, &resp.Diagnostics)
 	}
@@ -220,7 +229,7 @@ func (r *CustomObjectResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 	plan.ID = state.ID
-	if objectType := r.write(ctx, &plan, &state, req.Identity, &resp.Diagnostics); objectType != nil {
+	if objectType := r.write(ctx, &plan, &state, &resp.Diagnostics); objectType != nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		setIdentity(ctx, resp.Identity, objectType, plan.ID, &resp.Diagnostics)
 	}
@@ -228,17 +237,17 @@ func (r *CustomObjectResource) Update(ctx context.Context, req resource.UpdateRe
 
 // write creates the object, or updates it if there is a state. It returns the type
 // of the object, or nil after an error.
-func (r *CustomObjectResource) write(ctx context.Context, plan, state *customObjectModel, identity *tfsdk.ResourceIdentity, diags *diag.Diagnostics) *objectType {
+func (r *CustomObjectResource) write(ctx context.Context, plan, state *customObjectModel, diags *diag.Diagnostics) *objectType {
 	name := plan.Type.ValueString()
+	if state != nil {
+		name = state.typeReference()
+	}
 	planned, _ := elements(plan.Fields)
 	found, err := findType(ctx, r.client, name)
 	if err == nil && found != nil && len(undefined(planned, found.fields())) > 0 {
 		// Something other than this provider may have added the fields.
 		forgetTypes(r.client)
 		found, err = findType(ctx, r.client, name)
-	}
-	if err == nil && found == nil {
-		found, err = r.renamedType(ctx, identity, diags)
 	}
 	if err != nil {
 		diags.AddAttributeError(path.Root("type"), "Error reading custom object type", err.Error())
@@ -309,7 +318,7 @@ func (r *CustomObjectResource) write(ctx context.Context, plan, state *customObj
 		diags.AddError(fmt.Sprintf("Could not %s custom object", action), err.Error())
 		return nil
 	}
-	plan.ID = types.StringValue(scalar(saved["id"]))
+	plan.ID, plan.TypeID = types.StringValue(scalar(saved["id"])), types.StringValue(found.idText())
 	for name, value := range planned {
 		converted, err := toJSON(value)
 		if err != nil {
@@ -344,19 +353,17 @@ func (r *CustomObjectResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	found, err := findType(ctx, r.client, state.Type.ValueString())
-	if err == nil && found == nil {
-		found, err = r.renamedType(ctx, req.Identity, &resp.Diagnostics)
-		if found != nil {
-			state.Type = types.StringValue(found.Slug)
-		}
-	}
+	found, err := findType(ctx, r.client, state.typeReference())
 	if err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("type"), "Error reading custom object type", err.Error())
 		return
 	}
 	var saved map[string]any
 	if found != nil {
+		state.TypeID = types.StringValue(found.idText())
+		if _, isID := utils.ParseReferenceID(state.Type.ValueString()); !isID {
+			state.Type = types.StringValue(found.Slug) // It may have changed.
+		}
 		setIdentity(ctx, resp.Identity, found, state.ID, &resp.Diagnostics)
 		err = request(ctx, r.client, http.MethodGet, objectPath(found.Slug, state.ID.ValueString()), nil, &saved)
 	}
@@ -414,19 +421,13 @@ func (r *CustomObjectResource) Read(ctx context.Context, req resource.ReadReques
 	}
 }
 
-// renamedType returns the type of an object whose slug changed, by the ID in the
-// identity.
-func (r *CustomObjectResource) renamedType(ctx context.Context, identity *tfsdk.ResourceIdentity, diags *diag.Diagnostics) (*objectType, error) {
-	if identity == nil || identity.Raw.IsNull() {
-		return nil, nil
+// typeReference returns what finds the type of an existing object. A slug can
+// change, or mean another type later.
+func (m *customObjectModel) typeReference() string {
+	if utils.IsSet(m.TypeID) {
+		return m.TypeID.ValueString()
 	}
-	var current customObjectIdentity
-	diags.Append(identity.Get(ctx, &current)...)
-	id, ok := utils.ParseReferenceID(current.Type.ValueString())
-	if !ok {
-		return nil, nil
-	}
-	return typeByID(ctx, r.client, id)
+	return m.Type.ValueString()
 }
 
 // refreshOwnerAndContext updates these if they are configured, or if all is true.
@@ -459,13 +460,7 @@ func (r *CustomObjectResource) Delete(ctx context.Context, req resource.DeleteRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	found, err := findType(ctx, r.client, state.Type.ValueString())
-	if err == nil && found == nil {
-		found, err = r.renamedType(ctx, req.Identity, &resp.Diagnostics)
-		if found != nil {
-			state.Type = types.StringValue(found.Slug)
-		}
-	}
+	found, err := findType(ctx, r.client, state.typeReference())
 	if err == nil && found != nil {
 		err = request(ctx, r.client, http.MethodDelete, objectPath(found.Slug, state.ID.ValueString()), nil, nil)
 	}
@@ -504,6 +499,7 @@ func (r *CustomObjectResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("type"), slug)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("type_id"), found.idText())...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	setIdentity(ctx, resp.Identity, found, types.StringValue(id), &resp.Diagnostics)
 }
@@ -512,7 +508,7 @@ func (r *CustomObjectResource) ImportState(ctx context.Context, req resource.Imp
 // can.
 func setIdentity(ctx context.Context, identity *tfsdk.ResourceIdentity, objectType *objectType, id types.String, diags *diag.Diagnostics) {
 	if identity != nil {
-		diags.Append(identity.Set(ctx, customObjectIdentity{Type: types.StringValue(strconv.FormatInt(objectType.ID, 10)), ID: id})...)
+		diags.Append(identity.Set(ctx, customObjectIdentity{Type: types.StringValue(objectType.idText()), ID: id})...)
 	}
 }
 

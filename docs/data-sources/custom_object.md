@@ -43,3 +43,4 @@ output "lease_time" {
 - `owner` (String) Name of the owner of the object.
 - `owner_id` (String) ID of the owner of the object.
 - `tags` (Set of String) Slugs of the tags.
+- `type_id` (String) ID of the custom object type.

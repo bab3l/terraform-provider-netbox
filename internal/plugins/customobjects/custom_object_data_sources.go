@@ -65,6 +65,7 @@ func (d *CustomObjectDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 		MarkdownDescription: "Reads a custom object by its type and ID. To find one by its fields, use `netbox_custom_objects`." + experimental,
 		Attributes: map[string]schema.Attribute{
 			"type":           schema.StringAttribute{MarkdownDescription: "ID or slug of the custom object type.", Required: true},
+			"type_id":        readString("ID of the custom object type."),
 			"id":             schema.StringAttribute{MarkdownDescription: "ID of the object.", Required: true, Validators: []validator.String{isID()}},
 			"display_name":   readString("Name that NetBox displays."),
 			fieldsName:       readDynamic(fieldsDescription),
@@ -98,7 +99,7 @@ func (d *CustomObjectDataSource) Read(ctx context.Context, req datasource.ReadRe
 		resp.Diagnostics.AddAttributeError(path.Root(fieldsName), "Could not read the fields", err.Error())
 		return
 	}
-	data.Fields = object(fields)
+	data.Fields, data.TypeID = object(fields), types.StringValue(found.idText())
 	data.Display = types.StringValue(scalar(saved["display"]))
 	data.Tags = tagsFrom(ctx, data.Tags, saved, true, &resp.Diagnostics)
 	data.refreshOwnerAndContext(saved, true, &resp.Diagnostics)

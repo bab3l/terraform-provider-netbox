@@ -74,7 +74,7 @@ resource "netbox_custom_object" "certificate" {
   - If a field accepts several types of objects, each is `{ object_type = "dcim.device", object_id = netbox_device.web.id }`. For a custom object, use the `object_type` of its `netbox_custom_object_type`, or `custom-objects.` and the slug.
   - Coordinates are two fields, `<name>_latitude` and `<name>_longitude`. The title of a URL is `<name>_title`.
   - Fields that aren't configured are not managed. Removing a field clears it in NetBox.
-- `type` (String) ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages: with the slug, changing the slug would replace every object.
+- `type` (String) ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages, because its slug can change.
 
 ### Optional
 
@@ -85,6 +85,7 @@ resource "netbox_custom_object" "certificate" {
 ### Read-Only
 
 - `id` (String) Unique identifier for the custom object (assigned by Netbox).
+- `type_id` (String) ID of the custom object type. Unlike the slug, it always means the same type.
 
 ## Import
 

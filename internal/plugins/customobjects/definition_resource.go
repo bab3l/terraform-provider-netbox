@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
@@ -165,15 +166,17 @@ func isID() validator.String {
 
 // Conversions of what NetBox returned.
 
-// textFrom keeps an empty string that was configured. NetBox has no null.
+// textFrom keeps a configured text that only differs in the white space around it,
+// which NetBox removes. An empty one is not null.
 func textFrom(current types.String, value any) types.String {
-	if text := scalar(value); text != "" {
-		return types.StringValue(text)
-	}
-	if !current.IsNull() && !current.IsUnknown() && current.ValueString() == "" {
+	text := scalar(value)
+	if utils.IsSet(current) && strings.TrimSpace(current.ValueString()) == strings.TrimSpace(text) {
 		return current
 	}
-	return types.StringNull()
+	if text == "" {
+		return types.StringNull()
+	}
+	return types.StringValue(text)
 }
 
 func boolFrom(value any) types.Bool {
