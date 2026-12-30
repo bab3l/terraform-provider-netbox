@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.4 (2026-12-27)
+## v0.2.4 (2026-12-30)
 
 More complete imports, and errors in the plan for values that NetBox requires. No attributes were removed or renamed, and existing state keeps working.
 
