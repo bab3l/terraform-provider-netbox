@@ -950,6 +950,7 @@ func TestAccOwner(t *testing.T) {
 			}
 		}
 	}
+	delete(missing, "netbox_custom_object") // It needs a plugin: see TestAccCustomObject_ownerAndContext.
 	for resourceType := range missing {
 		t.Errorf("%s has an owner, but isn't tested", resourceType)
 	}
