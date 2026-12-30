@@ -10,6 +10,7 @@ import (
 	"github.com/bab3l/go-netbox"
 	"github.com/bab3l/terraform-provider-netbox/internal/datasources"
 	"github.com/bab3l/terraform-provider-netbox/internal/netboxversion"
+	"github.com/bab3l/terraform-provider-netbox/internal/plugins"
 	"github.com/bab3l/terraform-provider-netbox/internal/resources"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -180,7 +181,7 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 }
 
 func (p *NetboxProvider) Resources(ctx context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
+	return append([]func() resource.Resource{
 		resources.NewSiteResource,
 		resources.NewSiteASNAssignmentResource,
 		resources.NewSiteGroupResource,
@@ -310,7 +311,7 @@ func (p *NetboxProvider) Resources(ctx context.Context) []func() resource.Resour
 		resources.NewServiceTemplateResource,
 		resources.NewFHRPGroupAssignmentResource,
 		resources.NewExportTemplateResource,
-	}
+	}, plugins.Resources()...)
 }
 
 func (p *NetboxProvider) DataSources(ctx context.Context) []func() datasource.DataSource {

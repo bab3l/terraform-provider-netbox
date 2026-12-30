@@ -47,7 +47,7 @@ func TestImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if slices.Contains(partOfAnother, typeName) {
+		if notSimulated(typeName) {
 			continue
 		}
 		t.Run(typeName+" by ID", func(t *testing.T) {

@@ -566,7 +566,7 @@ func TestOptionalAttributes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, typeName := range slices.Sorted(maps.Keys(schemas.ResourceSchemas)) {
-		if typeName == siteASNAssignment {
+		if notSimulated(typeName) || typeName == siteASNAssignment {
 			continue // Another import ID, and no optional attributes.
 		}
 		t.Run(typeName, func(t *testing.T) {
