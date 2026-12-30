@@ -41,8 +41,7 @@ services:
       # Lets NetBox 4.5+ create and check v2 API tokens. Test only: a public dummy
       # value (NetBox needs 50+ characters). Older releases ignore it.
       API_TOKEN_PEPPER_1: "test-only-pepper-not-a-secret-for-throwaway-netbox-instances"
-      ALLOWED_HOSTS: "*"
-      CORS_ORIGIN_ALLOW_ALL: "true"
+      ALLOWED_HOSTS: "localhost 127.0.0.1"
       # Skip email and other non-essential configs for testing
       SKIP_SUPERUSER: "false"
       # The images for NetBox 4.5/4.6 limit Granian to 4 in-flight requests, so
@@ -50,7 +49,8 @@ services:
       # Ignored by images that don't use Granian.
       GRANIAN_BACKPRESSURE: "64"
     ports:
-      - "${NETBOX_PORT:-8000}:8080"
+      # Only this machine: the password and the token are public.
+      - "127.0.0.1:${NETBOX_PORT:-8000}:8080"
     volumes:
       - netbox-media:/opt/netbox/netbox/media
       # Creates the v1 test token on NetBox 4.5+ (see the file for details).

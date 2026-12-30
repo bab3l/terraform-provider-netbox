@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Security
+- The provider no longer follows a redirect from https to http, which would send the API token unencrypted. It also doesn't send the data of a request to another host that a redirect names.
+- If the provider can't read an object that NetBox returned, the error no longer includes the object, which can contain secrets such as that of a webhook.
+- Debug logs no longer contain the values of custom fields.
+
 ### Added
 - **Custom Objects (experimental):** resources and data sources for the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) 1.0, on NetBox 4.5.2 and later. They may still change in a patch release. See the [guide](docs/guides/custom-objects.md).
   - `netbox_custom_object_type`, `netbox_custom_object_type_field` and `netbox_custom_object_type_constraint` define types. A type or field that still has data is only destroyed with `force_destroy`.
