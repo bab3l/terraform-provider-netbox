@@ -3,10 +3,13 @@ package provider
 import (
 	"context"
 	"crypto/tls"
+	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -31,13 +34,31 @@ func newHTTPClient(opts httpClientOptions) *http.Client {
 		base.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // opt-in via the insecure setting
 	}
 	return &http.Client{
-		Timeout: opts.timeout,
+		Timeout:       opts.timeout,
+		CheckRedirect: checkRedirect,
 		Transport: &retryTransport{
 			next:       base,
 			maxRetries: opts.maxRetries,
 			sleep:      sleepContext,
 		},
 	}
+}
+
+// checkRedirect follows redirects like Go does by default, except for two kinds
+// that could reveal secrets: from https to http, which would send the API token
+// unencrypted, and to another host if the request has a body. Go itself leaves
+// out the token if the host changes, but not the body.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	first, last := via[0], via[len(via)-1]
+	switch {
+	case len(via) >= 10:
+		return errors.New("stopped after 10 redirects")
+	case last.URL.Scheme == "https" && req.URL.Scheme != "https":
+		return fmt.Errorf("refused a redirect from https to %s://%s, which would send the API token unencrypted; check server_url and the proxy in front of NetBox", req.URL.Scheme, req.URL.Host)
+	case req.Body != nil && !strings.EqualFold(req.URL.Hostname(), first.URL.Hostname()):
+		return fmt.Errorf("refused to send the data of a %s request to another host, %s; if that is NetBox, use it as server_url", req.Method, req.URL.Host)
+	}
+	return nil
 }
 
 // retryTransport retries requests that NetBox did not process, or that are

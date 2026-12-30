@@ -218,3 +218,63 @@ func TestCheckNetBoxVersionNeverFailsWhenStatusUnavailable(t *testing.T) {
 		t.Fatalf("unavailable status endpoint produced diagnostics: %v", diags)
 	}
 }
+
+func TestRedirects(t *testing.T) {
+	var target string
+	var received []string
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/final" {
+			b, _ := io.ReadAll(r.Body)
+			received = append(received, r.Method+" "+r.Header.Get("Authorization")+" "+string(b))
+			return
+		}
+		http.Redirect(w, r, target, http.StatusTemporaryRedirect)
+	})
+	plain, secure := httptest.NewServer(handler), httptest.NewTLSServer(handler)
+	defer plain.Close()
+	defer secure.Close()
+	// The same server under another name.
+	otherHost := strings.Replace(plain.URL, "127.0.0.1", "localhost", 1)
+
+	for name, tt := range map[string]struct {
+		method, from, to string
+		want, wantErr    string
+	}{
+		"same host":            {http.MethodPost, plain.URL, plain.URL, "POST Token t data", ""},
+		"http to https":        {http.MethodPost, plain.URL, secure.URL, "POST Token t data", ""},
+		"https to http":        {http.MethodGet, secure.URL, plain.URL, "", "from https to http"},
+		"another host":         {http.MethodGet, plain.URL, otherHost, "GET  ", ""},
+		"data to another host": {http.MethodPatch, plain.URL, otherHost, "", "refused to send the data"},
+		"endless":              {http.MethodGet, plain.URL, plain.URL + "/again", "", "stopped after 10 redirects"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			received = nil
+			target = tt.to + "/final"
+			if name == "endless" {
+				target = tt.to
+			}
+			var body io.Reader
+			if tt.method != http.MethodGet {
+				body = strings.NewReader("data")
+			}
+			req, err := http.NewRequestWithContext(context.Background(), tt.method, tt.from+"/start", body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Authorization", "Token t")
+			resp, err := newHTTPClient(httpClientOptions{timeout: 5 * time.Second, insecure: true}).Do(req)
+			if resp != nil {
+				_ = resp.Body.Close()
+			}
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) || len(received) != 0 {
+					t.Fatalf("error %v, received %q, want error %q", err, received, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || len(received) != 1 || received[0] != tt.want {
+				t.Fatalf("error %v, received %q, want %q", err, received, tt.want)
+			}
+		})
+	}
+}

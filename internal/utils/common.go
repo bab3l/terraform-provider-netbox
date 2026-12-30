@@ -63,7 +63,7 @@ func (h *CreateErrorHandler) HandleCreateError(
 	}
 
 	// Not a duplicate error, use standard error formatting
-	errBody := string(bodyBytes)
+	errBody := errorBody(httpResp, bodyBytes)
 	var errMsg string
 	if errBody != "" {
 		errMsg = fmt.Sprintf("Could not create %s, unexpected error: %s. Response body: %s",
@@ -152,13 +152,23 @@ func parseDuplicateErrorFromBytes(httpResp *http.Response, bodyBytes []byte) map
 	return nil
 }
 
+// errorBody returns the response body for an error message. The body of a successful
+// response, which the client couldn't read, is the object itself. It can contain
+// secrets, such as that of a webhook, and Terraform doesn't mask those in errors.
+func errorBody(httpResp *http.Response, body []byte) string {
+	if len(body) > 0 && httpResp != nil && httpResp.StatusCode >= 200 && httpResp.StatusCode < 300 {
+		return fmt.Sprintf("(left out: NetBox answered %d, but the provider could not read the object, which may contain secrets)", httpResp.StatusCode)
+	}
+	return string(body)
+}
+
 // FormatAPIError formats an API error with response body details for better diagnostics.
 func FormatAPIError(operation string, err error, httpResp *http.Response) string {
 	errBody := ""
 	if httpResp != nil && httpResp.Body != nil {
 		bodyBytes, readErr := io.ReadAll(httpResp.Body)
 		if readErr == nil {
-			errBody = string(bodyBytes)
+			errBody = errorBody(httpResp, bodyBytes)
 		}
 	}
 
