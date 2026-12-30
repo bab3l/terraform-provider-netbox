@@ -195,8 +195,6 @@ func ApplyCustomFields[T CustomFieldsSetter](ctx context.Context, request T, cus
 	cfMap := CustomFieldModelsToMap(models)
 	tflog.Debug(ctx, "ApplyCustomFields: Setting custom fields", map[string]interface{}{
 		"models_count": len(models),
-		"models":       models,
-		"map":          cfMap,
 	})
 	request.SetCustomFields(cfMap)
 }
@@ -405,7 +403,6 @@ func MergeCustomFieldSets(
 				result[k] = v
 				tflog.Debug(ctx, "MergeCustomFieldSets: Updating field from plan", map[string]interface{}{
 					"field": k,
-					"value": v,
 				})
 			}
 		}
