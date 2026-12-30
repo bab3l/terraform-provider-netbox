@@ -1,0 +1,1 @@
+netboxlabs-netbox-custom-objects==1.0.1

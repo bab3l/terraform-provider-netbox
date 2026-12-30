@@ -3,16 +3,17 @@ package customobjects
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/bab3l/go-netbox"
-	"github.com/bab3l/terraform-provider-netbox/internal/plugins/pluginapi"
+	"github.com/bab3l/terraform-provider-netbox/internal/netboxlookup"
+	"github.com/bab3l/terraform-provider-netbox/internal/planmodifiers"
 	nbschema "github.com/bab3l/terraform-provider-netbox/internal/schema"
 	"github.com/bab3l/terraform-provider-netbox/internal/utils"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -22,7 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -39,15 +40,21 @@ var (
 func NewCustomObjectResource() resource.Resource { return &CustomObjectResource{} }
 
 // CustomObjectResource manages a custom object of any type.
-type CustomObjectResource struct {
-	client *netbox.APIClient
-}
+type CustomObjectResource struct{ configured }
+
+// Attributes that the API has under the same names.
+const (
+	ownerName    = "owner"
+	localContext = "local_context_data"
+)
 
 type customObjectModel struct {
-	ID     types.String  `tfsdk:"id"`
-	Type   types.String  `tfsdk:"type"`
-	Fields types.Dynamic `tfsdk:"fields"`
-	Tags   types.Set     `tfsdk:"tags"`
+	ID           types.String  `tfsdk:"id"`
+	Type         types.String  `tfsdk:"type"`
+	Fields       types.Dynamic `tfsdk:"fields"`
+	Owner        types.String  `tfsdk:"owner"`
+	LocalContext types.String  `tfsdk:"local_context_data"`
+	Tags         types.Set     `tfsdk:"tags"`
 }
 
 type customObjectIdentity struct {
@@ -63,21 +70,30 @@ func (r *CustomObjectResource) Metadata(_ context.Context, req resource.Metadata
 // Schema defines the attributes.
 func (r *CustomObjectResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages an object of a type that was defined with the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects).\n\n~> **Experimental.** This resource may still change in a patch release. It needs the plugin on the NetBox server.",
+		MarkdownDescription: "Manages an object of a type that `netbox_custom_object_type` or the NetBox UI defines." + experimental,
 		Attributes: map[string]schema.Attribute{
 			"id": nbschema.IDAttribute("custom object"),
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Slug of the custom object type. Changing it creates a new object.",
+				MarkdownDescription: "ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages: with the slug, changing the slug would replace every object.",
 				Required:            true,
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"fields": schema.DynamicAttribute{
 				MarkdownDescription: "The fields of the object, by name, such as `{ hostname = \"web\", cpu_cores = 8 }`.\n" +
 					"  - A selection is its value, and an object is its ID. Selections and objects of a field for several are a list, whose order doesn't matter.\n" +
-					"  - If a field accepts several types of objects, each is `{ object_type = \"dcim.device\", object_id = netbox_device.web.id }`. The type of a custom object is `custom-objects.` and the slug of its type.\n" +
+					"  - If a field accepts several types of objects, each is `{ object_type = \"dcim.device\", object_id = netbox_device.web.id }`. For a custom object, use the `object_type` of its `netbox_custom_object_type`, or `custom-objects.` and the slug.\n" +
 					"  - Coordinates are two fields, `<name>_latitude` and `<name>_longitude`. The title of a URL is `<name>_title`.\n" +
 					"  - Fields that aren't configured are not managed. Removing a field clears it in NetBox.",
 				Required: true,
+			},
+			ownerName: schema.StringAttribute{
+				MarkdownDescription: "ID or name of the owner of the object, which `netbox_owner` manages. An owner that isn't configured is not managed. Removing the attribute clears it in NetBox.",
+				Optional:            true,
+			},
+			localContext: schema.StringAttribute{
+				MarkdownDescription: "Local config context data, serialized as JSON. The type needs `config_context_enabled`. Data that isn't configured is not managed. Removing the attribute clears it in NetBox.",
+				Optional:            true,
+				Validators:          []validator.String{jsonObject{}},
+				PlanModifiers:       []planmodifier.String{planmodifiers.IgnoreJSONFormatting()},
 			},
 			"tags": nbschema.TagsSlugAttribute(),
 		},
@@ -87,23 +103,9 @@ func (r *CustomObjectResource) Schema(_ context.Context, _ resource.SchemaReques
 // IdentitySchema defines what identifies the object in an import.
 func (r *CustomObjectResource) IdentitySchema(_ context.Context, _ resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
 	resp.IdentitySchema = identityschema.Schema{Attributes: map[string]identityschema.Attribute{
-		"type": identityschema.StringAttribute{RequiredForImport: true, Description: "Slug of the custom object type."},
+		"type": identityschema.StringAttribute{RequiredForImport: true, Description: "ID of the custom object type. An import also accepts the slug."},
 		"id":   identityschema.StringAttribute{RequiredForImport: true, Description: "ID of the object, which is only unique within its type."},
 	}}
-}
-
-// Configure stores the client.
-func (r *CustomObjectResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-	client, ok := req.ProviderData.(*netbox.APIClient)
-	if !ok {
-		resp.Diagnostics.AddError("Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *netbox.APIClient, got: %T. Please report this issue to the provider developers.", req.ProviderData))
-		return
-	}
-	r.client = client
 }
 
 // ValidateConfig checks what the schema can't say about a dynamic attribute.
@@ -129,8 +131,21 @@ func (r *CustomObjectResource) ModifyPlan(ctx context.Context, req resource.Modi
 	if resp.Diagnostics.HasError() || !plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics) {
 		return
 	}
-	planned, ok := elements(plan.Fields)
-	if !ok || plan.Type.IsUnknown() {
+	var state customObjectModel
+	isNew := req.State.Raw.IsNull()
+	if !isNew {
+		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+	replace := func() {
+		if !isNew && !plan.Type.Equal(state.Type) {
+			resp.RequiresReplace = append(resp.RequiresReplace, path.Root("type"))
+		}
+	}
+	if plan.Type.IsUnknown() {
+		replace()
 		return
 	}
 	objectType, err := findType(ctx, r.client, plan.Type.ValueString())
@@ -139,7 +154,20 @@ func (r *CustomObjectResource) ModifyPlan(ctx context.Context, req resource.Modi
 		return
 	}
 	if objectType == nil {
+		replace()
 		return // The same apply may create it.
+	}
+	if !isNew && !plan.Type.Equal(state.Type) {
+		// The ID and the slug are the same type.
+		if before, err := findType(ctx, r.client, state.Type.ValueString()); err != nil || before == nil || before.ID != objectType.ID {
+			replace()
+			return
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("type"), state.Type)...)
+	}
+	planned, ok := elements(plan.Fields)
+	if !ok {
+		return
 	}
 	definitions := objectType.fields()
 	if missing := undefined(planned, definitions); len(missing) > 0 {
@@ -148,13 +176,8 @@ func (r *CustomObjectResource) ModifyPlan(ctx context.Context, req resource.Modi
 			undefinedMessage(plan.Type.ValueString(), missing, definitions)+" The apply will fail, unless it also creates them.")
 		return
 	}
-	if req.State.Raw.IsNull() || !fullyKnown(plan.Fields) {
-		return
-	}
-	var state customObjectModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	current, ok := elements(state.Fields)
-	if !ok || resp.Diagnostics.HasError() || !state.Type.Equal(plan.Type) || len(current) != len(planned) {
+	if isNew || !ok || !fullyKnown(plan.Fields) || len(current) != len(planned) {
 		return
 	}
 	references := newReferenceTypes(ctx, r.client)
@@ -182,9 +205,9 @@ func (r *CustomObjectResource) Create(ctx context.Context, req resource.CreateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if r.write(ctx, http.MethodPost, &plan, nil, &resp.Diagnostics) {
+	if objectType := r.write(ctx, &plan, nil, nil, &resp.Diagnostics); objectType != nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-		setIdentity(ctx, resp.Identity, plan, &resp.Diagnostics)
+		setIdentity(ctx, resp.Identity, objectType, plan.ID, &resp.Diagnostics)
 	}
 }
 
@@ -197,34 +220,54 @@ func (r *CustomObjectResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 	plan.ID = state.ID
-	previous, _ := elements(state.Fields)
-	if r.write(ctx, http.MethodPatch, &plan, previous, &resp.Diagnostics) {
+	if objectType := r.write(ctx, &plan, &state, req.Identity, &resp.Diagnostics); objectType != nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-		setIdentity(ctx, resp.Identity, plan, &resp.Diagnostics)
+		setIdentity(ctx, resp.Identity, objectType, plan.ID, &resp.Diagnostics)
 	}
 }
 
-// write creates or updates the object, and reports whether it did.
-func (r *CustomObjectResource) write(ctx context.Context, method string, plan *customObjectModel, previous map[string]attr.Value, diags *diag.Diagnostics) bool {
-	slug := plan.Type.ValueString()
-	objectType, err := findType(ctx, r.client, slug)
+// write creates the object, or updates it if there is a state. It returns the type
+// of the object, or nil after an error.
+func (r *CustomObjectResource) write(ctx context.Context, plan, state *customObjectModel, identity *tfsdk.ResourceIdentity, diags *diag.Diagnostics) *objectType {
+	name := plan.Type.ValueString()
+	planned, _ := elements(plan.Fields)
+	found, err := findType(ctx, r.client, name)
+	if err == nil && found != nil && len(undefined(planned, found.fields())) > 0 {
+		// Something other than this provider may have added the fields.
+		forgetTypes(r.client)
+		found, err = findType(ctx, r.client, name)
+	}
+	if err == nil && found == nil {
+		found, err = r.renamedType(ctx, identity, diags)
+	}
 	if err != nil {
 		diags.AddAttributeError(path.Root("type"), "Error reading custom object type", err.Error())
-		return false
+		return nil
 	}
-	if objectType == nil {
-		diags.AddAttributeError(path.Root("type"), "Unknown custom object type", fmt.Sprintf("NetBox has no custom object type with the slug %q.", slug))
-		return false
+	if found == nil {
+		diags.AddAttributeError(path.Root("type"), "Unknown custom object type", fmt.Sprintf("NetBox has no custom object type with the ID or slug %q.", name))
+		return nil
 	}
-	definitions := objectType.fields()
-	planned, _ := elements(plan.Fields)
+	definitions := found.fields()
 	// NetBox ignores fields that it doesn't know.
 	if missing := undefined(planned, definitions); len(missing) > 0 {
-		diags.AddAttributeError(path.Root("fields"), "Unknown fields", undefinedMessage(slug, missing, definitions))
-		return false
+		diags.AddAttributeError(path.Root("fields"), "Unknown fields", undefinedMessage(found.Slug, missing, definitions))
+		return nil
 	}
 
+	var previous map[string]attr.Value
+	isNew := state == nil
+	if isNew {
+		state = &customObjectModel{}
+	}
+	previous, _ = elements(state.Fields)
 	references, body := newReferenceTypes(ctx, r.client), map[string]any{}
+	for name, f := range definitions {
+		// Version 1.0 of the plugin fails on a new object without a value for these.
+		if isNew && f.Default != nil && (f.Kind == kindDate || f.Kind == kindDatetime) {
+			body[name] = f.Default
+		}
+	}
 	for name := range previous {
 		if f, exists := definitions[name]; exists {
 			body[name] = empty(f)
@@ -244,18 +287,27 @@ func (r *CustomObjectResource) write(ctx context.Context, method string, plan *c
 	if utils.IsSet(plan.Tags) {
 		body["tags"] = utils.TagSlugsToNestedTagRequests(ctx, r.client, utils.SetToStringSlice(ctx, plan.Tags), diags)
 	}
+	r.addOwner(ctx, plan, state, body, diags)
+	switch {
+	case !plan.LocalContext.IsNull() && !found.ConfigContext:
+		diags.AddAttributeError(path.Root(localContext), "Config context not enabled", fmt.Sprintf("The custom object type %s doesn't have config_context_enabled.", found.Slug))
+	case !plan.LocalContext.IsNull():
+		body[localContext] = json.RawMessage(plan.LocalContext.ValueString())
+	case !state.LocalContext.IsNull():
+		body[localContext] = nil
+	}
 	if diags.HasError() {
-		return false
+		return nil
 	}
 
-	address, action := objectPath(slug, ""), "create"
-	if method == http.MethodPatch {
-		address, action = objectPath(slug, plan.ID.ValueString()), "update"
+	method, address, action := http.MethodPost, objectPath(found.Slug, ""), "create"
+	if !isNew {
+		method, address, action = http.MethodPatch, objectPath(found.Slug, plan.ID.ValueString()), "update"
 	}
 	var saved map[string]any
-	if err := plugin.Request(ctx, r.client, method, address, body, &saved); err != nil {
+	if err := request(ctx, r.client, method, address, body, &saved); err != nil {
 		diags.AddError(fmt.Sprintf("Could not %s custom object", action), err.Error())
-		return false
+		return nil
 	}
 	plan.ID = types.StringValue(scalar(saved["id"]))
 	for name, value := range planned {
@@ -268,7 +320,20 @@ func (r *CustomObjectResource) write(ctx context.Context, method string, plan *c
 				fmt.Sprintf("NetBox stored %v for the field %s, and not the configured value. The next plan will show a change.", saved[name], name))
 		}
 	}
-	return true
+	return found
+}
+
+// addOwner adds the owner to a request, or null if it is no longer configured.
+func (r *CustomObjectResource) addOwner(ctx context.Context, plan, state *customObjectModel, body map[string]any, diags *diag.Diagnostics) {
+	if plan.Owner.IsNull() {
+		if !state.Owner.IsNull() {
+			body[ownerName] = nil
+		}
+		return
+	}
+	id, lookupDiags := netboxlookup.LookupOwner(ctx, r.client, plan.Owner.ValueString())
+	diags.Append(lookupDiags...)
+	body[ownerName] = id
 }
 
 // Read refreshes the fields in the state. After an import, it adds every field
@@ -279,44 +344,43 @@ func (r *CustomObjectResource) Read(ctx context.Context, req resource.ReadReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	setIdentity(ctx, resp.Identity, state, &resp.Diagnostics)
-	slug := state.Type.ValueString()
-	var saved map[string]any
-	if err := plugin.Request(ctx, r.client, http.MethodGet, objectPath(slug, state.ID.ValueString()), nil, &saved); err != nil {
-		var status *pluginapi.StatusError
-		if errors.As(err, &status) && status.Status == http.StatusNotFound {
-			// Without the plugin, every object seems to be gone.
-			if plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics) {
-				resp.State.RemoveResource(ctx)
-			}
-			return
+	found, err := findType(ctx, r.client, state.Type.ValueString())
+	if err == nil && found == nil {
+		found, err = r.renamedType(ctx, req.Identity, &resp.Diagnostics)
+		if found != nil {
+			state.Type = types.StringValue(found.Slug)
 		}
-		resp.Diagnostics.AddError("Could not read custom object", err.Error())
-		return
-	}
-	objectType, err := findType(ctx, r.client, slug)
-	if err == nil && objectType == nil {
-		err = fmt.Errorf("NetBox has no custom object type with the slug %q, or the API token can't read it", slug)
 	}
 	if err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("type"), "Error reading custom object type", err.Error())
 		return
 	}
-
-	tags, err := objectTags(saved)
-	if err != nil {
-		resp.Diagnostics.AddError("Could not read the tags of the custom object", err.Error())
+	var saved map[string]any
+	if found != nil {
+		setIdentity(ctx, resp.Identity, found, state.ID, &resp.Diagnostics)
+		err = request(ctx, r.client, http.MethodGet, objectPath(found.Slug, state.ID.ValueString()), nil, &saved)
+	}
+	switch {
+	case found == nil || isNotFound(err):
+		// Without the plugin, every object seems to be gone.
+		if plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics) {
+			if resp.Identity != nil && resp.Identity.Raw.IsNull() { // The framework wants one even now.
+				resp.Diagnostics.Append(resp.Identity.Set(ctx, customObjectIdentity{Type: state.Type, ID: state.ID})...)
+			}
+			resp.State.RemoveResource(ctx)
+		}
+		return
+	case err != nil:
+		resp.Diagnostics.AddError("Could not read custom object", err.Error())
 		return
 	}
+
 	current, managed := elements(state.Fields)
-	if managed {
-		state.Tags = utils.PopulateTagsSlugFilteredToOwned(ctx, len(tags) > 0, tags, state.Tags)
-	} else {
-		state.Tags = utils.PopulateTagsSlugFromAPI(ctx, len(tags) > 0, tags, state.Tags)
-	}
+	state.Tags = tagsFrom(ctx, state.Tags, saved, !managed, &resp.Diagnostics)
+	state.refreshOwnerAndContext(saved, !managed, &resp.Diagnostics)
 
 	references, refreshed, changed := newReferenceTypes(ctx, r.client), map[string]attr.Value{}, !managed
-	for name, f := range objectType.fields() {
+	for name, f := range found.fields() {
 		old, exists := current[name]
 		var value attr.Value
 		if exists {
@@ -350,6 +414,44 @@ func (r *CustomObjectResource) Read(ctx context.Context, req resource.ReadReques
 	}
 }
 
+// renamedType returns the type of an object whose slug changed, by the ID in the
+// identity.
+func (r *CustomObjectResource) renamedType(ctx context.Context, identity *tfsdk.ResourceIdentity, diags *diag.Diagnostics) (*objectType, error) {
+	if identity == nil || identity.Raw.IsNull() {
+		return nil, nil
+	}
+	var current customObjectIdentity
+	diags.Append(identity.Get(ctx, &current)...)
+	id, ok := utils.ParseReferenceID(current.Type.ValueString())
+	if !ok {
+		return nil, nil
+	}
+	return typeByID(ctx, r.client, id)
+}
+
+// refreshOwnerAndContext updates these if they are configured, or if all is true.
+func (m *customObjectModel) refreshOwnerAndContext(saved map[string]any, all bool, diags *diag.Diagnostics) {
+	if all || !m.Owner.IsNull() {
+		owner, exists := saved[ownerName].(map[string]any)
+		m.Owner = utils.UpdateOptionalReferenceAttribute(m.Owner, exists, scalar(owner["name"]), "", int64From(owner["id"]).ValueInt64())
+	}
+	if all || !m.LocalContext.IsNull() {
+		data := saved[localContext]
+		if data == nil {
+			m.LocalContext = types.StringNull()
+			return
+		}
+		text, err := json.Marshal(data)
+		if err != nil {
+			diags.AddAttributeError(path.Root(localContext), "Could not read local context data", err.Error())
+			return
+		}
+		if m.LocalContext.IsNull() || !utils.JSONEqual(m.LocalContext.ValueString(), string(text)) {
+			m.LocalContext = types.StringValue(string(text))
+		}
+	}
+}
+
 // Delete deletes the object.
 func (r *CustomObjectResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state customObjectModel
@@ -357,18 +459,25 @@ func (r *CustomObjectResource) Delete(ctx context.Context, req resource.DeleteRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	err := plugin.Request(ctx, r.client, http.MethodDelete, objectPath(state.Type.ValueString(), state.ID.ValueString()), nil, nil)
-	var status *pluginapi.StatusError
-	if errors.As(err, &status) && status.Status == http.StatusNotFound {
-		plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics)
-		return
+	found, err := findType(ctx, r.client, state.Type.ValueString())
+	if err == nil && found == nil {
+		found, err = r.renamedType(ctx, req.Identity, &resp.Diagnostics)
+		if found != nil {
+			state.Type = types.StringValue(found.Slug)
+		}
 	}
-	if err != nil {
+	if err == nil && found != nil {
+		err = request(ctx, r.client, http.MethodDelete, objectPath(found.Slug, state.ID.ValueString()), nil, nil)
+	}
+	switch {
+	case found == nil && err == nil || isNotFound(err):
+		plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics)
+	case err != nil:
 		resp.Diagnostics.AddError("Could not delete custom object", err.Error())
 	}
 }
 
-// ImportState imports an object by "<type>/<ID>" or by its identity.
+// ImportState imports an object by "<ID or slug of the type>/<ID>" or by its identity.
 func (r *CustomObjectResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	slug, id, _ := strings.Cut(req.ID, "/")
 	if req.ID == "" && req.Identity != nil {
@@ -380,17 +489,30 @@ func (r *CustomObjectResource) ImportState(ctx context.Context, req resource.Imp
 		return
 	}
 	if _, err := utils.ParseID(id); err != nil || slug == "" {
-		resp.Diagnostics.AddError("Invalid import ID", "The ID must be the slug of the type and the ID of the object, such as dhcp_scope/12.")
+		resp.Diagnostics.AddError("Invalid import ID", "The ID must be the ID or slug of the type and the ID of the object, such as dhcp_scope/12.")
+		return
+	}
+	if !plugin.Require(ctx, r.client, path.Root("type"), &resp.Diagnostics) {
+		return
+	}
+	found, err := findType(ctx, r.client, slug)
+	if err == nil && found == nil {
+		err = fmt.Errorf("NetBox has no custom object type with the ID or slug %q, or the API token can't read it", slug)
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Could not import custom object", err.Error())
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("type"), slug)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
-	setIdentity(ctx, resp.Identity, customObjectModel{Type: types.StringValue(slug), ID: types.StringValue(id)}, &resp.Diagnostics)
+	setIdentity(ctx, resp.Identity, found, types.StringValue(id), &resp.Diagnostics)
 }
 
-func setIdentity(ctx context.Context, identity *tfsdk.ResourceIdentity, object customObjectModel, diags *diag.Diagnostics) {
+// setIdentity uses the ID of the type, because an identity can't change and a slug
+// can.
+func setIdentity(ctx context.Context, identity *tfsdk.ResourceIdentity, objectType *objectType, id types.String, diags *diag.Diagnostics) {
 	if identity != nil {
-		diags.Append(identity.Set(ctx, customObjectIdentity{Type: object.Type, ID: object.ID})...)
+		diags.Append(identity.Set(ctx, customObjectIdentity{Type: types.StringValue(strconv.FormatInt(objectType.ID, 10)), ID: id})...)
 	}
 }
 
@@ -402,14 +524,39 @@ func objectPath(slug, id string) string {
 	return address
 }
 
-func objectTags(saved map[string]any) ([]netbox.NestedTag, error) {
+// tagsFrom returns the slugs of the tags of an object. Unless all is true, it
+// leaves out those that Terraform doesn't manage.
+func tagsFrom(ctx context.Context, current types.Set, saved map[string]any, all bool, diags *diag.Diagnostics) types.Set {
 	data, err := json.Marshal(saved["tags"])
-	if err != nil {
-		return nil, err
-	}
 	var tags []netbox.NestedTag
-	err = json.Unmarshal(data, &tags)
-	return tags, err
+	if err == nil {
+		err = json.Unmarshal(data, &tags)
+	}
+	if err != nil {
+		diags.AddAttributeError(path.Root("tags"), "Could not read the tags", err.Error())
+		return current
+	}
+	if all {
+		return utils.PopulateTagsSlugFromAPI(ctx, len(tags) > 0, tags, current)
+	}
+	return utils.PopulateTagsSlugFilteredToOwned(ctx, len(tags) > 0, tags, current)
+}
+
+// jsonObject accepts a serialized JSON object.
+type jsonObject struct{}
+
+func (jsonObject) Description(context.Context) string { return "must be a JSON object" }
+
+func (v jsonObject) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (jsonObject) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if !utils.IsSet(req.ConfigValue) {
+		return
+	}
+	var object map[string]any
+	if err := json.Unmarshal([]byte(req.ConfigValue.ValueString()), &object); err != nil || object == nil {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid JSON object", fmt.Sprintf("%s must be a JSON object, such as jsonencode({ mtu = 9000 }).", req.Path))
+	}
 }
 
 // compare reports whether two configured values mean the same.

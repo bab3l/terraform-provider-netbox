@@ -28,7 +28,7 @@ var partOfAnother = []string{
 // notSimulated reports whether these tests skip a resource: the simulated NetBox
 // has no plugins. The packages of the plugins and the acceptance tests cover them.
 func notSimulated(typeName string) bool {
-	return typeName == "netbox_custom_object" || slices.Contains(partOfAnother, typeName)
+	return strings.HasPrefix(typeName, "netbox_custom_object") || slices.Contains(partOfAnother, typeName)
 }
 
 func providerSchemas(t *testing.T) *tfprotov6.GetProviderSchemaResponse {
@@ -82,7 +82,7 @@ func TestOwner_dataSources(t *testing.T) {
 	t.Parallel()
 	schemas := providerSchemas(t).DataSourceSchemas
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if !hasAttribute(schemas[typeName], "id") {
+		if !hasAttribute(schemas[typeName], "id") || notSimulated(typeName) {
 			continue // It returns a list of IDs.
 		}
 		t.Run(typeName, func(t *testing.T) {
@@ -137,7 +137,7 @@ func TestOwner_olderRelease(t *testing.T) {
 
 	schemas := providerSchemas(t).ResourceSchemas
 	for _, typeName := range slices.Sorted(maps.Keys(schemas)) {
-		if !hasAttribute(schemas[typeName], "owner") {
+		if !hasAttribute(schemas[typeName], "owner") || notSimulated(typeName) {
 			continue
 		}
 		t.Run(typeName, func(t *testing.T) {

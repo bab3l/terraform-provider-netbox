@@ -1,0 +1,13 @@
+# Adds the plugins in test/netbox/plugins to the NetBox of docker-compose.yml.
+# They need NetBox 4.5.2 or later.
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.plugins.yml up -d --wait
+# Then:  make test-acceptance-plugins  (with NETBOX_SERVER_URL and NETBOX_API_TOKEN set)
+
+services:
+  netbox:
+    image: terraform-provider-netbox-test:${NETBOX_VERSION:-v4.7.8}
+    build:
+      context: test/netbox/plugins
+      args:
+        NETBOX_VERSION: ${NETBOX_VERSION:-v4.7.8}

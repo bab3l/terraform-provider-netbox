@@ -2,14 +2,17 @@ name: Acceptance
 
 # Runs the acceptance suites against real NetBox releases:
 #
-#   pull requests, pushes to main   standard suite, one release per behaviour region
-#   nightly                         standard suite, every supported release
+#   pull requests, pushes to main   standard suite, one release per behaviour region,
+#                                   and plugin suite
+#   nightly                         standard suite, every supported release, and
+#                                   plugin suite
 #   weekly                          custom-field suite, oldest and newest release,
 #                                   and each maintained older provider line
 #
 # The releases are listed in tools/acceptance/netbox-versions.json, and
 # tools/acceptance/plan.py picks the ones a run needs. The custom-field suite
-# must run serially (60-90 minutes), so it isn't part of pull requests.
+# must run serially (60-90 minutes), so it isn't part of pull requests. The plugin suite
+# has the tests for NetBox plugins, on every release that they support.
 #
 # release/* branches have their own copy of this workflow and their own NetBox
 # release. Only their weekly run starts here, because scheduled runs always use
@@ -28,7 +31,7 @@ on:
       suite:
         description: Which acceptance suite to run
         type: choice
-        options: [ standard, customfields, all ]
+        options: [ standard, customfields, plugins, all ]
         default: standard
       netbox:
         description: NetBox versions, e.g. "4.5" or "4.3, 4.6.9" or "all" (empty - the suite's usual ones)
@@ -62,6 +65,7 @@ jobs:
     outputs:
       standard: ${{ steps.plan.outputs.standard }}
       customfields: ${{ steps.plan.outputs.customfields }}
+      plugins: ${{ steps.plan.outputs.plugins }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -89,7 +93,7 @@ jobs:
         run: python3 tools/acceptance/plan.py | tee -a "$GITHUB_OUTPUT"
         shell: bash # with pipefail, so a plan error fails the job
 
-  # The two suites have no `name:`. GitHub adds the matrix values itself, as in
+  # The suites have no `name:`. GitHub adds the matrix values itself, as in
   # "standard (4.7.8, 1)", and shows a skipped job without them; a name with
   # expressions would show those unevaluated when the job is skipped.
   standard:
@@ -190,18 +194,63 @@ jobs:
         if: failure()
         run: docker compose logs --tail 300 netbox
 
+  plugins:
+    needs: plan
+    if: needs.plan.outputs.plugins != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        netbox: ${{ fromJSON(needs.plan.outputs.plugins) }}
+    env:
+      NETBOX_VERSION: v${{ matrix.netbox }}
+      COMPOSE_FILE: docker-compose.yml:docker-compose.plugins.yml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Start NetBox with the plugins
+        run: docker compose up -d --build --wait --wait-timeout 600
+
+      - name: Choose the API token
+        run: |
+          token="$(python3 tools/acceptance/api_token.py create)"
+          echo "::add-mask::$token"
+          echo "NETBOX_API_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Acceptance tests (plugin suite, serial)
+        run: make test-acceptance-plugins
+
+      - name: Check which API token the tests used
+        run: python3 tools/acceptance/api_token.py check
+
+      - name: NetBox logs
+        if: failure()
+        run: docker compose logs --tail 300 netbox
+
   acceptance:
     # One result for the whole matrix, whatever versions it has, so it can be a
     # required check. It passes when the plan needs no tests (docs-only pull
     # requests), where the matrix jobs are skipped.
-    needs: [plan, standard, customfields]
+    needs: [plan, standard, customfields, plugins]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check results
         env:
           PASSED: ${{ needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-          RESULTS: plan ${{ needs.plan.result }}, standard ${{ needs.standard.result }}, customfields ${{ needs.customfields.result }}
+          RESULTS: plan ${{ needs.plan.result }}, standard ${{ needs.standard.result }}, customfields ${{ needs.customfields.result }}, plugins ${{ needs.plugins.result }}
         run: |
           echo "$RESULTS"
           [ "$PASSED" = true ]
@@ -210,7 +259,7 @@ jobs:
     # Nobody watches scheduled runs, so a failure opens an issue (or comments
     # on the open one) instead of going unnoticed. A job that hits its timeout
     # counts as cancelled.
-    needs: [plan, standard, customfields]
+    needs: [plan, standard, customfields, plugins]
     if: >-
       !cancelled() && github.event_name == 'schedule' &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))

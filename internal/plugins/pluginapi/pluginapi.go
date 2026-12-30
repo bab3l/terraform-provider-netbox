@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -24,38 +26,67 @@ type Plugin struct {
 	Title   string // as in its documentation
 	Package string // as in PLUGINS in the NetBox configuration
 	Path    string // below /api/plugins/
+	Oldest  string // the oldest supported release
 }
 
 // installed holds the plugins of each server, by *netbox.APIClient.
 var installed sync.Map
 
-// Installed reports whether the server has the plugin. known is false if the
-// server doesn't tell, for example because the token can't read its status.
-func (p Plugin) Installed(ctx context.Context, client *netbox.APIClient) (found, known bool) {
+// Installed returns the release of the plugin that the server has, or "" if it has
+// none. known is false if the server doesn't tell, for example because the token
+// can't read its status.
+func (p Plugin) Installed(ctx context.Context, client *netbox.APIClient) (version string, known bool) {
 	cached, ok := installed.Load(client)
 	if !ok {
 		status, httpResp, err := client.StatusAPI.StatusRetrieve(ctx).Execute()
 		utils.CloseResponseBody(httpResp)
 		plugins, isMap := status["plugins"].(map[string]any)
 		if err != nil || !isMap {
-			return false, false
+			return "", false
 		}
 		cached, _ = installed.LoadOrStore(client, plugins)
 	}
 	plugins, _ := cached.(map[string]any)
-	_, found = plugins[p.Package]
-	return found, true
+	if found, ok := plugins[p.Package]; ok {
+		return fmt.Sprint(found), true
+	}
+	return "", true
 }
 
-// Require adds an error for attribute if the server doesn't have the plugin.
+// Require adds an error for attribute if the server doesn't have the plugin, or
+// one that is too old.
 func (p Plugin) Require(ctx context.Context, client *netbox.APIClient, attribute path.Path, diags *diag.Diagnostics) bool {
-	found, known := p.Installed(ctx, client)
-	if found || !known {
+	version, known := p.Installed(ctx, client)
+	switch {
+	case !known:
 		return true
+	case version == "":
+		diags.AddAttributeError(attribute, "NetBox plugin not installed",
+			fmt.Sprintf("This needs the NetBox plugin %s (%s), which this NetBox server doesn't have.", p.Title, p.Package))
+		return false
+	case older(version, p.Oldest):
+		diags.AddAttributeError(attribute, "NetBox plugin too old",
+			fmt.Sprintf("This needs %s or later of the NetBox plugin %s, and this NetBox server has %s.", p.Oldest, p.Title, version))
+		return false
 	}
-	diags.AddAttributeError(attribute, "NetBox plugin not installed",
-		fmt.Sprintf("This resource needs the NetBox plugin %s (%s), which this NetBox server doesn't have.", p.Title, p.Package))
-	return false
+	return true
+}
+
+// older compares the numbers of two releases. It ignores the rest, such as beta1.
+func older(version, than string) bool {
+	numbers := func(version string) []int {
+		var result []int
+		for _, part := range strings.Split(version, ".") {
+			digits := part[:len(part)-len(strings.TrimLeft(part, "0123456789"))]
+			number, err := strconv.Atoi(digits)
+			if err != nil {
+				break
+			}
+			result = append(result, number)
+		}
+		return result
+	}
+	return slices.Compare(numbers(version), numbers(than)) < 0
 }
 
 // StatusError is a response with an unexpected status.

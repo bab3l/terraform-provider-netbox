@@ -42,6 +42,9 @@ func hasCustomObjects(t *testing.T) bool {
 	testutil.TestAccPreCheck(t)
 	plugins, _ := mustAPI(t, http.MethodGet, "status/", nil)["plugins"].(map[string]any)
 	_, found := plugins["netbox_custom_objects"]
+	if !found && os.Getenv("REQUIRE_NETBOX_PLUGINS") != "" {
+		t.Fatal("NetBox doesn't have the plugin Custom Objects")
+	}
 	return found
 }
 
@@ -236,42 +239,28 @@ func TestAccCustomObject_errors(t *testing.T) {
 	)
 }
 
-// The type doesn't exist when Terraform plans the object.
-func TestAccCustomObject_typeInSameApply(t *testing.T) {
-	t.Parallel()
-	if !hasCustomObjects(t) {
-		t.Skip("NetBox doesn't have the plugin Custom Objects")
-	}
-	slug := "tf_test_" + acctest.RandStringFromCharSet(8, acctest.CharSetAlpha)
-	testutil.NewCleanupResource(t).RegisterObjectCleanup(customObjectsAPI+"custom-object-types/", "slug", slug)
-	api := strings.TrimRight(os.Getenv("NETBOX_SERVER_URL"), "/") + "/api/" + customObjectsAPI
-	runCustomObject(t, resource.TestStep{Config: fmt.Sprintf(`
-resource "terraform_data" "type" {
-  provisioner "local-exec" {
-    command = <<-EOT
-      set -e
-      post() { curl -sf -H "Authorization: Token $NETBOX_API_TOKEN" -H "Content-Type: application/json" -d "$2" "%[2]s$1/"; }
-      id=$(post custom-object-types '{"name": "%[1]s", "slug": "%[1]s"}' | sed 's/^{"id":\([0-9]*\).*/\1/')
-      post custom-object-type-fields "{\"custom_object_type\": $id, \"name\": \"cores\", \"type\": \"integer\"}"
-    EOT
-  }
-}
-
-resource "netbox_custom_object" "test" {
-  type       = %[1]q
-  fields     = { cores = 8 }
-  depends_on = [terraform_data.type]
-}
-`, slug, api), Check: resource.TestCheckResourceAttr(customObjectAddress, "fields.cores", "8")})
-}
-
 func TestAccCustomObject_withoutPlugin(t *testing.T) {
 	t.Parallel()
 	if hasCustomObjects(t) {
 		t.Skip("NetBox has the plugin Custom Objects")
 	}
-	runCustomObject(t, resource.TestStep{
-		Config:      "resource \"netbox_custom_object\" \"test\" {\n  type = \"a\"\n  fields = { a = 1 }\n}\n",
-		ExpectError: regexp.MustCompile("NetBox plugin not installed"),
-	})
+	for name, config := range map[string]string{
+		"object":          "resource \"netbox_custom_object\" \"test\" {\n  type = \"a\"\n  fields = { a = 1 }\n}\n",
+		"type":            "resource \"netbox_custom_object_type\" \"test\" {\n  name = \"a\"\n  slug = \"a\"\n}\n",
+		"field":           "resource \"netbox_custom_object_type_field\" \"test\" {\n  custom_object_type = 1\n  name = \"a\"\n  type = \"text\"\n}\n",
+		"constraint":      "resource \"netbox_custom_object_type_constraint\" \"test\" {\n  custom_object_type = 1\n  name = \"a\"\n  fields = [1, 2]\n}\n",
+		"object import":   "import {\n  to = netbox_custom_object.test\n  id = \"a/1\"\n}\n\nresource \"netbox_custom_object\" \"test\" {\n  type = \"a\"\n  fields = { a = 1 }\n}\n",
+		"type import":     "import {\n  to = netbox_custom_object_type.test\n  id = \"1\"\n}\n\nresource \"netbox_custom_object_type\" \"test\" {\n  name = \"a\"\n  slug = \"a\"\n}\n",
+		"object data":     "data \"netbox_custom_object\" \"test\" {\n  type = \"a\"\n  id = 1\n}\n",
+		"objects data":    "data \"netbox_custom_objects\" \"test\" {\n  type = \"a\"\n}\n",
+		"links data":      "data \"netbox_custom_object_links\" \"test\" {\n  object_type = \"dcim.site\"\n  object_id = 1\n}\n",
+		"type data":       "data \"netbox_custom_object_type\" \"test\" {\n  slug = \"a\"\n}\n",
+		"field data":      "data \"netbox_custom_object_type_field\" \"test\" {\n  id = 1\n}\n",
+		"constraint data": "data \"netbox_custom_object_type_constraint\" \"test\" {\n  custom_object_type = \"a\"\n  name = \"a\"\n}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			runCustomObject(t, resource.TestStep{Config: config, ExpectError: regexp.MustCompile("NetBox plugin not installed")})
+		})
+	}
 }

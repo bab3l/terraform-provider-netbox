@@ -15,6 +15,7 @@ CONFIG = {
     "supported": ["4.2.9", "4.3.7", "4.7.8"],
     "pull_request": ["4.2", "4.7"],
     "customfields": ["4.7"],
+    "plugins": ["4.7"],
     "maintenance_branches": ["release/0.1"],
 }
 
@@ -24,8 +25,8 @@ def run(changed=(), **env):
         assert branch == "release/0.1"
         return "image: netboxcommunity/netbox:${NETBOX_VERSION:-v4.1.11}\n"
 
-    standard, customfields = plan.plan(CONFIG, {"BRANCH": "main", **env}, changed, compose)
-    return standard, [(e["branch"], e["netbox"]) for e in customfields]
+    standard, customfields, plugins = plan.plan(CONFIG, {"BRANCH": "main", **env}, changed, compose)
+    return standard, [(e["branch"], e["netbox"]) for e in customfields], plugins
 
 
 def on_main(*versions):
@@ -33,12 +34,12 @@ def on_main(*versions):
 
 
 def test_pull_request_and_push():
-    assert run(["internal/a.go", "docs/index.md"], EVENT="pull_request") == (["4.2.9", "4.7.8"], [])
-    assert run(EVENT="push") == (["4.2.9", "4.7.8"], [])
+    assert run(["internal/a.go", "docs/index.md"], EVENT="pull_request") == (["4.2.9", "4.7.8"], [], ["4.7.8"])
+    assert run(EVENT="push") == (["4.2.9", "4.7.8"], [], ["4.7.8"])
 
 
 def test_docs_only_pull_request_needs_no_tests():
-    assert run(["docs/index.md", "templates/index.md.tmpl", "README.md"], EVENT="pull_request") == ([], [])
+    assert run(["docs/index.md", "templates/index.md.tmpl", "README.md"], EVENT="pull_request") == ([], [], [])
 
 
 @pytest.mark.parametrize(
@@ -56,22 +57,27 @@ def test_other_changes_are_tested(paths):
 
 
 def test_nightly_runs_every_supported_release():
-    assert run(EVENT="schedule", WEEKLY="false") == (["4.2.9", "4.3.7", "4.7.8"], [])
+    assert run(EVENT="schedule", WEEKLY="false") == (["4.2.9", "4.3.7", "4.7.8"], [], ["4.7.8"])
 
 
 def test_weekly_runs_customfields_on_every_line():
-    assert run(EVENT="schedule", WEEKLY="true") == ([], [("main", "4.7.8"), ("release/0.1", "4.1.11")])
+    assert run(EVENT="schedule", WEEKLY="true") == ([], [("main", "4.7.8"), ("release/0.1", "4.1.11")], [])
 
 
 def test_manual_runs():
     def manual(suite, netbox=""):
         return run(EVENT="workflow_dispatch", SUITE=suite, NETBOX=netbox)
 
-    assert manual("standard") == (["4.2.9", "4.7.8"], [])
-    assert manual("customfields") == ([], on_main("4.7.8"))
-    assert manual("all", "4.3") == (["4.3.7"], on_main("4.3.7"))
-    assert manual("standard", "all") == (["4.2.9", "4.3.7", "4.7.8"], [])
-    assert manual("standard", "v4.6.1, 4.3 4.3.7") == (["4.6.1", "4.3.7"], [])
+    assert manual("standard") == (["4.2.9", "4.7.8"], [], [])
+    assert manual("customfields") == ([], on_main("4.7.8"), [])
+    assert manual("plugins") == ([], [], ["4.7.8"])
+    assert manual("all", "4.7") == (["4.7.8"], on_main("4.7.8"), ["4.7.8"])
+    assert manual("standard", "all") == (["4.2.9", "4.3.7", "4.7.8"], [], [])
+    assert manual("standard", "v4.6.1, 4.3 4.3.7") == (["4.6.1", "4.3.7"], [], [])
+
+
+def test_plugins_need_a_recent_release():
+    assert run(EVENT="workflow_dispatch", SUITE="plugins", NETBOX="4.3, 4.6.1, 4.10.0") == ([], [], ["4.6.1", "4.10.0"])
 
 
 @pytest.mark.parametrize("netbox", ["4.9", "latest", "$(id)"])
@@ -89,7 +95,7 @@ def test_repository_versions_are_consistent():
     assert supported == sorted(supported, key=lambda v: [int(n) for n in v.split(".")])
     all_series = [plan.series(v) for v in supported]
     assert len(set(all_series)) == len(all_series)
-    assert set(config["pull_request"]) | set(config["customfields"]) <= set(all_series)
+    assert set(config["pull_request"]) | set(config["customfields"]) | set(config["plugins"]) <= set(all_series)
 
 
 def test_provider_supports_the_tested_range():
@@ -110,3 +116,5 @@ def test_docker_compose_starts_the_newest_supported_release():
     newest = plan.load_config()["supported"][-1]
     assert plan.compose_default(text) == newest
     assert text.count(f":-v{newest}}}") == text.count("netboxcommunity/netbox:$")
+    plugins = (ROOT / "docker-compose.plugins.yml").read_text(encoding="utf-8")
+    assert set(re.findall(r":-v([\d.]+)}", plugins)) == {newest}
