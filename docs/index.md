@@ -43,6 +43,10 @@ On NetBox 4.5 and later, use a v2 token. NetBox shows it only once, when you cre
 
 The supported releases are listed at the top of this page. The provider is built on [go-netbox](https://github.com/bab3l/go-netbox), and its acceptance tests run against every supported NetBox series. When the provider connects to a NetBox outside the supported range, it reports a warning, because the API it uses differs between releases.
 
+## NetBox Plugins
+
+The provider supports the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) (experimental). See the [guide](guides/custom-objects). Nothing else in the provider needs a plugin.
+
 ## References to Other Objects
 
 Many attributes, such as `site` or `device_type`, accept the ID of an object, or its slug or name; each attribute's description says which. A value that is only digits is always read as an ID, unless it is above 2147483647: larger numbers, such as the circuit ID `9876543210`, are read as a slug or name. Anything else is a slug or name, even if it starts with digits: `9200-switch` is a slug, not ID 9200.

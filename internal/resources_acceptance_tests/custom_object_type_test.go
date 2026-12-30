@@ -3,6 +3,7 @@ package resources_acceptance_tests
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -149,6 +150,12 @@ resource "netbox_custom_object" "test" {
 }
 `, reference)
 	}
+	other := slug + "-other"
+	testutil.NewCleanupResource(t).RegisterObjectCleanup(typesAPI, "name", name+"_other")
+	quoted := func(text string) string { return fmt.Sprintf("%q", text) }
+	otherType := func(name string) string {
+		return fmt.Sprintf("resource \"netbox_custom_object_type\" \"other\" {\n  name = \"%s_other\"\n  slug = %q\n}\n", name, other)
+	}
 	byID, bySlug := "netbox_custom_object_type.test.id", "netbox_custom_object_type.test.slug"
 	path := ""
 	rename := func(slug string) func() {
@@ -158,8 +165,15 @@ resource "netbox_custom_object" "test" {
 		resource.TestStep{Config: config(slug, byID), Check: saveAPIPath(typeAddress, typesAPI, &path)},
 		planned(config(slug+"-2", byID), customObjectAddress, plancheck.ResourceActionNoop),
 		planned(config(slug+"-2", bySlug), customObjectAddress, plancheck.ResourceActionNoop),
+		// Another type is another object. After this, the state has the slug.
+		planned(config(slug+"-2", "netbox_custom_object_type.test.slug")+otherType(name), customObjectAddress, plancheck.ResourceActionNoop),
+		resource.TestStep{Config: strings.Replace(config(slug+"-2", quoted(other)), "cores = 8", "", 1) + otherType(name), ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionDestroyBeforeCreate)},
+		planned(config(slug+"-2", bySlug)+otherType(name), customObjectAddress, plancheck.ResourceActionDestroyBeforeCreate),
 		// Renamed in NetBox and in the configuration.
 		resource.TestStep{PreConfig: rename(slug + "-3"), Config: config(slug+"-3", bySlug), ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionNoop)},
+		// Renamed in NetBox and removed from the configuration.
+		resource.TestStep{PreConfig: rename(slug + "-5"), Config: strings.Split(config(slug+"-5", bySlug), "resource \"netbox_custom_object\" ")[0], ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionDestroy)},
+		resource.TestStep{Config: config(slug+"-3", byID)},
 		// Renamed in NetBox only, which the apply takes back.
 		planned(config(slug+"-3", byID), customObjectAddress, plancheck.ResourceActionNoop),
 		resource.TestStep{PreConfig: rename(slug + "-4"), Config: config(slug+"-3", byID), ConfigPlanChecks: expectAction(customObjectAddress, plancheck.ResourceActionNoop)},
@@ -277,7 +291,11 @@ func TestAccCustomObjectTypeField_changes(t *testing.T) {
 		planned(config("b", "text", ""), fieldAddress, plancheck.ResourceActionUpdate, saved(map[string]string{"name": "b"})),
 		planned(config("b", "longtext", ""), fieldAddress, plancheck.ResourceActionUpdate),
 		resource.TestStep{PreConfig: func() { mustAPI(t, http.MethodPatch, path, map[string]any{"label": "Z", "required": true}) }, Config: config("b", "longtext", ""), ConfigPlanChecks: expectAction(fieldAddress, plancheck.ResourceActionUpdate)},
+		planned(config("b", "text", ""), fieldAddress, plancheck.ResourceActionUpdate),
 		planned(config("b", "url", ""), fieldAddress, plancheck.ResourceActionDestroyBeforeCreate),
+		planned(config("b", "integer", ""), fieldAddress, plancheck.ResourceActionDestroyBeforeCreate),
+		planned(config("b", "decimal", ""), fieldAddress, plancheck.ResourceActionUpdate),
+		planned(config("b", "date", ""), fieldAddress, plancheck.ResourceActionDestroyBeforeCreate),
 		planned(config("b", "object", related), fieldAddress, plancheck.ResourceActionDestroyBeforeCreate, saveAPIPath(fieldAddress, fieldsAPI, &path)),
 		planned(config("b", "object", related+"\n  on_delete_behavior = \"cascade\"\n  related_name = \"r\"\n  related_object_filter = { status = \"active\" }"), fieldAddress, plancheck.ResourceActionUpdate),
 		planned(config("c", "object", "  related_object_type = \"dcim.Site\""), fieldAddress, plancheck.ResourceActionUpdate, saved(map[string]string{"related_name": "", "related_object_filter": "<nil>"})),
@@ -332,7 +350,7 @@ func TestAccCustomObjectTypeConstraint_full(t *testing.T) {
 	path := ""
 	object := "resource \"netbox_custom_object\" \"test\" {\n  type = netbox_custom_object_type.test.id\n  fields = { b = 1, c = 2 }\n  depends_on = [netbox_custom_object_type_constraint.test]\n}\n"
 	runCustomObject(t,
-		resource.TestStep{Config: config("text", unique)},
+		resource.TestStep{Config: config("text", unique), Check: resource.TestCheckResourceAttr(constraintAddress, "condition.#", "3")},
 		importByID(constraintAddress, config("text", unique)),
 		importByIdentity(constraintAddress, config("text", unique)),
 		planned(config("text", plain), constraintAddress, plancheck.ResourceActionUpdate, saveAPIPath(constraintAddress, constraintsAPI, &path),
@@ -510,4 +528,22 @@ output "links" {
 		// The test destroys the last configuration.
 		resource.TestStep{Config: config},
 	)
+}
+
+// The examples in the documentation work, with other names. The other two use
+// for_each with names, which this test framework can't read from the state.
+func TestAccCustomObject_examples(t *testing.T) {
+	t.Parallel()
+	for _, example := range []string{"netbox_custom_object_type", "netbox_custom_object_type_field"} {
+		t.Run(example, func(t *testing.T) {
+			t.Parallel()
+			name := newTypeName(t)
+			data, err := os.ReadFile("../../examples/resources/" + example + "/resource.tf") //nolint:gosec // one of the names above
+			if err != nil {
+				t.Fatal(err)
+			}
+			slug := strings.ReplaceAll(name, "_", "-")
+			runCustomObject(t, resource.TestStep{Config: strings.NewReplacer(`"dhcp_scope"`+"\n", `"`+name+`"`+"\n", `"dhcp-scopes"`, `"`+slug+`"`).Replace(string(data))})
+		})
+	}
 }

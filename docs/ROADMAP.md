@@ -197,6 +197,7 @@ Measured on the result:
 |---|---|---|
 | Every pull request (required checks) | 4.2, 4.4, 4.7 (one per behaviour region) | standard acceptance tests |
 | Nightly (a failure opens an issue) | 4.2 – 4.7 | standard acceptance tests |
+| Every pull request and nightly | 4.5, 4.6, 4.7 | acceptance tests for plugins |
 | Weekly | 4.2, 4.7 | custom-field acceptance tests |
 | `release/0.1` | 4.1 | standard tests on PRs, custom-field tests weekly |
 | Docs-only pull requests | – | acceptance tests skipped |

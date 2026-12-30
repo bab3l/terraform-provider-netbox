@@ -152,7 +152,7 @@ var droppedTable = regexp.MustCompile(`(relation|column) \\?"?custom_objects_\d+
 // OutdatedWorker reports whether an error 500 comes from a worker process of
 // NetBox that still has a type or field which another one deleted. NetBox looks for
 // custom objects when it deletes a tag, an owner or another object that they can
-// refer to, so these fail in version 1.0 of the plugin until the worker restarts.
+// refer to, so these keep failing on that worker in version 1.0 of the plugin.
 func OutdatedWorker(body string) bool { return droppedTable.MatchString(body) }
 
 // request sends any other request.

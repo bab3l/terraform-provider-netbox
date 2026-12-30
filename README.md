@@ -21,6 +21,10 @@ Each provider line supports one group of NetBox releases:
 
 The acceptance tests run against every NetBox series listed for `main`. The provider warns when it connects to a NetBox outside its supported range. See the [roadmap](docs/ROADMAP.md) for the plan and the support period of 0.1.x.
 
+## NetBox Plugins
+
+The provider supports the plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) (experimental): it can define custom object types and manage their objects. See the [guide](docs/guides/custom-objects.md). Nothing else in the provider needs a plugin.
+
 ## Building the Provider
 
 1. Clone the repository

@@ -2,15 +2,15 @@
 page_title: "netbox_custom_object Resource - terraform-provider-netbox"
 subcategory: ""
 description: |-
-  Manages an object of a type that was defined with the NetBox plugin Custom Objects https://github.com/netboxlabs/netbox-custom-objects.
-  ~> Experimental. This resource may still change in a patch release. It needs the plugin on the NetBox server.
+  Manages an object of a type that netbox_custom_object_type or the NetBox UI defines.
+  ~> Experimental. This may still change in a patch release. It needs the plugin Custom Objects https://github.com/netboxlabs/netbox-custom-objects 1.0 or later on the NetBox server. See the guide ../guides/custom-objects.
 ---
 
 # netbox_custom_object (Resource)
 
-Manages an object of a type that was defined with the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects).
+Manages an object of a type that `netbox_custom_object_type` or the NetBox UI defines.
 
-~> **Experimental.** This resource may still change in a patch release. It needs the plugin on the NetBox server.
+~> **Experimental.** This may still change in a patch release. It needs the plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) 1.0 or later on the NetBox server. See the [guide](../guides/custom-objects).
 
 ## Example Usage
 
@@ -20,13 +20,46 @@ resource "netbox_ip_range" "office" {
   end_address   = "10.0.0.20/24"
 }
 
-# The type dhcp_scope and its fields are defined in NetBox.
+# A type that the same configuration manages. The object needs the fields to
+# exist, so it depends on them.
 resource "netbox_custom_object" "office" {
-  type = "dhcp_scope"
+  type = netbox_custom_object_type.dhcp_scope.id
   fields = {
+    name        = "office"
     range       = netbox_ip_range.office.id
     lease_time  = 3600
     dns_servers = ["10.0.0.2", "10.0.0.3"]
+  }
+  depends_on = [netbox_custom_object_type_field.dhcp_scope]
+}
+
+resource "netbox_custom_object_type" "dhcp_scope" {
+  name = "dhcp_scope"
+  slug = "dhcp-scopes"
+}
+
+resource "netbox_custom_object_type_field" "dhcp_scope" {
+  for_each = {
+    name        = { type = "text", primary = true }
+    lease_time  = { type = "integer" }
+    dns_servers = { type = "array", array_element_type = "text" }
+    range       = { type = "object", related_object_type = "ipam.iprange" }
+  }
+
+  custom_object_type  = netbox_custom_object_type.dhcp_scope.id
+  name                = each.key
+  type                = each.value.type
+  primary             = try(each.value.primary, false)
+  array_element_type  = try(each.value.array_element_type, null)
+  related_object_type = try(each.value.related_object_type, null)
+}
+
+# A type that was defined in the NetBox UI, by its slug.
+resource "netbox_custom_object" "certificate" {
+  type = "certificates"
+  fields = {
+    domain  = "example.com"
+    expires = "2027-06-30"
   }
 }
 ```
@@ -38,13 +71,15 @@ resource "netbox_custom_object" "office" {
 
 - `fields` (Dynamic) The fields of the object, by name, such as `{ hostname = "web", cpu_cores = 8 }`.
   - A selection is its value, and an object is its ID. Selections and objects of a field for several are a list, whose order doesn't matter.
-  - If a field accepts several types of objects, each is `{ object_type = "dcim.device", object_id = netbox_device.web.id }`. The type of a custom object is `custom-objects.` and the slug of its type.
+  - If a field accepts several types of objects, each is `{ object_type = "dcim.device", object_id = netbox_device.web.id }`. For a custom object, use the `object_type` of its `netbox_custom_object_type`, or `custom-objects.` and the slug.
   - Coordinates are two fields, `<name>_latitude` and `<name>_longitude`. The title of a URL is `<name>_title`.
   - Fields that aren't configured are not managed. Removing a field clears it in NetBox.
-- `type` (String) Slug of the custom object type. Changing it creates a new object.
+- `type` (String) ID or slug of the custom object type. Another type creates a new object. Use the ID for a type that the same configuration manages: with the slug, changing the slug would replace every object.
 
 ### Optional
 
+- `local_context_data` (String) Local config context data, serialized as JSON. The type needs `config_context_enabled`. Data that isn't configured is not managed. Removing the attribute clears it in NetBox.
+- `owner` (String) ID or name of the owner of the object, which `netbox_owner` manages. An owner that isn't configured is not managed. Removing the attribute clears it in NetBox.
 - `tags` (Set of String) Tags assigned to this resource. Tags must already exist in Netbox.
 
 ### Read-Only
@@ -56,6 +91,6 @@ resource "netbox_custom_object" "office" {
 Import is supported using the following syntax:
 
 ```shell
-# The slug of the type, and the ID of the object.
-terraform import netbox_custom_object.office dhcp_scope/12
+# The ID or slug of the type, and the ID of the object.
+terraform import netbox_custom_object.office dhcp-scopes/12
 ```

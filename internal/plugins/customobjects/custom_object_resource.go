@@ -480,7 +480,7 @@ func (r *CustomObjectResource) Delete(ctx context.Context, req resource.DeleteRe
 // ImportState imports an object by "<ID or slug of the type>/<ID>" or by its identity.
 func (r *CustomObjectResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	slug, id, _ := strings.Cut(req.ID, "/")
-	if req.ID == "" && req.Identity != nil {
+	if req.ID == "" && req.Identity != nil && !req.Identity.Raw.IsNull() {
 		var identity customObjectIdentity
 		resp.Diagnostics.Append(req.Identity.Get(ctx, &identity)...)
 		slug, id = identity.Type.ValueString(), identity.ID.ValueString()

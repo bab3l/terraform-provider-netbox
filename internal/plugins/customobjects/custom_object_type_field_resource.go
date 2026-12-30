@@ -130,7 +130,7 @@ func (r *CustomObjectTypeFieldResource) Schema(_ context.Context, _ resource.Sch
 			"custom_object_type": typeIDAttribute(),
 			"name":               nameAttribute("field", 50),
 			"type": schema.StringAttribute{
-				MarkdownDescription: "Type of the field: `" + strings.Join(fieldKinds, "`, `") + "`. NetBox converts existing values if the type changes, except to or from `array`, `coordinates`, `multiobject`, `object` and `url`, which creates a new field.",
+				MarkdownDescription: "Type of the field: `" + strings.Join(fieldKinds, "`, `") + "`. NetBox converts existing values if they change to a text (`text`, `longtext`, `select` or `color`) or from one, between `integer` and `decimal`, and between `date` and `datetime`. Most other changes create a new field, which the plan shows.",
 				Required:            true,
 				Validators:          []validator.String{stringvalidator.OneOf(fieldKinds...)},
 			},
@@ -275,15 +275,26 @@ func (r *CustomObjectTypeFieldResource) ModifyPlan(ctx context.Context, req reso
 		keep("related_object_types", state.RelatedObjectTypes)
 	}
 
-	inPlace := func(kind types.String) bool {
-		return !kind.IsUnknown() && !slices.Contains([]string{kindArray, kindCoordinates, kindMultiobject, kindObject, kindURL}, kind.ValueString())
-	}
-	replace("type", !sameKind && (!inPlace(plan.Type) || !inPlace(state.Type)))
+	replace("type", !sameKind && (plan.Type.IsUnknown() || !converts(state.Type.ValueString(), plan.Type.ValueString())))
 	replace("array_element_type", sameKind && !plan.ArrayElementType.Equal(state.ArrayElementType))
 	replace("array_tuple_size", sameKind && !plan.ArrayTupleSize.Equal(state.ArrayTupleSize))
 	replace("related_object_type", sameKind && !single)
 	replace("related_object_types", sameKind && !several)
 	replace("name", !state.RelatedObjectTypes.IsNull() && !plan.Name.Equal(state.Name))
+}
+
+// converts reports whether NetBox can change the type of a field and keep the
+// values. It leaves that to PostgreSQL, and answers other changes with an error.
+func converts(from, to string) bool {
+	texts, numbers, times := []string{kindText, kindLongtext, kindSelect, kindColor}, []string{kindInteger, kindDecimal}, []string{kindDate, kindDatetime}
+	both := func(kinds []string) bool { return slices.Contains(kinds, from) && slices.Contains(kinds, to) }
+	if fixed := []string{kindArray, kindCoordinates, kindMultiobject, kindObject, kindURL}; slices.Contains(fixed, from) || slices.Contains(fixed, to) {
+		return false
+	}
+	return slices.Contains(texts, to) ||
+		slices.Contains(texts, from) && (to != kindMAC || from == kindLongtext) ||
+		both(numbers) || both(times) ||
+		from == kindJSON && (slices.Contains(numbers, to) || to == kindBoolean)
 }
 
 // definition returns the field as objects have it.

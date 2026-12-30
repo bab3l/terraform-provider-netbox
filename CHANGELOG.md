@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Custom Objects (experimental):** resources and data sources for the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) 1.0, on NetBox 4.5.2 and later. They may still change in a patch release. See the [guide](docs/guides/custom-objects.md).
+  - `netbox_custom_object_type`, `netbox_custom_object_type_field` and `netbox_custom_object_type_constraint` define types. A type or field that still has data is only destroyed with `force_destroy`.
+  - `netbox_custom_object` manages objects of any type.
+  - Data sources read each of these. `netbox_custom_objects` finds objects by their fields, and `netbox_custom_object_links` finds those that refer to another object.
+
+### Development
+- Acceptance tests for plugins run on NetBox 4.5, 4.6 and 4.7 for every pull request.
+
 ## v0.2.4 (2026-12-30)
 
 More complete imports, and errors in the plan for values that NetBox requires. No attributes were removed or renamed, and existing state keeps working.
