@@ -1,0 +1,49 @@
+name: Check signing key
+
+# Signs a test file with the key of the "release" environment, and checks that the
+# Terraform Registry knows the key. Publishes nothing. Run it after the key changes.
+on:
+  workflow_dispatch:
+    inputs:
+      new_key:
+        description: The key is new, so no release has been signed with it yet
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    steps:
+      - name: Import the GPG key
+        id: gpg
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.PASSPHRASE }}
+
+      - name: Sign a test file like a release
+        env:
+          FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
+        run: |
+          echo "test" > "$RUNNER_TEMP/test"
+          gpg --batch --local-user "$FINGERPRINT" --output "$RUNNER_TEMP/test.sig" --detach-sign "$RUNNER_TEMP/test"
+          gpg --verify "$RUNNER_TEMP/test.sig" "$RUNNER_TEMP/test"
+
+      - name: Compare with the key of the last release
+        if: ${{ !inputs.new_key }}
+        env:
+          PROVIDER: bab3l/netbox
+        run: |
+          url="https://registry.terraform.io/v1/providers/$PROVIDER"
+          version="$(curl -sSf "$url" | jq -r .version)"
+          mkdir -m 700 "$RUNNER_TEMP/registry"
+          curl -sSf "$url/$version/download/linux/amd64" | jq -r '.signing_keys.gpg_public_keys[].ascii_armor' |
+            gpg --homedir "$RUNNER_TEMP/registry" --import
+          if ! gpg --homedir "$RUNNER_TEMP/registry" --verify "$RUNNER_TEMP/test.sig" "$RUNNER_TEMP/test"; then
+            echo "::error::This is not the key that signed $PROVIDER $version. Add a new key to the registries before the next release."
+            exit 1
+          fi
