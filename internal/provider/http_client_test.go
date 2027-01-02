@@ -250,6 +250,84 @@ func TestCheckNetBoxVersionNeverFailsWhenStatusUnavailable(t *testing.T) {
 
 // NetBox answers a deletion with an error 500 if a worker process has an outdated
 // state of a plugin. Another worker, on another connection, can do it.
+func TestRetryDeadlock(t *testing.T) {
+	const deadlock = `{"error": "deadlock detected\nDETAIL:  Process 610 waits for ...", "exception": "OperationalError"}`
+	for name, tt := range map[string]struct {
+		method, body          string
+		failures, retries     int
+		wantStatus, wantCalls int
+	}{
+		"deletion":        {http.MethodDelete, deadlock, 2, 3, 200, 3},
+		"update":          {http.MethodPatch, deadlock, 1, 3, 200, 2},
+		"creation":        {http.MethodPost, deadlock, 1, 3, 500, 1},
+		"never succeeds":  {http.MethodDelete, deadlock, 99, 2, 500, 3},
+		"retries are off": {http.MethodDelete, deadlock, 99, 0, 500, 1},
+		"another error":   {http.MethodDelete, `{"error": "x"}`, 99, 3, 500, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var sent []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				if sent = append(sent, string(body)); len(sent) <= tt.failures {
+					w.WriteHeader(http.StatusInternalServerError)
+					_, _ = io.WriteString(w, tt.body)
+				}
+			}))
+			t.Cleanup(srv.Close)
+			req, err := http.NewRequest(tt.method, srv.URL, strings.NewReader("data"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var waits []time.Duration
+			resp, err := testClient(tt.retries, &waits).Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if resp.StatusCode != tt.wantStatus || len(sent) != tt.wantCalls {
+				t.Errorf("status %d after %d calls, want %d after %d", resp.StatusCode, len(sent), tt.wantStatus, tt.wantCalls)
+			}
+			for _, data := range sent {
+				if data != "data" {
+					t.Errorf("sent %q, want the same data each time", data)
+				}
+			}
+			if tt.wantStatus == http.StatusInternalServerError && string(body) != tt.body {
+				t.Errorf("body %q, want %q", body, tt.body)
+			}
+		})
+	}
+}
+
+func TestWarnAboutConnection(t *testing.T) {
+	for _, tt := range []struct {
+		url      string
+		insecure bool
+		want     string
+	}{
+		{"https://netbox.example.com", false, ""},
+		{"http://localhost:8000", false, ""},
+		{"http://127.0.0.1:8000", false, ""},
+		{"http://[::1]:8000", false, ""},
+		{"http://netbox.example.com", false, "server_url"},
+		{"HTTP://10.0.0.1", true, "server_url"},
+		{"https://netbox.example.com", true, "insecure"},
+	} {
+		var diags diag.Diagnostics
+		warnAboutConnection(tt.url, tt.insecure, &diags)
+		got := ""
+		for _, d := range diags {
+			if withPath, ok := d.(diag.DiagnosticWithPath); ok {
+				got += withPath.Path().String()
+			}
+		}
+		if got != tt.want || diags.HasError() {
+			t.Errorf("%s, insecure = %v: warnings for %q (%v), want %q", tt.url, tt.insecure, got, diags, tt.want)
+		}
+	}
+}
+
 func TestRetryOutdatedWorker(t *testing.T) {
 	const outdated = `{"error": "relation \"custom_objects_54\" does not exist\nLINE 1: ...", "exception": "ProgrammingError"}`
 	for name, tt := range map[string]struct {

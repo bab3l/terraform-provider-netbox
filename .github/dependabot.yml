@@ -40,6 +40,10 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "deps(0.1)"
+    ignore:
+      # Later releases are for NetBox 4.2 and newer.
+      - dependency-name: "github.com/bab3l/go-netbox"
+        versions: [">= 0.2.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "release/0.1"

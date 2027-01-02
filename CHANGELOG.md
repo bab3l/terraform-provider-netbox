@@ -6,12 +6,17 @@
 - The provider no longer follows a redirect from https to http, which would send the API token unencrypted. It also doesn't send the data of a request to another host that a redirect names.
 - If the provider can't read an object that NetBox returned, the error no longer includes the object, which can contain secrets such as that of a webhook.
 - Debug logs no longer contain the values of custom fields.
+- Terraform shows a warning if `server_url` starts with `http://`, except for the same computer, or if `insecure` is set. Until now, only the log mentioned `insecure`.
+- The documentation of `netbox_webhook` explains how to keep a secret in `additional_headers` out of plans.
 
 ### Added
 - **Custom Objects (experimental):** resources and data sources for the NetBox plugin [Custom Objects](https://github.com/netboxlabs/netbox-custom-objects) 1.0, on NetBox 4.5.2 and later. They may still change in a patch release. See the [guide](docs/guides/custom-objects.md).
   - `netbox_custom_object_type`, `netbox_custom_object_type_field` and `netbox_custom_object_type_constraint` define types. A type or field that still has data is only destroyed with `force_destroy`.
   - `netbox_custom_object` manages objects of any type.
   - Data sources read each of these. `netbox_custom_objects` finds objects by their fields, and `netbox_custom_object_links` finds those that refer to another object.
+
+### Changed
+- An update or a deletion is tried again if NetBox's database reports a deadlock. NetBox's own background work can cause one, for example while a field of a custom object type is deleted.
 
 ### Development
 - Acceptance tests for plugins run on NetBox 4.5, 4.6 and 4.7 for every pull request.

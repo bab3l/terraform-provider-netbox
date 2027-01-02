@@ -91,49 +91,72 @@ func RandomFHRPGroupID() int32 {
 	return int32(acctest.RandIntRange(1, 32768)) // #nosec G115 -- test value in safe range
 }
 
+// used holds the addresses and prefixes that unused returned.
+var used sync.Map
+
+// unused calls generate until it returns a value that no other test of this
+// process has. There are only 65,000 IPv4 prefixes, so two of a few hundred
+// random ones are often the same.
+func unused(generate func() string) string {
+	for {
+		value := generate()
+		if _, found := used.LoadOrStore(value, true); !found {
+			return value
+		}
+	}
+}
+
 // RandomIPv4Prefix generates a random private IPv4 prefix.
 // Uses 10.x.x.0/24 format to avoid conflicts.
 func RandomIPv4Prefix() string {
-	// Use 10.x.x.0/24 format
-	second := acctest.RandIntRange(0, 255)
+	return unused(func() string {
+		// Use 10.x.x.0/24 format
+		second := acctest.RandIntRange(0, 255)
 
-	third := acctest.RandIntRange(0, 255)
+		third := acctest.RandIntRange(0, 255)
 
-	return fmt.Sprintf("10.%d.%d.0/24", second, third)
+		return fmt.Sprintf("10.%d.%d.0/24", second, third)
+	})
 }
 
 // RandomIPv6Prefix generates a random IPv6 prefix using ULA (Unique Local Address).
 // Uses fd00:xxxx:xxxx::/48 format.
 // Returns normalized format (without leading zeros) to match Netbox API behavior.
 func RandomIPv6Prefix() string {
-	// Use fd00:xxxx:xxxx::/48 format (ULA)
-	segment1 := acctest.RandIntRange(0, 65535)
-	segment2 := acctest.RandIntRange(0, 65535)
+	return unused(func() string {
+		// Use fd00:xxxx:xxxx::/48 format (ULA)
+		segment1 := acctest.RandIntRange(0, 65535)
+		segment2 := acctest.RandIntRange(0, 65535)
 
-	return fmt.Sprintf("fd00:%04x:%04x::/48", segment1, segment2)
+		return fmt.Sprintf("fd00:%04x:%04x::/48", segment1, segment2)
+	})
 }
 
 // RandomIPv4Address generates a random private IPv4 address with CIDR notation.
 // Uses 10.x.x.x/32 format to avoid conflicts.
 func RandomIPv4Address() string {
-	second := acctest.RandIntRange(0, 255)
+	return unused(func() string {
+		second := acctest.RandIntRange(0, 255)
 
-	third := acctest.RandIntRange(0, 255)
+		third := acctest.RandIntRange(0, 255)
 
-	fourth := acctest.RandIntRange(1, 254)
+		fourth := acctest.RandIntRange(1, 254)
 
-	return fmt.Sprintf("10.%d.%d.%d/32", second, third, fourth)
+		return fmt.Sprintf("10.%d.%d.%d/32", second, third, fourth)
+	})
 }
 
 // RandomIPv6Address generates a random IPv6 address with CIDR notation using ULA.
 // Uses fd00:xxxx:xxxx::x/128 format.
 func RandomIPv6Address() string {
-	segment1 := acctest.RandIntRange(0, 65535)
+	return unused(func() string {
+		segment1 := acctest.RandIntRange(0, 65535)
 
-	segment2 := acctest.RandIntRange(0, 65535)
+		segment2 := acctest.RandIntRange(0, 65535)
 
-	host := acctest.RandIntRange(1, 65535)
-	return fmt.Sprintf("fd00:%04x:%04x::%04x/128", segment1, segment2, host)
+		host := acctest.RandIntRange(1, 65535)
+		return fmt.Sprintf("fd00:%04x:%04x::%04x/128", segment1, segment2, host)
+	})
 }
 
 // RandomColor generates a random hex color for tags.
