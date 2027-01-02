@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.2.5 (2027-01-02)
+
+Security fixes, and experimental support for the NetBox plugin Custom Objects. No attributes were removed or renamed, and existing state keeps working.
 
 ### Security
 - The provider no longer follows a redirect from https to http, which would send the API token unencrypted. It also doesn't send the data of a request to another host that a redirect names.
@@ -252,6 +254,16 @@ To be removed in 0.3:
 - Pull requests run the acceptance tests on NetBox 4.2, 4.4 and 4.7. All supported releases are tested every night, and the custom field tests run weekly.
 - CI checks that the provider schema only gains things within a release line (`tools/schemaguard`).
 - NetBox version checks are in one place (`internal/netboxversion`).
+
+## v0.1.3 (2027-01-02)
+
+Security fixes from v0.2.5. Supports NetBox 4.1, as before. No schema changes. Security fixes for 0.1.x end on 2027-03-26.
+
+### Security
+- The provider no longer follows a redirect from https to http, which would send the API token unencrypted. It also doesn't send the data of a request to another host that a redirect names.
+- If the provider can't read an object that NetBox returned, the error no longer includes the object, which can contain secrets such as that of a webhook.
+- Debug logs no longer contain the values of custom fields.
+- The documentation of `netbox_webhook` explains how to keep a secret in `additional_headers` out of plans.
 
 ## v0.1.2 (2026-12-26)
 
