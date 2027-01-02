@@ -79,6 +79,8 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 //     retried, because the first attempt may have been applied. PATCH isn't
 //     idempotent in general, but the provider's requests only set fields to
 //     fixed values, so repeating one has no further effect;
+//   - 500 for an idempotent method, if PostgreSQL reported a deadlock. It has
+//     then rolled back the transaction, which may work the next time;
 //   - 500 for a DELETE, if one of NetBox's worker processes failed because of an
 //     outdated state of a plugin (see plugins.OutdatedWorker). NetBox has rolled
 //     it back, and another worker can do it. This has its own limit and a short,
@@ -134,17 +136,31 @@ func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 }
 
-// isOutdatedWorker reads the body of an error 500 and puts it back.
+// isOutdatedWorker reports whether another worker process can do a deletion.
 func isOutdatedWorker(req *http.Request, resp *http.Response) bool {
 	if req.Method != http.MethodDelete || resp.StatusCode != http.StatusInternalServerError || req.Body != nil && req.Body != http.NoBody {
 		return false
 	}
+	return plugins.OutdatedWorker(peekBody(resp))
+}
+
+// isDeadlock reports whether PostgreSQL ended a request because it and another
+// one were waiting for each other.
+func isDeadlock(resp *http.Response) bool {
+	return strings.Contains(peekBody(resp), "deadlock detected")
+}
+
+// peekBody reads the start of the body and puts it back.
+func peekBody(resp *http.Response) string {
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
 	resp.Body = struct {
 		io.Reader
 		io.Closer
 	}{io.MultiReader(bytes.NewReader(body), resp.Body), resp.Body}
-	return err == nil && plugins.OutdatedWorker(string(body))
+	if err != nil {
+		return ""
+	}
+	return string(body)
 }
 
 func (t *retryTransport) shouldRetry(req *http.Request, resp *http.Response, err error) bool {
@@ -159,6 +175,8 @@ func (t *retryTransport) shouldRetry(req *http.Request, resp *http.Response, err
 		return true
 	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return isIdempotent(req.Method)
+	case http.StatusInternalServerError:
+		return isIdempotent(req.Method) && isDeadlock(resp)
 	}
 	return false
 }

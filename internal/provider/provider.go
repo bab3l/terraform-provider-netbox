@@ -3,6 +3,8 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"time"
@@ -164,9 +166,7 @@ func (p *NetboxProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		timeout:    time.Duration(timeoutSeconds) * time.Second,
 		maxRetries: int(maxRetries),
 	})
-	if insecure {
-		tflog.Warn(ctx, "TLS certificate verification is disabled (insecure = true)")
-	}
+	warnAboutConnection(serverURL, insecure, &resp.Diagnostics)
 
 	client := netbox.NewAPIClient(cfg)
 	checkNetBoxVersion(ctx, client, &resp.Diagnostics)
@@ -469,6 +469,28 @@ func envInt64(diags *diag.Diagnostics, env, attr string, def int64) int64 {
 		return def
 	}
 	return v
+}
+
+// warnAboutConnection warns if others on the network could read the API token. A
+// connection to the same computer doesn't leave it.
+func warnAboutConnection(serverURL string, insecure bool, diags *diag.Diagnostics) {
+	server, err := url.Parse(serverURL)
+	if err != nil {
+		return // the first request reports it
+	}
+	switch {
+	case server.Scheme == "http":
+		// insecure has no effect without TLS.
+		ip := net.ParseIP(server.Hostname())
+		if server.Hostname() != "localhost" && !ip.IsLoopback() {
+			diags.AddAttributeWarning(path.Root("server_url"), "Connection to NetBox isn't encrypted",
+				"server_url starts with http://, so the API token and all data are sent unencrypted. Use https:// if NetBox supports it.")
+		}
+	case insecure:
+		diags.AddAttributeWarning(path.Root("insecure"), "Certificate of NetBox isn't checked",
+			"With insecure = true, another server could pose as NetBox and get the API token. "+
+				"For a certificate of your own CA, add the CA to the trusted certificates of this computer, or set the environment variable SSL_CERT_FILE on Linux, and remove insecure.")
+	}
 }
 
 // checkNetBoxVersion reads the server's NetBox version, records it for the

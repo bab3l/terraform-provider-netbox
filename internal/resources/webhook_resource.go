@@ -94,7 +94,7 @@ func (r *WebhookResource) Schema(ctx context.Context, req resource.SchemaRequest
 				},
 			},
 			"additional_headers": schema.StringAttribute{
-				MarkdownDescription: "Additional HTTP headers to include in the request. Headers should be defined in the format `Name: Value`. Jinja2 template processing is supported.",
+				MarkdownDescription: "Additional HTTP headers to include in the request. Headers should be defined in the format `Name: Value`. Jinja2 template processing is supported. Terraform shows this value in plans, unless it comes from a variable with `sensitive = true`. Use one for a header that contains a secret, such as `Authorization`. The state contains the value either way.",
 				Optional:            true,
 			},
 			"body_template": schema.StringAttribute{

@@ -14,11 +14,16 @@ resource "netbox_webhook" "custom" {
 }
 
 # Example: Webhook with additional headers and secret
+variable "webhook_api_key" {
+  type      = string
+  sensitive = true # keeps the header out of plans
+}
+
 resource "netbox_webhook" "secure" {
   name               = "secure-webhook"
   payload_url        = "https://secure.example.com/webhook"
   secret             = "my-secret-key"
-  additional_headers = "X-API-Key: my-api-key\nX-Source: netbox"
+  additional_headers = "X-API-Key: ${var.webhook_api_key}\nX-Source: netbox"
   ssl_verification   = true
 }
 
