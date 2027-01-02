@@ -28,11 +28,16 @@ resource "netbox_webhook" "custom" {
 }
 
 # Example: Webhook with additional headers and secret
+variable "webhook_api_key" {
+  type      = string
+  sensitive = true # keeps the header out of plans
+}
+
 resource "netbox_webhook" "secure" {
   name               = "secure-webhook"
   payload_url        = "https://secure.example.com/webhook"
   secret             = "my-secret-key"
-  additional_headers = "X-API-Key: my-api-key\nX-Source: netbox"
+  additional_headers = "X-API-Key: ${var.webhook_api_key}\nX-Source: netbox"
   ssl_verification   = true
 }
 
@@ -80,7 +85,7 @@ import {
 
 ### Optional
 
-- `additional_headers` (String) Additional HTTP headers to include in the request. Headers should be defined in the format `Name: Value`. Jinja2 template processing is supported.
+- `additional_headers` (String) Additional HTTP headers to include in the request. Headers should be defined in the format `Name: Value`. Jinja2 template processing is supported. Terraform shows this value in plans, unless it comes from a variable with `sensitive = true`. Use one for a header that contains a secret, such as `Authorization`. The state contains the value either way.
 - `body_template` (String) Jinja2 template for a custom request body. If blank, a JSON object representing the change will be included.
 - `ca_file_path` (String) The specific CA certificate file to use for SSL verification. Leave blank to use the system defaults.
 - `custom_fields` (Attributes Set) Custom fields assigned to this resource. Custom fields must be defined in Netbox before use. (see [below for nested schema](#nestedatt--custom_fields))
